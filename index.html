@@ -337,6 +337,23 @@ const TOOLS = [
       { label: "Claude 로그인", href: "https://claude.ai/login" },
       { label: "공식 평가 AI", href: "https://w4c.ai.kr/" }
     ]
+  },
+  {
+    id: "roster-clean",
+    icon: "table",
+    name: "이용자명부 정리기",
+    cat: "행사·식당",
+    added: "2026-12-21",
+    desc: "프로그램에서 내려받은 경로식당 이용자명부 엑셀을 올리면, 페이지마다 반복되는 머리글과 빈 줄을 지우고 명단만 남긴 엑셀로 내려받습니다.",
+    keywords: "경로식당 이용자명부 명단 엑셀 xlsx 정리 머리글 반복 삭제 dr-tech 프로그램 출석 이용자번호 순번",
+    badges: [{ i: "shield", t: "파일은 PC 밖으로 안 나감" }, { i: "zap", t: "순번 빠짐 자동 확인" }],
+    steps: [
+      "프로그램(dr-tech)에서 이용자명부를 엑셀로 내려받습니다.",
+      "‘열기’를 누르고 엑셀 파일을 화면에 끌어다 놓습니다.",
+      "미리보기에서 빨간 줄(지울 행)과 남은 이용자 수를 확인합니다.",
+      "‘정리된 파일 내려받기’를 누르면 ‘원래이름_정리.xlsx’로 저장됩니다."
+    ],
+    links: [{ label: "열기", href: "roster.html", primary: true }]
   }
 ];
 
@@ -368,6 +385,7 @@ const ICONS = {
   plus:     '<path d="M5 12h14"/><path d="M12 5v14"/>',
   x:        '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   grid:     '<rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/>',
+  table:    '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>',
   chat:     '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
 };
 
