@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>이용자명부 정리기</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<!-- 명단이 밖으로 나가지 못하게 브라우저가 막는다: connect-src 'none' -->
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
-/* Layout: 한 줄 기둥(최대 760px) — 올리기 → 결과 요약 → 미리보기 → 내려받기 순서로 위에서 아래로 */
+/* Layout: 한 줄 기둥(최대 860px) — 올리기 → 찾은 줄 체크 → 표에서 확인 → 저장 순서로 위에서 아래로 */
 :root {
   --bg: #f5f7f6;
   --surface: #ffffff;
@@ -43,9 +47,8 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 32px 48px;
 }
-.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 header { display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
 h1 { font-size: 28px; line-height: 1.3; margin: 0; text-wrap: balance; }
 .lead { margin: 0; color: var(--muted); max-width: 60ch; }
 h2 { font-size: 17px; margin: 0; }
@@ -55,6 +58,7 @@ h2 { font-size: 17px; margin: 0; }
   padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
   cursor: pointer; transition: border-color .15s, background .15s;
 }
+.drop.small { padding: 12px 16px; flex-direction: row; justify-content: center; flex-wrap: wrap; } .drop.small small { display: none; }
 .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .drop strong { font-size: 16px; }
@@ -68,249 +72,305 @@ h2 { font-size: 17px; margin: 0; }
 .btn[disabled] { opacity: .5; cursor: default; }
 input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
-.rules { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
-.rules ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
-.rules p { margin: 0; color: var(--muted); font-size: 13px; }
-
 .result { display: flex; flex-direction: column; gap: 16px; }
-.stats { display: flex; flex-wrap: wrap; gap: 12px; }
-.stat { flex: 1 1 140px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-.stat b { display: block; font-family: var(--font-mono); font-size: 24px; font-variant-numeric: tabular-nums; }
-.stat span { font-size: 13px; color: var(--muted); }
-.stat.del b { color: var(--strike); }
-.stat.keep b { color: var(--accent); }
-
 .note { border-radius: 8px; padding: 10px 14px; font-size: 14px; }
 .note.ok { background: var(--accent-soft); }
 .note.warn { background: var(--warn-soft); color: var(--warn); }
 .note.err { background: var(--strike-soft); color: var(--strike); }
 
-.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.actions .msg { font-size: 14px; color: var(--muted); }
-
-.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.how { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; counter-reset: s; }
+.how li { counter-increment: s; font-size: 14px; color: var(--muted); }
+.how b { display: block; color: var(--fg); font-size: 15px; }
+.how b::before { content: counter(s) ". "; color: var(--accent); }
+.set { border: 0; margin: 0; padding: 0; }
+.set legend { font-size: 17px; font-weight: 700; padding: 0; margin-bottom: 8px; }
+.set legend small { font-weight: 400; color: var(--muted); font-size: 14px; margin-left: 6px; }
+.g { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; background: var(--surface); border-bottom: 1px solid var(--line); cursor: pointer; }
+.g:first-of-type { border-radius: 10px 10px 0 0; } .g:last-of-type { border-radius: 0 0 10px 10px; border-bottom: 0; } .g:only-of-type { border-radius: 10px; }
+.g:hover { background: var(--accent-soft); }
+.g input, .chk { width: 22px; height: 22px; flex: none; accent-color: var(--strike); margin: 0; cursor: pointer; }
+.g .t { flex: 1; min-width: 0; } .g .t small { display: block; color: var(--muted); font-size: 13px; }
+.g .c { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.g button { font: inherit; font-size: 14px; border: 0; background: none; color: var(--accent); text-decoration: underline; min-height: 44px; padding: 0 6px; cursor: pointer; white-space: nowrap; }
+.add { display: flex; gap: 8px; margin-top: 10px; }
+.add input { flex: 1; min-width: 0; min-height: 48px; font: inherit; font-size: 16px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
+.cols { display: flex; flex-wrap: wrap; gap: 8px; }
+.cols label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.cols label.off { color: var(--muted); text-decoration: line-through; }
+.cols input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+.cols small { color: var(--muted); }
+.views { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.views button { font: inherit; font-size: 14px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.views button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.tablebox { overflow: auto; max-height: 56vh; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overscroll-behavior: contain; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
-td, th { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-td.n { font-family: var(--font-mono); color: var(--muted); font-size: 12px; width: 1%; }
-tr.gone td { background: var(--strike-soft); color: var(--strike); text-decoration: line-through; }
-tr.gone td.n { text-decoration: none; }
-tr.gap td { text-align: center; color: var(--muted); font-size: 13px; }
-tr.example td { color: var(--muted); }
-.tag { font-size: 12px; font-weight: 700; background: var(--warn-soft); color: var(--warn); border-radius: 4px; padding: 1px 6px; margin-left: 6px; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+td.k { width: 1%; padding-right: 2px; } td.n { font-family: var(--font-mono); color: var(--muted); font-size: 12px; width: 1%; }
+#pv tr { cursor: pointer; } #pv tr:hover td { background: var(--accent-soft); }
+#pv tr.gone td { background: var(--strike-soft); color: var(--strike); } #pv tr.gone td.v { text-decoration: line-through; }
+#pv tr.hd td { font-weight: 700; } #pv tr.ask td.n { color: var(--warn); font-weight: 700; }
+#pv td.cut { opacity: .35; text-decoration: line-through; }
+#pv tr.gap td { text-align: center; color: var(--muted); cursor: default; }
+.bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 0 max(14px, env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+.bar p { margin: 0; flex: 1 1 220px; } .bar b { font-variant-numeric: tabular-nums; } .bar .x { color: var(--strike); }
+.bar .msg { flex: 1 1 100%; font-size: 14px; color: var(--muted); } .bar .msg:empty { display: none; }
+.seq { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: 4px; cursor: pointer; } .seq input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+[hidden] { display: none !important; }
 .privacy { font-size: 13px; color: var(--muted); margin: 0; }
 body { word-break: keep-all; overflow-wrap: break-word; }
-.home { color: var(--muted); text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; }
-@media (max-width: 640px) { body { padding-block: 12px 40px; } h1 { font-size: 24px; } .btn { min-height: 48px; } }
+@media (max-width: 640px) { body { padding-block: 12px 40px; } h1 { font-size: 24px; } .btn { min-height: 48px; } .how { grid-template-columns: 1fr; gap: 8px; } .bar .btn { flex: 1 1 auto; } .bar p { flex-basis: 100%; } .drop { padding: 20px 16px; } }
 @media (prefers-reduced-motion: reduce) { .drop { transition: none; } }
+/* ── 업무도구함 공통 모양(첫 화면과 같은 글꼴·색·모서리). stamp·pdf·roster 세 파일에 같은 내용 ── */
+@font-face{font-family:"LINE Seed Sans KR";font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-400-normal.woff2) format("woff2")}
+@font-face{font-family:"LINE Seed Sans KR";font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-700-normal.woff2) format("woff2")}
+:root{--bg:#ffffff; --surface:#ffffff; --fg:#1e3a1b; --muted:#526350; --line:#dfe6da; --accent:#376b33; --accent-soft:#f1f6ea; --on:#ffffff; --font-body:"LINE Seed Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a2618; --surface:#22311f; --fg:#eef4e6; --muted:#b0bfa8; --line:#3c4f37; --accent:#a4c95c; --accent-soft:#2c3e26; --on:#1a2618; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a2618; --surface:#22311f; --fg:#eef4e6; --muted:#b0bfa8; --line:#3c4f37; --accent:#a4c95c; --accent-soft:#2c3e26; --on:#1a2618; color-scheme:dark}
+.tbar{border-bottom:1px solid var(--line);background:var(--bg)}
+.tbar>div{max-width:1100px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
+.tbar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--fg);text-decoration:none}
+.tbar img{height:36px;width:auto;display:block}.tbar b{font-size:1.125rem;letter-spacing:-.03em}
+.tbar a:hover{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:5px}
+h1{letter-spacing:-.03em}
+.btn{border-radius:10px 20px 10px 2px}
+::placeholder{color:var(--muted);opacity:1}
+body{padding:0 0 48px}.wrap{padding:26px 16px 0;max-width:892px}.tbar>div{max-width:892px}.drop{border-radius:14px 60px 14px 4px;background:var(--accent-soft);padding-block:36px}.drop.small{padding-block:12px}
+.btn{color:var(--on)}.btn.ghost{color:var(--accent)}
 </style>
 </head>
 <body>
+<nav class="tbar" aria-label="업무도구함"><div><a href="index.html"><img src="img/emblem.png" alt="" width="39" height="36"><b>업무도구함</b></a><a href="idea.html?broken=%EC%9D%B4%EC%9A%A9%EC%9E%90%EB%AA%85%EB%B6%80%20%EC%A0%95%EB%A6%AC%EA%B8%B0">고장 신고</a></div></nav>
 <div class="wrap">
   <header>
-    <a class="home" href="index.html">← 업무도구함</a>
-    <div class="eyebrow">춘천남부노인복지관 · 엑셀 명단 정리</div>
-    <h1>이용자명부 반복 머리글 지우기</h1>
-    <p class="lead">프로그램에서 내려받은 이용자명부 엑셀을 올리면, 페이지마다 반복되는 머리글을 지우고 맨 위 머리글 하나와 명단만 남긴 파일을 만들어 드립니다.</p>
+    <h1>이용자명부 정리하기</h1>
+    <p class="lead">엑셀 명단을 올리면 페이지마다 반복되는 머리글과 빈 줄을 찾아 드려요. 지울지는 직접 확인하고 정하세요.</p>
   </header>
 
   <label class="drop" id="drop" for="file">
     <strong id="dropText">여기에 엑셀 파일을 끌어다 놓으세요</strong>
-    <small>또는 눌러서 파일 고르기 · .xlsx / .xls</small>
+    <small id="dropSub">또는 눌러서 파일 고르기 · .xlsx / .xls</small>
     <span class="btn" aria-hidden="true">파일 고르기</span>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm">
   </label>
 
-  <section class="rules" aria-label="지우는 행">
-    <h2>지우는 행 (맨 위 첫 묶음은 남김)</h2>
-    <ul>
-      <li>이용자명부</li>
-      <li>◈ 프로그램명: …</li>
-      <li>◈ 등록 기간 : …</li>
-      <li>순번 / 이용자명 / 이용자번호 제목줄</li>
-      <li>묶음 사이 빈 행</li>
-    </ul>
-    <p>경로식당이 아닌 다른 프로그램 명단도 같은 모양이면 그대로 쓸 수 있어요.</p>
+  <ol class="how" id="how">
+    <li><b>엑셀 올리기</b>반복되는 줄을 자동으로 찾아 체크해 둡니다.</li>
+    <li><b>지울 줄 확인하기</b>체크를 빼거나, 표에서 줄을 눌러 더 고릅니다.</li>
+    <li><b>저장하기</b>새 파일로 저장해요. 원본은 바뀌지 않아요.</li>
+  </ol>
+
+  <div class="note" id="note" role="status" hidden></div>
+
+  <section class="result" id="result" hidden>
+    <fieldset class="set"><legend>지울 줄 <small>체크한 줄만 지웁니다</small></legend>
+      <div id="sure"></div>
+    </fieldset>
+    <fieldset class="set" id="askBox"><legend>이건 직접 봐 주세요 <small>지워도 되는지 확실하지 않아 체크하지 않았어요</small></legend>
+      <div id="ask"></div>
+    </fieldset>
+    <form class="add" id="add"><input id="word" type="text" autocomplete="off" aria-label="지울 줄에 들어 있는 글자" placeholder="더 지울 줄이 있으면 그 줄의 글자 넣기 (예: 합계)"><button class="btn ghost">찾기</button></form>
+    <fieldset class="set"><legend>남길 칸 <small>필요 없는 칸은 체크를 빼세요</small></legend>
+      <div class="cols" id="cols"></div>
+    </fieldset>
+    <div>
+      <h2>표에서 확인하기</h2>
+      <div class="views" id="views"><button type="button" data-v="all">전체</button><button type="button" data-v="del">지울 줄</button><button type="button" data-v="ask">직접 볼 줄</button></div>
+      <div class="tablebox" id="box" tabindex="0" aria-label="명단 표. 줄을 누르면 지울지 바꿀 수 있어요"><table id="pv"></table></div>
+    </div>
+    <div class="bar">
+      <p id="sum"></p>
+      <button class="btn ghost" id="copy" type="button">표 복사하기</button>
+      <button class="btn" id="dl" type="button"></button>
+      <span class="msg" id="dlmsg" role="status"></span>
+    </div>
   </section>
 
-  <section class="result" id="result" aria-live="polite">
-    <div class="stats">
-      <div class="stat"><b id="sTotal">22</b><span>원래 행 수</span></div>
-      <div class="stat del"><b id="sDel">10</b><span>지운 행</span></div>
-      <div class="stat keep"><b id="sPeople">12</b><span>남은 이용자</span></div>
-    </div>
-    <div class="note warn" id="note">아래는 <b>예시</b>입니다. 파일을 올리면 실제 결과로 바뀝니다.</div>
-    <div class="actions">
-      <button class="btn" id="dl" type="button" disabled>정리된 파일 내려받기</button>
-      <button class="btn ghost" id="copy" type="button" disabled hidden>표 복사하기</button>
-      <span class="msg" id="dlmsg"></span>
-    </div>
-    <h2 id="pvTitle">미리보기 <span class="tag">예시</span></h2>
-    <div class="tablebox"><table id="pv"><tbody>
-      <tr class="example"><td class="n">2</td><td>이용자명부</td><td></td><td></td></tr>
-      <tr class="example"><td class="n">3</td><td>◈ 프로그램명: 경로식당</td><td></td><td></td></tr>
-      <tr class="example"><td class="n">4</td><td>◈ 등록 기간 : 2026/10/26 ~ 2026/10/26</td><td></td><td></td></tr>
-      <tr class="example"><td class="n">5</td><td>순번</td><td>이용자명</td><td>이용자번호</td></tr>
-      <tr class="example"><td class="n">6</td><td>1</td><td>홍길동</td><td>2026-00001</td></tr>
-      <tr class="gap"><td colspan="4">…</td></tr>
-      <tr class="gone"><td class="n">18</td><td></td><td></td><td></td></tr>
-      <tr class="gone"><td class="n">19</td><td>이용자명부</td><td></td><td></td></tr>
-      <tr class="gone"><td class="n">20</td><td>◈ 프로그램명: 경로식당</td><td></td><td></td></tr>
-      <tr class="gone"><td class="n">21</td><td>◈ 등록 기간 : 2026/10/26 ~ 2026/10/26</td><td></td><td></td></tr>
-      <tr class="gone"><td class="n">22</td><td>순번</td><td>이용자명</td><td>이용자번호</td></tr>
-      <tr class="example"><td class="n">23</td><td>13</td><td>김철수</td><td>2026-00013</td></tr>
-    </tbody></table></div>
-  </section>
-
-  <p class="privacy">올린 파일은 내 컴퓨터의 브라우저 안에서만 처리되고, 어디에도 저장되거나 전송되지 않습니다. (엑셀을 읽는 도구를 인터넷에서 불러오므로 인터넷 연결은 필요해요.)</p>
+  <p class="privacy">명단은 이 기기 안에서만 처리되고 인터넷으로 보내지 않습니다. 저장한 파일은 다운로드 폴더에 남으니, 함께 쓰는 컴퓨터라면 다 쓴 뒤 지워 주세요.</p>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script>
-/* ===== 정리 규칙 (순수 함수) ===== */
-function cellText(v) { return v == null ? "" : String(v).replace(/\s+/g, " ").trim(); }
-function rowSig(cells) {
-  const t = cells.map(cellText);
-  while (t.length && t[t.length - 1] === "") t.pop();
-  return t.join("\u0001");
-}
-function isHeaderLike(cells) {
-  const first = cells.map(cellText).find(s => s !== "") || "";
-  const f = first.replace(/\s/g, "");
-  return f === "이용자명부" || f === "순번" || f.includes("프로그램명") || f.includes("등록기간");
-}
-/** rows: 각 행의 셀 값 배열. 돌려주는 값: 남길 행 번호 목록, 지울 행 번호 목록 */
-function planRows(rows) {
-  const hdr = rows.findIndex(r => r.some(v => cellText(v).replace(/\s/g, "") === "순번"));
-  if (hdr < 0) return { error: "‘순번’ 제목줄을 찾지 못했어요. 이용자명부 엑셀이 맞는지 확인해 주세요." };
-  const headSigs = new Set(rows.slice(0, hdr + 1).map(rowSig).filter(s => s !== ""));
-  const keep = [], drop = [];
+/* ===== 지울 줄 찾기 (순수 함수) =====
+   rows: 줄마다 칸 값 배열. 돌려주는 값: { hdr: 제목줄, seq: 순번 칸, groups: [{key,label,why,rows,sure}] }
+   sure=true 는 미리 체크, false 는 직원이 보고 정한다. 맨 위 머리글(제목줄까지)은 건드리지 않는다. */
+const cellText = v => v == null ? "" : String(v).replace(/\s+/g, " ").trim();
+const tight = v => cellText(v).replace(/\s/g, "");
+const rowSig = cells => { const t = cells.map(cellText); while (t.length && !t[t.length - 1]) t.pop(); return t.join("\u0001"); };
+const SEQ = /^(순번|연번|번호|no\.?)$/i;
+const PAGE = /^(page|페이지)?[-–]?\d+([-–]|\/\d+|쪽|페이지|of\d+)[-–]?$/i;
+const short = r => { const t = r.map(cellText).filter(Boolean).join(" / "); return t.length > 34 ? t.slice(0, 33) + "…" : t; };
+function analyze(rows) {
+  const sigs = rows.map(rowSig);
+  let hdr = rows.findIndex(r => r.filter(v => cellText(v)).length > 1 && r.some(v => SEQ.test(tight(v))));
+  if (hdr < 0) { /* 순번 칸이 없으면: 맨 위 묶음이 아래에서 똑같이 되풀이되는 데까지를 머리글로 본다 */
+    const p = sigs.findIndex(Boolean), q = p < 0 ? -1 : sigs.indexOf(sigs[p], p + 1);
+    if (q > 0) for (let k = 0; p + k < q && sigs[p + k] && sigs[p + k] === sigs[q + k]; k++) hdr = p + k;
+  }
+  if (hdr < 0) hdr = rows.findIndex(r => r.filter(v => cellText(v)).length > 1);
+  if (hdr < 0) hdr = Math.max(sigs.findIndex(Boolean), 0);
+  const seq = rows[hdr] ? rows[hdr].findIndex(v => SEQ.test(tight(v))) : -1;
+  const width = (rows[hdr] || []).filter(v => cellText(v)).length;
+  const head = new Map(); for (let i = 0; i <= hdr; i++) if (sigs[i]) head.set(sigs[i], i);
+  const map = new Map(), seen = new Map();
+  const put = (key, i, label, why, sure) => { if (!map.has(key)) map.set(key, { key, label, why, sure, rows: [] }); map.get(key).rows.push(i); };
   rows.forEach((r, i) => {
-    if (i <= hdr) { keep.push(i); return; }
-    const sig = rowSig(r);
-    if (sig === "" || headSigs.has(sig) || isHeaderLike(r)) drop.push(i); else keep.push(i);
+    if (i <= hdr && sigs[i]) return;   /* 맨 위 머리글은 남기고, 그 사이 빈 줄만 지울 줄로 */
+    const s = sigs[i], full = r.map(cellText).filter(Boolean), first = tight(full[0]);
+    if (!s) return put("blank", i, "빈 줄", "아무것도 적혀 있지 않은 줄", true);
+    if (head.has(s)) return put("h" + head.get(s), i, short(r), head.get(s) === hdr ? "맨 위 제목줄과 똑같아요" : "맨 위 머리글과 똑같아요", true);
+    if (full.length === 1 && PAGE.test(first)) return put("page", i, "쪽 번호만 있는 줄", `예: ${short(r)}`, true);
+    if (first === "이용자명부" || first.includes("프로그램명") || first.includes("등록기간")) return put("other", i, "맨 위와 내용이 다른 머리글", `예: ${short(r)}`, false);
+    if (seq >= 0 && !/^\d+$/.test(tight(r[seq]))) return put("noseq", i, "순번이 없는 줄", `예: ${short(r)}`, false);
+    if (seq < 0 && full.length === 1 && width > 2) return put("lone", i, "한 칸만 채워진 줄", `예: ${short(r)}`, false);
+    const body = r.map((v, c) => c === seq ? "" : cellText(v)).join("\u0001");
+    if (body.replace(/\u0001/g, "")) { if (seen.has(body)) put("dup", i, "앞에 똑같은 내용이 있는 줄", "같은 분이 두 번 적혔을 수 있어요", false); else seen.set(body, i); }
   });
-  const nums = keep.filter(i => i > hdr).map(i => cellText(rows[i][0]));
-  const people = nums.length;
-  let seqOk = true;
-  nums.forEach((s, k) => { if (s !== String(k + 1)) seqOk = false; });
-  return { hdr, keep, drop, people, seqOk };
+  return { hdr, seq, groups: [...map.values()] };
 }
-if (typeof module !== "undefined") module.exports = { planRows };
+if (typeof module !== "undefined") module.exports = { analyze };
 </script>
 <script>
 (function () {
-  const $ = id => document.getElementById(id);
-  let outBuf = null, outName = "", tsv = "", downloads = null;
-
-  if (window.claude && window.claude.use) {
-    window.claude.use("downloads").then(d => { downloads = d; refreshButtons(); }).catch(() => {});
-  }
-
-  function refreshButtons() {
-    const ready = !!outBuf;
-    $("dl").disabled = !ready;
-    $("dl").hidden = false;
-    $("copy").hidden = !(ready && !downloads);
-    $("copy").disabled = !ready;
-  }
+  const $ = id => document.getElementById(id), MAX = 3000;
+  let S = null;   /* { name, sheet, ws, range, rows, hdr, seq, groups, del:Set, cols:[{c,name,on,hidden}], view, renum } */
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]);
+  const at = (r, c) => XLSX.utils.encode_cell({ r, c });
+  function say(kind, text) { const n = $("note"); n.hidden = !text; n.className = "note " + kind; n.textContent = text; }
 
   function readSheet(ws) {
-    const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
-    const rows = [];
+    const range = XLSX.utils.decode_range(ws["!ref"] || "A1"), rows = [];
     for (let r = range.s.r; r <= range.e.r; r++) {
       const row = [];
-      for (let c = range.s.c; c <= range.e.c; c++) {
-        const cell = ws[XLSX.utils.encode_cell({ r, c })];
-        row.push(cell ? (cell.w != null ? cell.w : cell.v) : null);
-      }
+      for (let c = range.s.c; c <= range.e.c; c++) { const x = ws[at(r, c)]; row.push(x ? (x.w != null ? x.w : x.v) : null); }
       rows.push(row);
     }
     return { range, rows };
   }
 
-  function buildSheet(ws, range, keep) {
-    const out = {};
-    const map = new Map();
-    keep.forEach((src, k) => map.set(src, k));
-    keep.forEach((src, k) => {
-      for (let c = range.s.c; c <= range.e.c; c++) {
-        const cell = ws[XLSX.utils.encode_cell({ r: range.s.r + src, c })];
-        if (cell) out[XLSX.utils.encode_cell({ r: range.s.r + k, c })] = Object.assign({}, cell);
+  async function handle(file) {
+    S = null; $("result").hidden = true; $("dlmsg").textContent = "";
+    if (typeof XLSX === "undefined") return say("err", "엑셀을 읽는 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.");
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellStyles: true });
+      const sheet = wb.SheetNames[0], ws = wb.Sheets[sheet], { range, rows } = readSheet(ws);
+      const a = analyze(rows);
+      if (!rows.some(r => r.some(v => cellText(v)))) return say("err", "첫 시트가 비어 있어요. 명단이 든 엑셀인지 확인해 주세요.");
+      const del = new Set(); a.groups.filter(g => g.sure).forEach(g => g.rows.forEach(i => del.add(i)));
+      const cols = [];
+      for (let c = 0; c < rows[0].length; c++) {
+        if (!rows.some((r, i) => i >= a.hdr && cellText(r[c]))) continue;
+        const hidden = !!(ws["!cols"] && ws["!cols"][range.s.c + c] && ws["!cols"][range.s.c + c].hidden);
+        cols.push({ c, hidden, on: !hidden, name: cellText(rows[a.hdr][c]) || `${XLSX.utils.encode_col(range.s.c + c)}칸(제목 없음)` });
       }
-    });
-    out["!ref"] = XLSX.utils.encode_range({ s: range.s, e: { r: range.s.r + Math.max(keep.length - 1, 0), c: range.e.c } });
-    if (ws["!cols"]) out["!cols"] = ws["!cols"];
-    if (ws["!merges"]) {
-      out["!merges"] = ws["!merges"].filter(m => map.has(m.s.r - range.s.r) && map.has(m.e.r - range.s.r))
-        .map(m => ({ s: { r: range.s.r + map.get(m.s.r - range.s.r), c: m.s.c }, e: { r: range.s.r + map.get(m.e.r - range.s.r), c: m.e.c } }));
+      S = Object.assign(a, { name: file.name, sheet, ws, range, rows, del, cols, view: "all", renum: false });
+      const found = a.groups.some(g => g.sure);
+      say(found ? "ok" : "warn", (found ? `「${file.name}」에서 지울 줄을 찾아 체크해 뒀어요. 맞는지 확인해 주세요.` : `「${file.name}」에서 반복되는 줄을 찾지 못했어요. 표에서 직접 골라 주세요.`)
+        + (wb.SheetNames.length > 1 ? ` 시트가 ${wb.SheetNames.length}개라서 첫 시트 「${sheet}」만 불러왔어요.` : ""));
+      $("result").hidden = false; $("how").hidden = true; $("drop").classList.add("small"); $("dropText").textContent = "다른 엑셀 파일 올리기";
+      draw(); $("box").scrollTop = 0;
+    } catch (e) { say("err", "파일을 읽지 못했어요. 엑셀 파일(.xlsx, .xls)인지, 암호가 걸려 있지 않은지 확인해 주세요."); }
+  }
+
+  /* 화면 */
+  const groupRow = (g, i) => { const n = g.rows.filter(r => S.del.has(r)).length;
+    return `<label class="g"><input type="checkbox" data-g="${i}" ${n === g.rows.length ? "checked" : ""}><span class="t">${esc(g.label)}<small>${esc(g.why)}</small></span><span class="c">${g.rows.length}줄</span><button type="button" data-see="${i}">보기</button></label>`; };
+  function kept() { return S.rows.map((_, i) => i).filter(i => !S.del.has(i)); }
+  /* 순번 칸에 '합계' 같은 글자가 있는 줄은 사람으로 세지 않음 */
+  const isPerson = i => { const q = S.seq >= 0 ? tight(S.rows[i][S.seq]) : ""; return i > S.hdr && S.rows[i].some(v => cellText(v)) && (!q || /^\d+$/.test(q)); };
+  const people = () => kept().filter(isPerson);
+  const seqOk = () => S.seq < 0 || people().every((r, k) => tight(S.rows[r][S.seq]) === String(k + 1));
+  function draw() {
+    const all = S.groups.map((g, i) => [g, i]);
+    $("sure").innerHTML = all.filter(([g]) => g.sure).map(([g, i]) => groupRow(g, i)).join("") || `<p class="privacy">자동으로 찾은 줄이 없어요.</p>`;
+    $("ask").innerHTML = all.filter(([g]) => !g.sure).map(([g, i]) => groupRow(g, i)).join("");
+    $("askBox").hidden = !all.some(([g]) => !g.sure);
+    document.querySelectorAll("[data-g]").forEach(x => { const g = S.groups[+x.dataset.g], n = g.rows.filter(r => S.del.has(r)).length; x.indeterminate = n > 0 && n < g.rows.length; });
+    $("cols").innerHTML = S.cols.map((c, i) => `<label class="${c.on ? "" : "off"}"><input type="checkbox" data-c="${i}" ${c.on ? "checked" : ""}>${esc(c.name)}${c.hidden ? "<small>원본에서 숨긴 칸</small>" : ""}</label>`).join("");
+    table(); summary();
+  }
+  function summary() {
+    const p = people().length, ok = seqOk(), none = !S.cols.some(c => c.on);
+    $("sum").innerHTML = `전체 ${S.rows.length}줄 중 <b class="x">${S.del.size}줄 지움</b>, 명단 <b>${p}줄</b> 남음` +
+      (ok ? (S.seq >= 0 && p ? `<br><small>순번 1번부터 ${p}번까지 빠짐없이 이어져요.</small>` : "") : `<br><small>순번이 1번부터 차례로 이어지지 않아요.</small><label class="seq"><input type="checkbox" id="renum" ${S.renum ? "checked" : ""}>순번 새로 매기기</label>`);
+    $("dl").textContent = "확인했어요, 저장하기"; $("dl").disabled = $("copy").disabled = none || !p;
+    const askN = new Set(S.groups.filter(g => !g.sure).flatMap(g => g.rows)).size;
+    document.querySelectorAll("#views button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.v === String(S.view)); if (b.dataset.v === "del") b.textContent = `지울 줄 ${S.del.size}`; if (b.dataset.v === "ask") { b.textContent = `직접 볼 줄 ${askN}`; b.hidden = !askN; } });
+  }
+  /* 한 칸만 적힌 줄(머리글 등)은 표 폭 전체로 펴서 이름 칸이 옆으로 밀리지 않게 한다 */
+  const wide = i => { const f = S.cols.filter(c => cellText(S.rows[i][c.c]));
+    return f.length === 1 && S.cols.length > 1 ? `<td class="v" colspan="${S.cols.length}">${esc(cellText(S.rows[i][f[0].c]))}</td>` : S.cols.map(c => `<td class="v${c.on ? "" : " cut"}">${esc(cellText(S.rows[i][c.c]))}</td>`).join(""); };
+  function table() {
+    const ask = new Set(S.groups.filter(g => !g.sure).flatMap(g => g.rows)), only = typeof S.view === "number" ? new Set(S.groups[S.view].rows) : null;
+    const pick = S.rows.map((_, i) => i).filter(i => S.view === "all" || (only ? only.has(i) : S.view === "del" ? S.del.has(i) : ask.has(i)));
+    let html = "", prev = -1;
+    for (const i of pick.slice(0, MAX)) {
+      if (prev >= 0 && i > prev + 1) html += `<tr class="gap"><td colspan="${S.cols.length + 2}">⋯</td></tr>`;
+      const cls = [S.del.has(i) && "gone", i <= S.hdr && "hd", ask.has(i) && "ask"].filter(Boolean).join(" ");
+      html += `<tr data-r="${i}" class="${cls}"><td class="k"><input class="chk" type="checkbox" aria-label="${S.range.s.r + i + 1}번째 줄 지우기" ${S.del.has(i) ? "checked" : ""}></td><td class="n">${S.range.s.r + i + 1}</td>${wide(i)}</tr>`;
+      prev = i;
     }
+    if (pick.length > MAX) html += `<tr class="gap"><td colspan="${S.cols.length + 2}">줄이 많아 ${MAX}줄까지만 보여요. 저장은 전부 됩니다.</td></tr>`;
+    $("pv").innerHTML = `<tbody>${html || `<tr class="gap"><td>보여 줄 줄이 없어요.</td></tr>`}</tbody>`;
+  }
+  const touched = () => { $("dlmsg").textContent = ""; };
+
+  $("result").addEventListener("change", e => {
+    const d = e.target.dataset;
+    if (d.g != null) { S.groups[+d.g].rows.forEach(r => e.target.checked ? S.del.add(r) : S.del.delete(r)); }
+    else if (d.c != null) S.cols[+d.c].on = e.target.checked;
+    else if (e.target.id === "renum") { S.renum = e.target.checked; return touched(); }
+    else return;
+    touched(); const y = $("box").scrollTop; draw(); $("box").scrollTop = y;
+    document.querySelector(d.g != null ? `[data-g="${d.g}"]` : `[data-c="${d.c}"]`)?.focus({ preventScroll: true });
+  });
+  $("result").addEventListener("click", e => {
+    const see = e.target.closest("[data-see]"), v = e.target.closest("[data-v]"), tr = e.target.closest("tr[data-r]");
+    if (see) { e.preventDefault(); S.view = +see.dataset.see; table(); summary(); $("box").scrollTop = 0; $("box").scrollIntoView({ block: "center" }); }
+    else if (v) { S.view = v.dataset.v; table(); summary(); $("box").scrollTop = 0; }
+    else if (tr) { const i = +tr.dataset.r, on = !S.del.has(i); on ? S.del.add(i) : S.del.delete(i); touched();
+      tr.classList.toggle("gone", on); tr.querySelector(".chk").checked = on; 
+      document.querySelectorAll("[data-g]").forEach(x => { const g = S.groups[+x.dataset.g], n = g.rows.filter(r => S.del.has(r)).length; x.checked = n === g.rows.length; x.indeterminate = n > 0 && n < g.rows.length; });
+      summary(); }
+  });
+  $("add").addEventListener("submit", e => {
+    e.preventDefault(); const w = tight($("word").value).toLowerCase(); if (!w) return $("word").focus();
+    const hit = S.rows.map((r, i) => i).filter(i => i !== S.hdr && S.rows[i].some(v => tight(v).toLowerCase().includes(w)));
+    if (!hit.length) return say("warn", `“${$("word").value.trim()}”이(가) 들어간 줄이 없어요.`);
+    S.groups = S.groups.filter(g => g.key !== "w" + w); S.groups.push({ key: "w" + w, label: `“${$("word").value.trim()}”이(가) 들어간 줄`, why: "직접 찾은 줄이에요. 맞는지 보고 체크하세요", rows: hit, sure: false });
+    $("word").value = ""; S.view = S.groups.length - 1; say("ok", `${hit.length}줄을 찾았어요. 표에서 보고, 맞으면 체크해 주세요.`); draw(); $("box").scrollTop = 0; $("ask").lastElementChild.scrollIntoView({ block: "center" });
+  });
+
+  /* 저장 */
+  function build() {
+    const { ws, range } = S, keep = kept(), cols = S.cols.filter(c => c.on).map(c => c.c), out = {}, rm = new Map(keep.map((r, k) => [r, k])), cm = new Map(cols.map((c, k) => [c, k]));
+    let no = 0;
+    keep.forEach((r, k) => {
+      const person = isPerson(r); if (person) no++;
+      cols.forEach((c, j) => { const x = ws[at(range.s.r + r, range.s.c + c)]; if (!x && !(person && S.renum && c === S.seq)) return;
+        const y = Object.assign({}, x); delete y.c; delete y.f; delete y.F; delete y.s;   /* 메모·수식은 두고 값만 */
+        if (S.renum && person && c === S.seq) { y.t = "n"; y.v = no; delete y.w; }
+        out[at(k, j)] = y; });
+    });
+    /* 머리글처럼 표 칸 밖에 적힌 글(제목 등)이 사라지지 않게 첫 칸으로 옮긴다 */
+    keep.forEach((r, k) => { if (r < S.hdr && !cols.some((c, j) => out[at(k, j)])) { const t = S.rows[r].map(cellText).filter(Boolean).join(" "); if (t) out[at(k, 0)] = { t: "s", v: t }; } });
+    out["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(keep.length - 1, 0), c: Math.max(cols.length - 1, 0) } });
+    if (ws["!cols"]) out["!cols"] = cols.map(c => { const w = ws["!cols"][range.s.c + c]; return w && w.wch ? { wch: w.wch } : {}; });
+    const mg = (ws["!merges"] || []).map(m => { const r1 = m.s.r - range.s.r, r2 = m.e.r - range.s.r, cs = []; for (let c = m.s.c; c <= m.e.c; c++) if (cm.has(c - range.s.c)) cs.push(cm.get(c - range.s.c));
+      return rm.has(r1) && rm.has(r2) && rm.get(r2) - rm.get(r1) === r2 - r1 && cs.length && (cs.length > 1 || r2 > r1) ? { s: { r: rm.get(r1), c: cs[0] }, e: { r: rm.get(r2), c: cs[cs.length - 1] } } : null; }).filter(Boolean);
+    if (mg.length) out["!merges"] = mg;
     return out;
   }
-
-  function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]); }
-
-  function renderPreview(rows, plan, range) {
-    const dropSet = new Set(plan.drop);
-    const width = Math.min(rows.reduce((m, r) => Math.max(m, r.length), 0), 6);
-    const show = new Set();
-    for (let i = 0; i <= Math.min(plan.hdr + 3, rows.length - 1); i++) show.add(i);
-    const firstDrop = plan.drop.find(i => i > plan.hdr);
-    if (firstDrop != null) for (let i = firstDrop - 1; i <= Math.min(firstDrop + 6, rows.length - 1); i++) show.add(i);
-    for (let i = Math.max(rows.length - 2, 0); i < rows.length; i++) show.add(i);
-    const idx = [...show].sort((a, b) => a - b);
-    let html = "", prev = -1;
-    idx.forEach(i => {
-      if (prev >= 0 && i > prev + 1) html += `<tr class="gap"><td colspan="${width + 1}">…</td></tr>`;
-      const cls = dropSet.has(i) ? ' class="gone"' : "";
-      const cells = [];
-      for (let c = 0; c < width; c++) cells.push(`<td>${esc(cellTextUI(rows[i][c]))}</td>`);
-      html += `<tr${cls}><td class="n">${range.s.r + i + 1}</td>${cells.join("")}</tr>`;
-      prev = i;
-    });
-    $("pv").innerHTML = `<tbody>${html}</tbody>`;
-  }
-  function cellTextUI(v) { return v == null ? "" : String(v); }
-
-  async function handle(file) {
-    outBuf = null; refreshButtons(); $("dlmsg").textContent = "";
-    const note = $("note");
-    try {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
-      const name = wb.SheetNames[0];
-      const ws = wb.Sheets[name];
-      const { range, rows } = readSheet(ws);
-      const plan = planRows(rows);
-      if (plan.error) {
-        note.className = "note err"; note.textContent = plan.error; return;
-      }
-      $("sTotal").textContent = rows.length;
-      $("sDel").textContent = plan.drop.length;
-      $("sPeople").textContent = plan.people;
-      $("pvTitle").innerHTML = "미리보기 <span class=\"tag\">빨간 줄 = 지운 행</span>";
-      renderPreview(rows, plan, range);
-
-      const newWs = buildSheet(ws, range, plan.keep);
-      const newWb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(newWb, newWs, name);
-      outBuf = XLSX.write(newWb, { bookType: "xlsx", type: "array" });
-      outName = file.name.replace(/\.(xlsx|xls|xlsm)$/i, "") + "_정리.xlsx";
-      tsv = plan.keep.map(i => rows[i].map(cellTextUI).join("\t")).join("\n");
-
-      const extra = wb.SheetNames.length > 1 ? ` (시트가 ${wb.SheetNames.length}개라서 첫 시트 「${name}」만 정리했어요.)` : "";
-      if (plan.seqOk) {
-        note.className = "note ok";
-        note.textContent = `「${file.name}」 정리 완료. 순번 1번부터 ${plan.people}번까지 빠짐없이 이어집니다.${extra}`;
-      } else {
-        note.className = "note warn";
-        note.textContent = `정리는 끝났지만 순번이 1번부터 차례대로 이어지지 않아요. 내려받은 뒤 명단을 한번 확인해 주세요.${extra}`;
-      }
-      refreshButtons();
-    } catch (e) {
-      note.className = "note err";
-      note.textContent = "파일을 읽지 못했어요. 엑셀 파일(.xlsx, .xls)인지, 암호가 걸려 있지 않은지 확인해 주세요.";
-    }
-  }
+  $("dl").addEventListener("click", () => {
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, build(), S.sheet);
+    const name = S.name.replace(/\.(xlsx|xls|xlsm)$/i, "") + "_정리.xlsx";
+    const url = URL.createObjectURL(new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $("dlmsg").textContent = `${name} 파일을 저장했어요. 다운로드 폴더에서 열어 확인하고, 다 쓴 명단은 지워 주세요.`;
+  });
+  $("copy").addEventListener("click", () => {
+    const ws = build(), { rows } = readSheet(ws), tsv = rows.map(r => r.map(cellText).join("\t")).join("\n");
+    navigator.clipboard.writeText(tsv).then(() => { $("dlmsg").textContent = "복사했어요. 엑셀 빈 시트의 A1 칸에서 Ctrl+V 하세요."; }, () => { $("dlmsg").textContent = "복사하지 못했어요. ‘저장하기’를 이용해 주세요."; });
+  });
 
   $("file").addEventListener("change", e => { const f = e.target.files[0]; if (f) handle(f); e.target.value = ""; });
   const drop = $("drop");
@@ -319,39 +379,8 @@ if (typeof module !== "undefined") module.exports = { planRows };
   // 화면 어디에 놓아도 받음 (칸 밖에 놓으면 브라우저가 파일을 열어 버리는 것을 막음)
   window.addEventListener("dragover", e => e.preventDefault());
   window.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) handle(f); });
-
-  $("dl").addEventListener("click", async () => {
-    if (!outBuf) return;
-    const msg = $("dlmsg");
-    if (!downloads) {
-      const url = URL.createObjectURL(new Blob([outBuf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = outName; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      msg.textContent = `${outName} 내려받았어요. 내려받기 폴더를 확인해 주세요.`;
-      return;
-    }
-    try {
-      await downloads.save({ filename: outName, data: new Blob([outBuf]) });
-      msg.textContent = `${outName} 저장했어요.`;
-    } catch (e) {
-      const code = e && e.code;
-      msg.textContent = code === "declined" ? "저장을 취소했어요." :
-        code === "rate_limited" ? "저장 창이 이미 열려 있어요. 잠시 뒤 다시 눌러 주세요." :
-        "저장하지 못했어요. ‘표 복사하기’로 엑셀에 붙여 넣어 주세요.";
-      if (code !== "declined" && code !== "rate_limited") { downloads = null; refreshButtons(); }
-    }
-  });
-
-  $("copy").addEventListener("click", () => {
-    const msg = $("dlmsg");
-    navigator.clipboard.writeText(tsv).then(
-      () => { msg.textContent = "복사했어요. 엑셀 빈 시트의 A1 칸에서 Ctrl+V 하세요."; },
-      () => { msg.textContent = "복사하지 못했어요. 이 브라우저에서는 내려받기를 이용해 주세요."; }
-    );
-  });
 })();
 </script>
-<script>if (matchMedia("(pointer:coarse)").matches) document.getElementById("dropText").textContent = "여기를 눌러 엑셀 파일을 고르세요";</script>
+<script>if (matchMedia("(pointer:coarse)").matches) { document.getElementById("dropText").textContent = "여기를 눌러 엑셀 파일을 고르세요"; document.getElementById("dropSub").textContent = ".xlsx / .xls"; }</script>
 </body>
 </html>
