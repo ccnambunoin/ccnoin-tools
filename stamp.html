@@ -67,6 +67,17 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
 .preview-text{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.9rem;background:var(--bg);border-radius:6px;padding:8px 10px}
 .status{font-size:.85rem;color:var(--muted);min-height:1.2em;margin:0}
 .note{font-size:.8rem;color:var(--muted);line-height:1.5;margin:0}
+/* 손가락으로 쓰는 화면: 버튼을 키우고, 입력칸 글자를 16px로 해서 아이폰이 화면을 확대하지 않게 함 */
+@media (max-width:820px),(pointer:coarse){
+  .back{display:inline-flex;align-items:center;min-height:44px}
+  .chip{min-height:44px;padding:8px 14px;font-size:.92rem}
+  .swatch{width:44px;height:44px}#colors{gap:10px}
+  .btn{min-height:48px;font-size:1rem}
+  input[type="date"],input[type="text"]{font-size:16px;min-height:46px}
+  label.check{min-height:44px}label.check input{width:22px;height:22px}
+  .thumb{width:96px;height:76px}.thumb .x{width:32px;height:32px;line-height:32px;font-size:16px}
+  .stage{min-height:0}.stage canvas{max-height:46vh}
+}
 @media (prefers-reduced-motion:reduce){.stage{transition:none}}
 </style>
 </head>
@@ -75,13 +86,13 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
   <header>
     <a class="back" href="index.html">← 업무도구함</a>
     <h1>사진 날짜 도장</h1>
-    <p>사진을 올리면 왼쪽 아래에 날짜와 요일이 찍힙니다. 여러 장을 한 번에 넣을 수 있고, 사진은 이 컴퓨터 밖으로 나가지 않습니다.</p>
+    <p>사진을 올리면 왼쪽 아래에 날짜와 요일이 찍힙니다. 여러 장을 한 번에 넣을 수 있고, 사진은 이 기기 밖으로 나가지 않습니다.</p>
   </header>
 
   <div class="layout">
     <div class="left">
       <section class="stage" aria-label="미리보기">
-        <span class="hint" id="hint">예시 사진 · 사진을 이 화면 아무 곳에나 끌어다 놓으세요</span>
+        <span class="hint" id="hint">예시 사진 · 사진을 끌어다 놓거나 여기를 눌러 고르세요</span>
         <canvas id="canvas" width="1200" height="900"></canvas>
       </section>
       <div class="thumbs" id="thumbs" aria-label="올린 사진 목록"></div>
@@ -134,7 +145,7 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
         <button class="btn primary block" id="save" type="button" disabled>이 사진 저장</button>
         <button class="btn block" id="saveAll" type="button" disabled>모든 사진 저장</button>
         <p class="status" id="status" role="status"></p>
-        <p class="note">저장한 사진은 '다운로드' 폴더에 들어갑니다. 여러 장 저장할 때 브라우저가 "여러 파일 다운로드 허용"을 물으면 허용을 눌러 주세요.</p>
+        <p class="note" id="where">저장한 사진은 '다운로드' 폴더에 들어갑니다. 여러 장 저장할 때 브라우저가 "여러 파일 다운로드 허용"을 물으면 허용을 눌러 주세요.</p>
       </div>
     </aside>
   </div>
@@ -146,6 +157,12 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
   const $ = id => document.getElementById(id);
   const canvas = $("canvas"), ctx = canvas.getContext("2d");
   const state = { items: [], cur: -1, fmt: "dot", color: "#ffffff" };
+  // 휴대폰·태블릿: 끌어다 놓기 대신 누르기, 저장은 공유 창(사진 앱에 저장)으로
+  const touch = matchMedia("(pointer:coarse)").matches;
+  const canShare = touch && !!navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] });
+  const HINT = touch ? "예시 사진 · 여기를 눌러 사진을 고르세요" : "예시 사진 · 사진을 끌어다 놓거나 여기를 눌러 고르세요";
+  $("hint").textContent = HINT;
+  if (canShare) $("where").textContent = "저장을 누르면 공유 창이 열려요. 아이폰은 ‘이미지 저장’, 안드로이드는 갤러리나 드라이브를 고르면 됩니다.";
   const pad = n => String(n).padStart(2, "0");
   const now = new Date();
   $("date").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -229,7 +246,7 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
     const item = state.items[state.cur];
     paint(canvas, item && item.img);
     $("previewText").textContent = stampLines().join(" / ");
-    $("hint").textContent = item ? `${item.file.name}  (${state.cur + 1}/${state.items.length})` : "예시 사진 · 사진을 이 화면 아무 곳에나 끌어다 놓으세요";
+    $("hint").textContent = item ? `${item.file.name}  (${state.cur + 1}/${state.items.length})` : HINT;
     $("save").disabled = !item;
     $("saveAll").disabled = state.items.length < 2;
     $("saveAll").textContent = state.items.length > 1 ? `모든 사진 저장 (${state.items.length}장)` : "모든 사진 저장";
@@ -260,9 +277,14 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
     });
   }
 
+  function say(t) {
+    let el = document.getElementById("say");
+    if (!el) { el = document.createElement("div"); el.id = "say"; el.setAttribute("role", "status"); el.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;max-width:90vw;padding:14px 20px;border-radius:12px;background:#16241e;color:#fff;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.25)"; document.body.appendChild(el); }
+    el.textContent = t; el.hidden = !t; clearTimeout(say.t); say.t = setTimeout(() => { el.hidden = true; }, 5000);
+  }
   function addFiles(list) {
-    const files = [...list].filter(f => f.type.startsWith("image/"));
-    if (!files.length) { $("status").textContent = "사진 파일(jpg, png 등)만 올릴 수 있습니다."; return; }
+    const files = [...list].filter(f => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name));
+    if (!files.length) { const t = list.length ? "사진 파일(jpg, png 등)만 올릴 수 있습니다." : "사진이 들어오지 않았어요. 사진을 먼저 PC에 저장한 뒤 넣거나 ‘사진 올리기’를 눌러 주세요."; $("status").textContent = t; say(t); return; }
     $("status").textContent = "";
     let bad = 0, pending = files.length;
     const start = state.items.length;
@@ -277,7 +299,7 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
     });
     function done() {
       if (--pending) return;
-      if (bad) $("status").textContent = `${bad}장은 열 수 없어 뺐습니다. (아이폰 HEIC 사진은 jpg로 바꿔서 올려 주세요)`;
+      if (bad) { const t = `${bad}장은 열 수 없어 뺐습니다. (아이폰 HEIC 사진은 jpg로 바꿔서 올려 주세요)`; $("status").textContent = t; say(t); }
       state.cur = Math.min(start, state.items.length - 1);
       renderThumbs(); render();
     }
@@ -297,7 +319,25 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
     }, "image/jpeg", 0.92));
   }
 
+  const toFile = (c, name) => new Promise(res => c.toBlob(b => res(new File([b], name, { type: "image/jpeg" })), "image/jpeg", 0.92));
+  // true: 공유 창에서 끝남(저장·취소), false: 공유가 안 돼서 다운로드로 저장해야 함
+  let ready = null;
+  async function share(key, make) {
+    const files = ready && ready.key === key ? ready.files : await make(); ready = null;
+    if (!navigator.canShare({ files })) return false;
+    try { await navigator.share({ files }); $("status").textContent = "공유 창에서 고른 곳으로 보냈습니다."; }
+    catch (e) {
+      if (e.name === "AbortError") $("status").textContent = "저장을 취소했습니다.";
+      else if (e.name === "NotAllowedError") { ready = { key, files }; const t = "사진이 준비됐어요. 저장 버튼을 한 번 더 눌러 주세요."; $("status").textContent = t; say(t); }
+      else return false;
+    }
+    return true;
+  }
+  const shareKey = kind => JSON.stringify([kind, state.cur, state.items.map(x => x.file.name + x.file.size), state.fmt, state.color, ...["date", "extra", "size"].map(i => $(i).value), $("showTime").checked, $("box").checked]);
+
   $("pick").addEventListener("click", () => $("file").click());
+  // 아직 사진이 없을 때는 예시 화면을 눌러도 고르기 창이 열림
+  document.querySelector(".stage").addEventListener("click", () => { if (!state.items.length) $("file").click(); });
   $("file").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
   // 화면 어디에 놓아도 받음
   let dragDepth = 0;
@@ -326,12 +366,21 @@ label.check input{accent-color:var(--accent);width:18px;height:18px}
   $("save").addEventListener("click", async () => {
     const item = state.items[state.cur]; if (!item) return;
     const name = fileName(item, state.cur);
+    if (canShare && await share(shareKey("one"), async () => [await toFile(canvas, name)])) return;
     await download(canvas, name);
     $("status").textContent = `저장했습니다: ${name}`;
   });
   $("saveAll").addEventListener("click", async () => {
     const off = document.createElement("canvas");
     $("saveAll").disabled = true;
+    if (canShare) {
+      const done = await share(shareKey("all"), async () => {
+        const files = [];
+        for (let i = 0; i < state.items.length; i++) { $("status").textContent = `준비 중… ${i + 1}/${state.items.length}`; paint(off, state.items[i].img); files.push(await toFile(off, fileName(state.items[i], i))); }
+        return files;
+      });
+      if (done) { $("saveAll").disabled = false; return; }
+    }
     for (let i = 0; i < state.items.length; i++) {
       $("status").textContent = `저장 중… ${i + 1}/${state.items.length}`;
       paint(off, state.items[i].img);

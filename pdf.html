@@ -143,7 +143,8 @@ footer{color:var(--muted);font-size:.86rem;padding:28px 0 40px}
   .panel{padding:16px}
   .bar .btn{flex:1}
   .name{max-width:none}
-  .pages{grid-template-columns:repeat(2,1fr)}
+  .pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px}.pg{min-width:0}
+  .pg .acts{gap:2px}.pg .acts .ib{flex:1 1 0;min-width:0;width:auto;height:44px;padding:0}
 }
 </style>
 </head>
@@ -162,7 +163,7 @@ footer{color:var(--muted);font-size:.86rem;padding:28px 0 40px}
     <h1>PDF 도구</h1>
     <p>합치기, 나누기, 쪽 정리, 사진을 PDF로, PDF를 사진으로, 쪽 번호 넣기를 한곳에서 합니다.</p>
     <div class="chips">
-      <span class="safe"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>파일은 이 컴퓨터 안에서만 처리돼요</span>
+      <span class="safe"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>파일은 이 기기 안에서만 처리돼요</span>
       <span class="safe" id="saveWhere"></span>
     </div>
   </header>
@@ -424,13 +425,22 @@ function showTab(t) {
 }
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { showTab(b.dataset.tab); history.replaceState(null, "", "#" + b.dataset.tab); }));
 showTab(location.hash.slice(1));
+const dropTo = {};
 function dropzone(zone, input, onFiles) {
+  dropTo[zone.closest(".panel").id] = onFiles;
   input.addEventListener("change", () => { const f = [...input.files]; input.value = ""; onFiles(f); });
   ["dragenter","dragover"].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add("over"); }));
   ["dragleave","drop"].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove("over"); }));
   zone.addEventListener("drop", e => { if (e.dataTransfer.files.length) onFiles([...e.dataTransfer.files]); });
 }
-["dragover","drop"].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+/* 칸을 벗어나 놓아도 지금 열린 탭으로 받습니다 (칸 안에 놓은 것은 위에서 이미 처리) */
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  if (!e.dataTransfer || !e.dataTransfer.files.length || e.target.closest?.(".drop")) return;
+  const panel = document.querySelector(".panel:not([hidden])");
+  if (panel && dropTo[panel.id]) dropTo[panel.id]([...e.dataTransfer.files]);
+});
 function compact(zone, text) { zone.classList.add("compact"); zone.querySelector("b").textContent = text; }
 
 let pdfjs = null;
@@ -752,6 +762,13 @@ $("#nGo").addEventListener("click", () => saveFlow({ name: `${base(nFile.name)}_
   });
   return { bytes: await doc.save(), info: `${pages.length - (skip ? 1 : 0)}쪽에 번호` };
 }}));
+</script>
+<script>
+/* 휴대폰·태블릿은 끌어다 놓기가 없으므로 누르는 말로 바꿈 */
+if (matchMedia("(pointer:coarse)").matches) {
+  document.querySelectorAll(".drop b").forEach(b => { b.textContent = b.textContent.replace(/(을|를)( 여기로)? 끌어다 놓으세요/, "$1 고르려면 여기를 누르세요"); });
+  document.querySelectorAll(".drop span").forEach(s => { s.textContent = s.textContent.trim() === "또는 눌러서 고르기" ? "이 기기에 있는 파일에서 고릅니다" : s.textContent.replace("또는 눌러서 고르기 · ", ""); });
+}
 </script>
 </body>
 </html>
