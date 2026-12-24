@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>이름, 얼굴 가리기 | 업무도구함</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#a4c95c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a4022" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<!-- 사진과 명단이 밖으로 나가지 못하게 브라우저가 막는다: 연결은 얼굴 찾는 프로그램과 아이폰 사진 여는 프로그램을 받아 오는 주소만 허용 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.sheetjs.com https://cdn.jsdelivr.net/npm/jszip@3.10.1/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/ https://huggingface.co/opencv/face_detection_yunet/ https://*.hf.co; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="tool.css?v=3">
+<link rel="stylesheet" href="kit.css?v=1">
+<style>
+/* 세 가지 일(사진, 명단, 글)이 같은 짜임을 쓴다: 왼쪽에서 보고 오른쪽에서 고른다 */
+.pic1{position:relative;display:inline-block;max-width:100%;line-height:0}
+.pic1.add canvas{cursor:crosshair;touch-action:none}
+.face{position:absolute;padding:0;border:0;background:none;border-radius:50%;box-shadow:0 0 0 1.5px rgb(255 255 255/.75),0 0 0 2.5px rgb(20 34 16/.35);min-width:0}
+.face::before{content:"";position:absolute;inset:-5px}
+.face.rect{border-radius:4px}
+.nomark .face:not(.sel):not(.off),.face.shown:not(.sel):not(.off):not(:hover){box-shadow:none}
+.face:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--brand)}
+.face.off{box-shadow:0 0 0 2px #fff,0 0 0 4px #24451f;border:2px dashed #fff}
+.face.sel{box-shadow:0 0 0 2px #fff,0 0 0 5px #cb410b;touch-action:none;cursor:move;z-index:2}
+.grip{position:absolute;width:26px;height:26px;margin:-7px 0 0 -7px;padding:0;border:3px solid #fff;border-radius:50%;background:#cb410b;cursor:nwse-resize;touch-action:none;z-index:3;box-shadow:0 0 0 1px rgb(0 0 0/.3)}
+.rub{position:absolute;border:2px dashed #cb410b;background:rgb(203 65 11/.16);pointer-events:none}
+.small{min-height:44px;padding:6px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--page);display:inline-flex;align-items:center;gap:7px}
+.small:hover{border-color:var(--ink)}.small[aria-pressed=true]{border-color:var(--brand);background:var(--hover);font-weight:700}
+.state{margin:0;min-height:1.6em}.state b{font-size:1.125rem}
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.look{display:grid;gap:4px;justify-items:center;padding:7px 4px 8px;border:1px solid var(--edge);border-radius:6px 20px 6px 3px;background:var(--page);font-size:.9375rem;line-height:1.3}
+.look canvas{width:72px;height:72px}
+.look[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand);background:var(--hover);font-weight:700}
+.look:hover{border-color:var(--ink)}
+.stk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.stk button,.stk label{position:relative;min-width:0;overflow:hidden;display:grid;place-items:center;aspect-ratio:1;padding:3px;border:1px solid var(--edge);border-radius:10px;background:var(--page);cursor:pointer;font-size:.8125rem;font-weight:700;text-align:center;line-height:1.2;color:var(--brand)}
+.stk canvas{width:100%;min-width:0;height:auto}
+.stk [aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand);background:var(--hover)}
+.scope{padding:12px 14px;margin-bottom:18px;border-radius:10px 20px 10px 2px;background:var(--hover);display:grid;gap:8px}
+/* 이름 모양 고르기 */
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.names button{display:grid;gap:1px;padding:8px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--page);text-align:left;line-height:1.35}
+.names b{font-size:1.0625rem;font-weight:700}.names span{font-size:.875rem;color:var(--soft)}
+.names [aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);background:var(--hover)}
+/* 명단 */
+.tablebox{overflow:auto;max-height:64vh;background:var(--page);border:2px solid var(--edge);border-radius:4px 26px 4px 4px;overscroll-behavior:contain}
+table{border-collapse:collapse;width:100%;font-size:.9375rem}
+td,th{padding:8px 12px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;background:var(--hover);font-weight:700;z-index:1}th.out,td.out{opacity:.4;text-decoration:line-through}
+td.did{background:color-mix(in srgb,var(--lime) 30%,var(--page));font-weight:700}
+.cols{display:grid;gap:0}.cols label{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.cols label:last-child{border:0}.cols b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cols small{display:block;color:var(--warn);line-height:1.35}
+.cols select,.kinds select,#sheet{min-height:44px;width:100%;padding:4px 8px;border:1px solid var(--edge);border-radius:10px;background:var(--page);color:var(--ink)}
+/* 글 */
+textarea{display:block;width:100%;min-height:190px;padding:14px 16px;border:2px dashed var(--edge);border-radius:14px 34px 14px 4px;background:var(--page);resize:vertical;line-height:1.65}
+textarea:focus{outline:3px solid var(--lime);border-style:solid;border-color:var(--brand)}
+.paper{min-height:190px;padding:16px 18px;border:2px solid var(--edge);border-radius:4px 26px 4px 4px;white-space:pre-wrap;line-height:1.8;max-height:60vh;overflow:auto}
+.paper button{display:inline;padding:0 3px;margin:0;border:0;border-radius:4px;background:color-mix(in srgb,var(--lime) 42%,var(--page));font-weight:700;line-height:1.5;text-align:left}
+.paper button.off{background:none;font-weight:400;text-decoration:underline dotted;text-underline-offset:4px}
+.paper button:hover{outline:2px solid var(--brand)}
+.who{display:flex;flex-wrap:wrap;gap:8px}.who:empty{display:none}
+.kinds{display:grid;gap:8px}.kinds label{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center}
+#lDrop.small{margin-bottom:20px}
+h2{margin:0;font-size:1.125rem;letter-spacing:-.02em}
+@media (max-width:40em){.cols label{grid-template-columns:minmax(0,1fr) 150px}.under .small{flex:1 1 auto;justify-content:center}.tablebox{max-height:52vh}.cols select,.kinds select,#sheet,textarea{font-size:16px}.look canvas{width:60px;height:60px}}
+</style>
+</head>
+<body>
+<header class="th" data-tool="mask-tool"><div class="wrap">
+  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
+  <h1>이름, 얼굴 가리기</h1>
+  <p class="lead">자동으로 찾아 드려요. 가리는 모양은 직접 고르고, 빠진 곳은 눈으로 확인해 주세요.</p>
+</div></header>
+<div class="tabbar"><div class="wrap"><div class="tabs" role="tablist" aria-label="할 일 고르기">
+  <button class="tab" role="tab" data-tab="photo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>사진 속 얼굴</button>
+  <button class="tab" role="tab" data-tab="list"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg>엑셀 명단</button>
+  <button class="tab" role="tab" data-tab="text"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg>글</button>
+</div></div></div>
+
+<main class="wrap">
+  <!-- 사진 -->
+  <section class="sec" id="photo">
+    <label class="drop" id="pDrop">
+      <input type="file" id="pFile" accept="image/*,.heic,.heif" multiple>
+      <div class="big"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="12" cy="11" r="4"/><path d="M5.5 20a7 7 0 0 1 13 0"/></svg></div>
+      <b data-touch="사진을 고르려면 여기를 누르세요">얼굴을 가릴 사진을 여기로 끌어다 놓으세요</b>
+      <span class="hint" data-touch="여러 장도 돼요. 아이폰 사진(HEIC)도 열려요">또는 눌러서 고르기. 여러 장도, 아이폰 사진(HEIC)도 돼요</span><span class="btn primary" aria-hidden="true">사진 고르기</span>
+    </label>
+    <div class="layout" id="pWork" hidden>
+      <div class="left">
+        <div class="stage"><div class="pic1" id="pic"><canvas id="cv" role="img" aria-label="가린 모습"></canvas><div id="marks"></div></div></div>
+        <p class="state" id="pState" role="status"></p>
+        <div class="under" id="under">
+          <button class="small" data-a="add" aria-pressed="false">＋ 가릴 곳 더하기</button>
+          <button class="small" data-a="careful">더 꼼꼼히 찾기</button>
+          <button class="small" data-a="none">모두 그대로 두기</button>
+          <button class="small" data-a="marks" aria-pressed="false">표시선 숨기기</button>
+          <button class="small" data-a="orig" aria-pressed="false">원래 사진 보기</button>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+      <div class="side" id="pSide">
+        <div class="scope" id="scope" hidden><b>고른 곳</b>
+          <div class="row"><button class="small" data-s="off"></button><button class="small" data-s="del">지우기</button></div>
+          <div class="row" id="scopeWho"><button class="word" data-s="all">모두 함께 바꾸기</button><button class="word" data-s="one">이곳만 다르게</button></div></div>
+        <div class="mine" id="pSet"></div>
+        <details class="set" open><summary>가리는 모양</summary><div class="in">
+          <div class="looks" data-k="kind" id="looks"></div>
+          <div data-if="kind=sticker" style="display:grid;gap:10px"><div class="stk" data-k="pick" id="stk"></div>
+            <label class="num" data-if="pick=emoji"><span>쓸 이모지</span><input class="field" type="text" data-k="emoji" maxlength="8" style="width:96px;font-size:1.5rem;padding:4px 10px"></label>
+            <label class="check"><input type="checkbox" data-k="mix">얼굴마다 다른 스티커로 섞기</label></div>
+          <div class="row" data-k="color" data-if="kind=solid" aria-label="색"><button class="sw" data-v="#a4c95c" style="background:#a4c95c" aria-label="연두"></button><button class="sw" data-v="#fef5ea" style="background:#fef5ea" aria-label="크림색"></button><button class="sw" data-v="#1b3319" style="background:#1b3319" aria-label="짙은 초록"></button><button class="sw" data-v="#9a9a94" style="background:#9a9a94" aria-label="회색"></button><label class="any" title="다른 색"><input type="color" data-k="color" aria-label="다른 색"></label></div>
+        </div></details>
+        <details class="set" open><summary>세기와 크기</summary><div class="in">
+          <label class="sl" data-if="kind=soft|mosaic|dots"><span>세기</span><input type="range" data-k="power" min="1" max="10"><span class="ends"><i>옅게</i><i>진하게</i></span></label>
+          <label class="sl"><span>덮는 크기</span><input type="range" data-k="cover" min="115" max="230" step="5"><span class="ends"><i>얼굴만</i><i>머리까지</i></span></label>
+          <label class="sl" data-if="kind=soft"><span>가장자리</span><input type="range" data-k="soft" min="0" max="100" step="5"><span class="ends"><i>또렷하게</i><i>자연스럽게</i></span></label>
+          <div class="row" data-k="shape" data-if="kind=soft|mosaic|dots|solid"><button class="word" data-v="round">둥글게</button><button class="word" data-v="rect">네모나게</button></div>
+          <label class="check"><input type="checkbox" data-k="tilt">고개 기울기에 맞추기</label>
+        </div></details>
+        <details class="set"><summary>저장 크기<span class="now" id="n-out"></span></summary><div class="in"><div class="row" data-k="out"><button class="word" data-v="0">원래 크기</button><button class="word" data-v="1600">긴 쪽 1600</button><button class="word" data-v="1200">긴 쪽 1200</button></div></div></details>
+        <div class="go"><button class="btn primary" id="pSave"></button></div>
+        <p class="hint">옷, 이름표, 배경으로도 누구인지 알아볼 수 있어요. 이름표나 글자는 ‘가릴 곳 더하기’로 함께 가려 주세요. 파일 이름은 새로 붙이고, 찍은 곳 정보는 지워요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 명단 -->
+  <section class="sec" id="list" hidden>
+    <label class="drop" id="lDrop">
+      <input type="file" id="lFile" accept=".xlsx,.xls,.xlsm,.csv">
+      <div class="big"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg></div>
+      <b id="lText" data-touch="엑셀 명단을 고르려면 여기를 누르세요">엑셀 명단 하나를 여기로 끌어다 놓으세요</b>
+      <span class="hint">이름, 전화, 생년월일, 주소 칸을 찾아서 가려요</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
+    </label>
+    <div class="layout" id="lWork" hidden>
+      <div class="left"><p class="state" id="lState" role="status"></p><div class="tablebox" id="lBox" tabindex="0" aria-label="가린 명단"><table id="lTable"></table></div>
+        <div class="under"><button class="small" id="lOrig" aria-pressed="false">원래 명단 보기</button></div></div>
+      <div class="side" id="lSide">
+        <div class="mine" id="lSet"></div>
+        <label id="sheetBox" class="kinds" hidden><span class="lab">시트</span><select id="sheet"></select></label>
+        <div class="slot" id="slotL"></div>
+        <details class="set" open><summary>칸마다 정하기</summary><div class="in"><div class="cols" id="cols"></div>
+          <label class="check"><input type="checkbox" id="scan" checked>비고 같은 칸에 적힌 이름과 연락처도 가리기</label></div></details>
+        <div class="go"><button class="btn primary" id="lSave">확인했어요, 저장하기</button></div>
+        <button class="link" id="lCopy">표로 복사하기</button>
+        <p class="hint">새 엑셀 파일에 값만 담아요. 원본, 메모, 숨긴 시트는 들어가지 않아요. 가린 명단도 짐작될 수 있는 개인정보라서 함부로 돌리면 안 돼요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 글 -->
+  <section class="sec" id="text" hidden>
+    <div class="layout">
+      <div class="left" style="position:static"><label class="lab" for="src">글을 붙여 넣으세요</label>
+        <textarea id="src" placeholder="사례 기록, 보고서, 문자처럼 이름이나 연락처가 든 글을 붙여 넣으면 바로 아래에 가린 글이 나와요." spellcheck="false"></textarea>
+        <h2 id="outT" hidden>가린 글</h2><div class="paper" id="out" hidden></div>
+        <p class="hint" id="outH" hidden>칠해진 말을 누르면 그대로 두고, 다시 누르면 가려요.</p></div>
+      <div class="side" id="tSide">
+        <div class="mine" id="tSet"></div>
+        <details class="set" open><summary>가릴 이름<span class="now" id="n-who"></span></summary><div class="in"><div class="who" id="who"></div>
+          <form class="keep" id="addName"><input class="field" maxlength="30" placeholder="이름 더하기 (예: 홍길동)" aria-label="가릴 이름 더하기"><button class="btn">더하기</button></form><p class="hint">‘어르신, 님, 씨’가 붙은 이름은 자동으로 찾아요. 이름만 적힌 것은 놓칠 수 있으니 직접 더해 주세요.</p></div></details>
+        <div class="slot" id="slotT"></div>
+        <details class="set" id="kindBox" hidden><summary>연락처와 주소<span class="now" id="n-kinds"></span></summary><div class="in"><div class="kinds" id="kinds"></div></div></details>
+        <div class="go"><button class="btn primary" id="tCopy" disabled>확인했어요, 복사하기</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 명단과 글이 함께 쓰는 이름 모양 -->
+  <div id="nameBox"><details class="set" open><summary>이름을 어떻게 바꿀까요</summary><div class="in">
+    <div class="names" data-k="style" id="styles"></div>
+    <div data-if="style=alias" style="display:grid;gap:10px"><input class="field" type="text" data-k="word" maxlength="10" aria-label="이름 대신 쓸 말" placeholder="이름 대신 쓸 말"><div class="row" data-k="num" aria-label="번호 모양"><button class="word" data-v="1">1, 2, 3</button><button class="word" data-v="가">가, 나, 다</button><button class="word" data-v="A">A, B, C</button></div></div>
+    <label class="num" data-if="style=sur"><span>성 뒤에</span><input class="field" type="text" data-k="title" maxlength="8" aria-label="성 뒤에 붙일 말"></label>
+    <div class="row" data-k="ch" aria-label="가림 글자"><button class="word" data-v="○">○</button><button class="word" data-v="*">*</button><button class="word" data-v="●">●</button><button class="word" data-v="■">■</button><button class="word" data-v="X">X</button></div>
+    <p class="hint" data-if="style=alias|fake">같은 분은 끝까지 같은 이름으로 바뀌어요.</p></div></details></div>
+
+  <div class="tips">
+    <div><b>파일은 밖으로 나가지 않아요</b><p>이 기기 안에서만 처리해요. 얼굴 찾는 프로그램만 처음에 한 번 받아 옵니다.</p></div>
+    <div><b>자동으로 다 찾지는 못해요</b><p>옆모습, 뒷모습, 아주 작은 얼굴, 이름만 적힌 글은 놓칠 수 있어요. 꼭 직접 보고 저장하세요.</p></div>
+    <div><b>어디에 저장되나요?</b><p data-where></p></div>
+  </div>
+</main>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
+<script src="kit.js?v=1"></script>
+<script src="faces.js?v=1"></script>
+<script src="mask-core.js?v=1"></script>
+<script>
+/* ═══ 사진 ═══ */
+(() => {
+const { $, esc, toast, busy, canvas, pen, shrink, blob } = KIT, MAXPX = KIT.touch ? 16e6 : 5e7;
+const F0 = { kind: "soft", power: 6, cover: 150, soft: 60, shape: "round", pick: "smile", emoji: "😊", mix: false, color: "#a4c95c", tilt: true, out: "0" };
+const F = { ...F0 }, V = { ...F0 };   /* F: 모두에게 쓰는 설정, V: 지금 화면에 보이는 설정 */
+let P = [], cur = null, sel = null, one = false, orig = false, adding = false, mine = null, tick = 0, queue = Promise.resolve();
+const cache = [];
+async function bmpOf(p) { let i = cache.findIndex(x => x.p === p); if (i >= 0) { const x = cache.splice(i, 1)[0]; cache.push(x); return x.b; } const b = await KIT.open(p.src); cache.push({ p, b }); while (cache.length > 3) cache.shift(); return b; }
+
+async function add(files) {
+  const l = files.filter(KIT.isPhoto); if (l.length < files.length) toast("사진이 아닌 파일은 빼고 넣었어요"); if (!l.length) return; let bad = 0;
+  l.sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }));
+  for (const [i, f] of l.entries()) { busy(true, `사진을 여는 중이에요 ${i + 1}/${l.length}`);
+    try { const b = await KIT.open(f), p = { src: f, w: b.width, h: b.height, r: [], state: "wait", seen: false, by: false }; if (/\.(heic|heif)$/i.test(f.name)) { const c = canvas(b.width, b.height); pen(c).drawImage(b, 0, 0); p.src = await blob(c, "image/jpeg", .95); } p.th = await KIT.thumb(b); cache.push({ p, b }); while (cache.length > 3) cache.shift(); P.push(p); } catch (e) { console.warn(e); bad++; } }
+  busy(false); if (bad) toast(`열지 못한 사진 ${bad}장은 뺐어요`); if (!P.length) return;
+  cur ||= P[0]; $("#pDrop").hidden = true; $("#pWork").hidden = false; draw(); queue = queue.then(scan);
+}
+async function scan() {
+  for (let p; (p = (cur?.state === "wait" && cur) || P.find(x => x.state === "wait"));) { p.state = "busy"; if (p === cur) state();
+    try { p.r.push(...await FACES.find(await bmpOf(p))); p.state = "done"; } catch (e) { console.warn(e); p.state = "fail"; }
+    if (p === cur) draw(); else thumbs(); }
+}
+KIT.drop($("#pDrop"), $("#pFile"), add, () => KIT.tab === "photo");
+
+const cv = $("#cv"), marks = $("#marks"), of = r => ({ ...F, ...(r.own || {}) });
+function paint(b, p, k) { const o = canvas(p.w * k, p.h * k), g = pen(o); g.fillStyle = "#fff"; g.fillRect(0, 0, o.width, o.height); g.drawImage(k < 1 ? shrink(b, 0, 0, b.width, b.height, o.width, o.height) : b, 0, 0); let i = 0; for (const r of p.r) { if (r.on) FACES.cover(o, r, of(r), k, i, mine); i++; } return o; }
+async function draw() {
+  if (!cur) return; const my = ++tick, p = cur; p.seen ||= p.state === "done" || p.state === "fail"; thumbs(); state(); const b = await bmpOf(p); if (my !== tick) return; const k = Math.min(1, 1500 / Math.max(p.w, p.h)); p.b0 = b;
+  let o; if (orig) { o = canvas(p.w * k, p.h * k); pen(o).drawImage(shrink(b, 0, 0, b.width, b.height, o.width, o.height), 0, 0); } else o = paint(b, p, k);
+  cv.width = o.width; cv.height = o.height; cv.getContext("2d").drawImage(o, 0, 0); boxes();
+}
+function boxes() {
+  const p = cur, pc = (v, m) => (v / m * 100).toFixed(3) + "%"; $("#pic").classList.toggle("add", adding);
+  marks.innerHTML = orig ? "" : p.r.map((r, i) => { const s = of(r), f = r.man ? 1 : s.cover / 100, w = r.w * f, h = r.h * f; return `<button type="button" class="face${r === sel ? " sel" : ""}${r.on ? "" : " off"}${s.shape === "rect" && s.kind !== "sticker" && s.kind !== "draw" ? " rect" : ""}${s.kind === "sticker" || s.kind === "solid" ? " shown" : ""}" data-r="${i}" aria-label="${i + 1}번 ${r.on ? "가린 곳" : "그대로 둔 곳"}" style="left:${pc(r.x - w / 2, p.w)};top:${pc(r.y - h / 2, p.h)};width:${pc(w, p.w)};height:${pc(h, p.h)}"></button>${r === sel ? `<button type="button" class="grip" aria-label="끌어서 크기 바꾸기" style="left:${pc(r.x + w / 2, p.w)};top:${pc(r.y + h / 2, p.h)}"></button>` : ""}`; }).join("");
+  $("#scope").hidden = !sel; if (sel) { $("[data-s=off]").textContent = sel.on ? "이곳은 그대로 두기" : "다시 가리기"; $("[data-s=all]").setAttribute("aria-pressed", !one); $("[data-s=one]").setAttribute("aria-pressed", one); $("#scopeWho").hidden = !sel.on; }
+}
+function state() {
+  const p = cur, on = p.r.filter(r => r.on).length, left = P.filter(x => !x.seen).length, el = $("#pState");
+  el.innerHTML = p.state === "wait" || p.state === "busy" ? "얼굴을 찾는 중이에요. 처음에는 몇 초 걸려요." : p.state === "fail" ? `<span class="warn" style="display:block">얼굴 찾는 프로그램을 불러오지 못했어요. ‘가릴 곳 더하기’로 직접 가려 주세요.</span>` : p.r.length ? `<b>${on}곳</b>을 가렸어요${p.r.length > on ? `, ${p.r.length - on}곳은 그대로` : ""}. 빠진 얼굴이 없는지 봐 주세요.` : `<span class="warn" style="display:block">찾은 얼굴이 없어요. 얼굴이 있다면 ‘가릴 곳 더하기’로 직접 가려 주세요.</span>`;
+  const b = $("#pSave"), wait = P.some(x => x.state === "wait" || x.state === "busy"); b.disabled = p.state === "wait" || p.state === "busy"; b.textContent = left && P.length > 1 ? `다음 사진 확인하기 (${P.length - left}/${P.length})` : wait ? "얼굴을 찾는 중이에요" : P.length > 1 ? `확인했어요, ${P.length}장 저장하기` : "확인했어요, 저장하기";
+  $("[data-a=none]").textContent = p.r.length && !on ? "모두 가리기" : "모두 그대로 두기"; $("[data-a=none]").hidden = !p.r.length; $("#n-out").textContent = F.out === "0" ? "원래 크기" : `긴 쪽 ${F.out}`;
+}
+function thumbs() {
+  $("#thumbs").innerHTML = P.map((p, i) => `<div class="cell"><button class="thumb" data-i="${i}" aria-current="${p === cur}" aria-label="${i + 1}번째 사진${p.seen ? ", 확인함" : ""}"><img src="${p.th}" alt=""></button>${p.seen ? `<span class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>` : ""}<button class="x" data-x="${i}" aria-label="${i + 1}번째 사진 빼기">✕</button></div>`).join("") + `<label class="more">사진<br>더 넣기<input type="file" accept="image/*,.heic,.heif" multiple></label>`;
+  $("#thumbs .more input").onchange = e => { const f = [...e.target.files]; if (f.length) add(f); };
+}
+function go(p) { cur = p; sel = null; one = false; show(); draw(); }
+$("#thumbs").addEventListener("click", e => { const x = e.target.closest("[data-x]"), t = e.target.closest("[data-i]");
+  if (x) { const i = +x.dataset.x, p = P.splice(i, 1)[0]; URL.revokeObjectURL(p.th); if (p.state === "wait") p.state = "gone"; const c = cache.findIndex(k => k.p === p); if (c >= 0) cache.splice(c, 1); if (!P.length) { cur = sel = null; $("#pDrop").hidden = false; $("#pWork").hidden = true; return; } if (p === cur) go(P[Math.min(i, P.length - 1)]); else { thumbs(); state(); } }
+  else if (t) go(P[+t.dataset.i]); });
+
+/* 고르기, 옮기기, 크기, 더하기 */
+const at = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cur.w, y: (e.clientY - r.top) / r.height * cur.h }; };
+let d = null, raf; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+marks.addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b || d?.moved) return; const r = cur.r[+b.dataset.r]; if (sel !== r) { sel = r; one = !!r.own; show(); boxes(); marks.querySelector(".sel")?.focus({ preventScroll: true }); } });
+marks.addEventListener("pointerdown", e => { const grip = e.target.closest(".grip"), b = e.target.closest(".face.sel"); if (!grip && !b) { d = null; return; } e.preventDefault(); const q = at(e); d = { grip: !!grip, q, x: sel.x, y: sel.y, w: sel.w, h: sel.h, moved: false }; marks.setPointerCapture(e.pointerId); });
+marks.addEventListener("pointermove", e => { if (!d || !e.buttons) return; const q = at(e), dx = q.x - d.q.x, dy = q.y - d.q.y, f = sel.man ? 1 : of(sel).cover / 100; if (!d.moved && Math.hypot(dx, dy) < cur.w / 300) return; d.moved = true; const m = cur.w / 120;
+  if (d.grip) { sel.w = Math.max(m, d.w + dx * 2 / f); sel.h = Math.max(m, d.h + dy * 2 / f); } else { sel.x = d.x + dx; sel.y = d.y + dy; } later(); });
+marks.addEventListener("keydown", e => { if (!sel || !e.target.matches(".face.sel")) return; const s = Math.max(sel.w, sel.h) / 14, k = { ArrowLeft: ["x", -s], ArrowRight: ["x", s], ArrowUp: ["y", -s], ArrowDown: ["y", s] }[e.key]; if (k) { e.preventDefault(); sel[k[0]] += k[1]; } else if (e.key === "+" || e.key === "=") { sel.w *= 1.08; sel.h *= 1.08; } else if (e.key === "-") { sel.w /= 1.08; sel.h /= 1.08; } else if (e.key === "Delete") return act("del"); else return; draw().then(() => marks.querySelector(".sel")?.focus({ preventScroll: true })); });
+let rub = null;
+cv.addEventListener("pointerdown", e => { if (orig) return; if (!adding && e.pointerType !== "mouse") { sel = null; one = false; show(); boxes(); return; } rub = { q: at(e), el: null }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!rub) return; const q = at(e); rub.to = q; if (!rub.el) { if (Math.hypot(q.x - rub.q.x, q.y - rub.q.y) < cur.w / 90) return; rub.el = document.createElement("div"); rub.el.className = "rub"; marks.append(rub.el); } const p = v => v * 100 + "%"; Object.assign(rub.el.style, { left: p(Math.min(q.x, rub.q.x) / cur.w), top: p(Math.min(q.y, rub.q.y) / cur.h), width: p(Math.abs(q.x - rub.q.x) / cur.w), height: p(Math.abs(q.y - rub.q.y) / cur.h) }); });
+cv.addEventListener("pointerup", () => { if (!rub) return; const { q, to, el } = rub; rub = null; el?.remove(); let r;
+  if (el) { const w = Math.abs(to.x - q.x), h = Math.abs(to.y - q.y); if (w < cur.w / 150 || h < cur.h / 150) return; r = { x: (q.x + to.x) / 2, y: (q.y + to.y) / 2, w, h, a: 0, man: true, on: true }; if (w / h > 1.7 || h / w > 2) r.own = { shape: "rect", ...(F.kind === "sticker" || F.kind === "draw" ? { kind: "soft" } : {}) }; }
+  else if (adding) { const f = cur.r.filter(x => !x.man), m = f.length ? f.map(x => x.h).sort((a, b) => a - b)[f.length >> 1] : Math.min(cur.w, cur.h) / 8; r = { x: q.x, y: q.y, w: m * .8, h: m, a: 0, on: true }; }
+  else { sel = null; one = false; show(); boxes(); return; }
+  cur.r.push(r); sel = r; one = !!r.own; mode(false); show(); draw(); });
+cv.addEventListener("pointercancel", () => { rub?.el?.remove(); rub = null; });
+function mode(on) { adding = on; $("[data-a=add]").setAttribute("aria-pressed", on); $("#pic").classList.toggle("add", on); if (on) toast(KIT.touch ? "가릴 곳을 누르거나, 끌어서 네모를 그리세요" : "가릴 곳을 누르거나, 마우스로 끌어서 네모를 그리세요"); }
+function act(a) { if (!sel) return;
+  if (a === "off") sel.on = !sel.on; if (a === "del") { cur.r.splice(cur.r.indexOf(sel), 1); sel = null; one = false; }
+  if (a === "all") { one = false; if (sel.own) delete sel.own; } if (a === "one") { one = true; sel.own ||= {}; } show(); draw(); }
+$("#scope").addEventListener("click", e => { const a = e.target.closest("[data-s]")?.dataset.s; if (a) act(a); });
+$("#under").addEventListener("click", async e => { const b = e.target.closest("[data-a]"), a = b?.dataset.a; if (!a || !cur) return;
+  if (a === "add") mode(!adding); if (a === "none") { const on = cur.r.some(r => r.on); cur.r.forEach(r => { r.on = !on; }); draw(); }
+  if (a === "marks") { const h = $("#pic").classList.toggle("nomark"); b.setAttribute("aria-pressed", h); } if (a === "orig") { orig = !orig; b.setAttribute("aria-pressed", orig); draw(); }
+  if (a === "careful") { const p = cur; busy(true, "작은 얼굴까지 꼼꼼히 찾는 중이에요"); try { const n = (await FACES.find(await bmpOf(p), true)).filter(x => !p.r.some(r => Math.abs(r.x - x.x) < (r.w + x.w) / 2.6 && Math.abs(r.y - x.y) < (r.h + x.h) / 2.6)); p.r.push(...n); p.state = "done"; toast(n.length ? `${n.length}곳을 더 찾았어요. 얼굴이 아닌 곳은 눌러서 지워 주세요` : "더 찾은 얼굴은 없어요"); } catch (x) { console.warn(x); toast("얼굴 찾는 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요"); } busy(false); if (p === cur) draw(); } });
+
+/* 설정: 고른 곳이 있고 ‘이곳만’이면 그곳에만, 아니면 모두에게 */
+const sync = KIT.bind($("#pSide"), V, k => { if (k === "out") { F.out = V.out; return state(); } if (sel && one) (sel.own ||= {})[k] = V[k]; else { F[k] = V[k]; P.forEach(p => p.r.forEach(r => { if (r.own) { delete r.own[k]; } })); } ps.off(); if (orig) { orig = false; $("[data-a=orig]").setAttribute("aria-pressed", false); } if (k !== "power" && k !== "cover" && k !== "soft") looks(); later(); });
+function show() { Object.assign(V, F, sel && one ? sel.own : {}); sync(); }
+const ps = KIT.presets($("#pSet"), { key: "mask-photo", get: () => { const r = {}; for (const k in F) if (F[k] !== F0[k] && !(k === "pick" && F.pick === "mine")) r[k] = F[k]; return r; }, set: v => { for (const k in F0) F[k] = typeof v[k] === typeof F0[k] ? v[k] : F0[k]; P.forEach(p => p.r.forEach(r => { if (!r.man) delete r.own; })); one = false; show(); looks(); draw(); }, builtin: [
+  { name: "은은하게", set: {} }, { name: "뉴스처럼", set: { kind: "mosaic", power: 6 } }, { name: "소식지용 스티커", set: { kind: "sticker", mix: true } }, { name: "그림 얼굴", set: { kind: "draw", cover: 130 } }, { name: "확실하게", set: { kind: "solid", cover: 175, color: "#9a9a94" } }] });
+/* 모양 고르는 단추: 그려 놓은 얼굴에 진짜로 적용한 모습 */
+function doll() { const c = canvas(144, 144), g = pen(c), E = (x, y, a, b, f) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fillStyle = f; g.fill(); }; g.fillStyle = "#cfe0c0"; g.fillRect(0, 0, 144, 144); E(72, 168, 62, 52, "#5e8f4f"); E(72, 62, 47, 48, "#8d8a86"); E(72, 72, 37, 43, "#f0c6a2"); g.fillStyle = "#8d8a86"; g.beginPath(); g.ellipse(72, 38, 38, 20, 0, Math.PI, 0); g.fill(); g.lineWidth = 3.4; g.lineCap = "round"; g.strokeStyle = "#5a3a2a"; for (const x of [56, 88]) { E(x, 68, 4, 5, "#3a2a22"); g.beginPath(); g.moveTo(x - 7, 56); g.lineTo(x + 7, 55); g.stroke(); } g.beginPath(); g.moveTo(72, 72); g.lineTo(70, 83); g.stroke(); g.strokeStyle = "#b4513f"; g.beginPath(); g.arc(72, 86, 13, .4, 2.74); g.stroke(); return c; }
+const FACE = { x: 72, y: 70, w: 62, h: 76, a: 0, on: true }, LOOK = { soft: "부드러운 흐림", draw: "그림 얼굴", sticker: "스티커", mosaic: "모자이크", dots: "점 모자이크", solid: "색으로 덮기" };
+$("#looks").innerHTML = Object.entries(LOOK).map(([k, t]) => `<button type="button" class="look" data-v="${k}"><canvas width="144" height="144"></canvas>${t}</button>`).join("");
+$("#stk").innerHTML = Object.entries(FACES.STICK).map(([k, [t]]) => `<button type="button" data-v="${k}" aria-label="${t}" title="${t}"><canvas width="96" height="96"></canvas></button>`).join("") + `<button type="button" data-v="emoji">이모지</button><label title="내 그림 쓰기">내 그림<input class="sr" type="file" id="mine" accept="image/*"></label>`;
+$("#stk").querySelectorAll("canvas").forEach((c, i) => { const g = pen(c); g.translate(48, 51); g.scale(32, 32); g.lineCap = g.lineJoin = "round"; g.lineWidth = .06; g.strokeStyle = "#24451f"; Object.values(FACES.STICK)[i][1](g); });
+function looks() { $("#looks").querySelectorAll(".look").forEach(b => { const c = doll(); FACES.cover(c, FACE, { ...F0, ...V, kind: b.dataset.v, cover: b.dataset.v === "solid" || b.dataset.v === "mosaic" ? 135 : 145, power: Math.max(4, V.power), mix: false }, 1, 0, mine); const g = b.querySelector("canvas").getContext("2d"); g.save(); g.beginPath(); g.roundRect(0, 0, 144, 144, [18, 56, 18, 8]); g.clip(); g.drawImage(c, 0, 0); g.restore(); }); }
+$("#mine").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const b = await KIT.open(f), m = Math.min(1, 700 / Math.max(b.width, b.height)); mine = shrink(b, 0, 0, b.width, b.height, b.width * m, b.height * m); V.pick = "mine"; V.mix = false; if (sel && one) Object.assign(sel.own ||= {}, { pick: "mine", mix: false }); else { F.pick = "mine"; F.mix = false; } sync(); looks(); draw(); toast("내 그림을 스티커로 써요"); } catch { toast("이 그림은 열 수 없어요"); } };
+sync(); looks();
+
+$("#pSave").onclick = () => {
+  const next = P.find(p => !p.seen); if (next && P.length > 1) { go(next); $("#pic").scrollIntoView({ block: "center" }); return; }
+  if (P.some(p => p.state === "wait" || p.state === "busy")) return toast("아직 얼굴을 찾는 중인 사진이 있어요. 잠깐만 기다려 주세요");
+  const n = i => `가린사진_${KIT.today()}_${String(i + 1).padStart(2, "0")}.jpg`, many = P.length > 1;
+  KIT.save({ name: many ? `가린사진_${KIT.today()}_${P.length}장.zip` : n(0), ext: many ? "zip" : "jpg", msg: "가린 사진을 만드는 중이에요", make: async () => { const files = []; for (const [i, p] of P.entries()) { busy(true, `가린 사진을 만드는 중이에요 ${i + 1}/${P.length}`); const k = Math.min(1, F.out === "0" ? 1 : F.out / Math.max(p.w, p.h), Math.sqrt(MAXPX / (p.w * p.h))); files.push({ name: n(i), blob: await blob(paint(await bmpOf(p), p, k), "image/jpeg", .92) }); await KIT.rest(); } return { files, info: `${P.length}장` }; } });
+};
+})();
+</script>
+<script>
+/* ═══ 명단과 글 ═══ */
+(() => {
+const { $, esc, toast } = KIT, M = MASK;
+const N0 = { style: "mid", word: "참여자", num: "1", title: "어르신", ch: "○" }, N = { ...N0 };
+const STYLES = [["mid", "가운데만 가리기"], ["last", "성만 남기기"], ["alias", "번호로 부르기"], ["fake", "지어낸 이름"], ["sur", "성과 호칭"], ["cho", "첫소리만"], ["given", "성 가리기"], ["all", "모두 가리기"]];
+const demo = () => { const P = M.people(["홍길동"]); $("#styles").innerHTML = STYLES.map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${N.style === k}"><b>${esc(M.maskName("홍길동", { ...N, style: k }, P))}</b><span>${t}</span></button>`).join(""); };
+demo(); const nSync = KIT.bind($("#nameBox"), N, () => { demo(); lp.off(); tp.off(); table(); write(); });
+const fillN = v => { for (const k in N0) N[k] = typeof v[k] === "string" ? v[k] : N0[k]; nSync(); demo(); };
+
+/* 칸 종류마다 고를 수 있는 방법. 보기는 그 방법으로 정말 바꾼 모습 */
+const EX = { phone: "010-1234-5678", rrn: "450302-1234567", birth: "1945-03-02", addr: "춘천시 온의동 123", mail: "hong@naver.com", acct: "351-1234-5678-13", card: "1234-5678-1234-5678", car: "12가 3456", age: "82", id: "20240017", any: "예시글자" };
+const HOW = { name: [["name", "위에서 고른 모양"], ["all", 0]], phone: [["mid"], ["back"], ["four"], ["all"]], rrn: [["front"], ["sex"], ["all"]], birth: [["year"], ["ten"], ["age"], ["all"]], addr: [["dong"], ["road"], ["si"], ["all"]], mail: [["part"], ["all"]], acct: [["all"], ["four"]], card: [["all"], ["four"]], car: [["all"], ["mid"]], age: [["ten"]], any: [["mid", "가운데 가리기"], ["all", "모두 가리기"]] };
+const baseKind = k => k === "staff" ? "name" : ["memo", "etc", "care", "id"].includes(k) ? "any" : k;
+const kindName = { rrn: "주민번호", phone: "전화번호", mail: "이메일", card: "카드번호", acct: "계좌번호", birth: "생년월일", addr: "주소", car: "차량번호" };
+const START = { name: "name", phone: "mid", rrn: "front", birth: "year", addr: "dong", mail: "part", acct: "all", card: "all", car: "all", age: "keep", id: "keep", staff: "keep", care: "keep", memo: "keep", etc: "keep" };
+const opts = (kind, now, drop) => { const b = baseKind(kind), l = HOW[b].map(([v, t]) => `<option value="${v}"${v === now ? " selected" : ""}>${esc(t || (b === "name" ? "모두 가리기" : M.maskKind(b, EX[b], v, N.ch)))}</option>`).join(""); return `${l}<option value="keep"${now === "keep" ? " selected" : ""}>그대로 두기</option>${drop ? `<option value="del"${now === "del" ? " selected" : ""}>이 칸 빼기</option>` : ""}`; };
+
+/* ── 명단 ── */
+let L = null, raw = false;   /* { wb, sheet, rows, cells, a, how } */
+const kindHow = { ...START };
+async function openList(files) {
+  const f = files[0]; if (typeof XLSX === "undefined") return toast("엑셀을 읽는 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고쳐 주세요");
+  try {
+    let wb; const buf = await f.arrayBuffer();
+    if (/\.csv$/i.test(f.name)) { let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { t = new TextDecoder("euc-kr").decode(buf); } wb = XLSX.read(t.replace(/^\ufeff/, ""), { type: "string", raw: true }); } else wb = XLSX.read(buf, { type: "array", cellNF: true });
+    const names = wb.SheetNames.filter((n, i) => wb.Sheets[n]["!ref"] && !wb.Workbook?.Sheets?.[i]?.Hidden); if (!names.length) return toast("명단이 든 시트가 없어요");
+    L = { wb }; $("#sheet").innerHTML = names.map(n => `<option>${esc(n)}</option>`).join(""); $("#sheetBox").hidden = names.length < 2; pickSheet(names[0]);
+    $("#lDrop").classList.add("small"); $("#lText").textContent = "다른 엑셀 명단 넣기"; $("#lWork").hidden = false;
+  } catch (e) { console.warn(e); toast("파일을 읽지 못했어요. 엑셀 파일인지, 암호가 걸려 있지 않은지 확인해 주세요"); }
+}
+const cell = x => { if (!x || x.v == null) return ""; if (x.t === "n" && x.z && XLSX.SSF.is_date(x.z) && x.v > 1) return XLSX.SSF.format("yyyy-mm-dd", x.v); return String(x.w ?? x.v); };
+function pickSheet(n) {
+  const ws = L.wb.Sheets[n], R = XLSX.utils.decode_range(ws["!ref"]), rows = [], cells = []; for (let r = R.s.r; r <= Math.min(R.e.r, R.s.r + 20000); r++) { const a = [], b = []; for (let c = R.s.c; c <= Math.min(R.e.c, R.s.c + 200); c++) { const x = ws[XLSX.utils.encode_cell({ r, c })]; a.push(cell(x)); b.push(x); } rows.push(a); cells.push(b); }
+  while (rows.length && !rows.at(-1).some(v => v.trim())) { rows.pop(); cells.pop(); }
+  Object.assign(L, { sheet: n, rows, cells, a: M.analyze(rows), wide: (ws["!cols"] || []).slice(R.s.c), hid: (ws["!cols"] || []).slice(R.s.c).map(x => x?.hidden) }); L.how = {}; for (const c of L.a.cols) L.how[c.c] = kindHow[c.kind]; raw = false; cols(); table();
+}
+$("#sheet").onchange = e => pickSheet(e.target.value);
+function cols() { $("#cols").innerHTML = L.a.cols.map(c => `<label><span><b title="${esc(c.head)}">${esc(c.head)}</b>${c.kind === "care" ? "<small>민감한 내용이에요. 꼭 필요한지 보세요</small>" : L.hid[c.c] ? "<small>원본에서 숨겨 둔 칸이에요</small>" : ""}</span><select data-c="${c.c}" aria-label="${esc(c.head)} 칸">${opts(c.kind, L.how[c.c], true)}</select></label>`).join(""); }
+$("#cols").addEventListener("change", e => { const c = L.a.cols.find(x => x.c === +e.target.dataset.c); L.how[c.c] = kindHow[c.kind] = e.target.value; if (["etc", "memo", "care", "staff", "id"].includes(c.kind)) kindHow[c.kind] = START[c.kind]; lp.off(); table(); });
+$("#scan").onchange = () => table();
+const run = () => { const how = {}; for (const k in L.how) how[k] = L.how[k] === "name" ? N.style : L.how[k]; const textHow = {}; for (const c of L.a.cols) if (c.kind in kindName) textHow[c.kind] = L.how[c.c] === "del" ? "all" : L.how[c.c] === "keep" ? undefined : L.how[c.c];   /* 칸을 뺐으면 비고에 적힌 것도 모두 가린다 */
+  return M.maskTable(L.rows, L.a, how, { name: N, ch: N.ch, scan: $("#scan").checked, textHow }); };
+function table() {
+  if (!L) return; const r = L.out = run(), show = raw ? L.rows : r.rows, cs = L.a.cols, H = L.a.hdr, body = []; let n = 0;
+  for (let i = Math.max(0, H + 1); i < L.rows.length && n < 300; i++, n++) body.push(`<tr>${cs.map(c => { const v = show[i][c.c] ?? "", did = !raw && L.how[c.c] !== "del" && v !== M.tidy(L.rows[i][c.c]); return `<td class="${did ? "did" : ""}${L.how[c.c] === "del" ? " out" : ""}">${esc(L.how[c.c] === "del" ? L.rows[i][c.c] ? "뺌" : "" : v)}</td>`; }).join("")}</tr>`);
+  const top = H > 0 ? L.rows.slice(0, H).map((_, i) => show[i].filter(Boolean).join(" ")).filter(Boolean) : [];
+  $("#lTable").innerHTML = `<thead><tr>${cs.map(c => `<th class="${L.how[c.c] === "del" ? "out" : ""}">${esc(c.head)}</th>`).join("")}</tr></thead><tbody>${top.map(t => `<tr><td colspan="${cs.length}">${esc(t)}</td></tr>`).join("")}${body.join("")}${L.rows.length - H - 1 > 300 ? `<tr><td colspan="${cs.length}">300줄까지만 보여요. 저장은 전부 돼요.</td></tr>` : ""}</tbody>`;
+  const ks = cs.filter(c => !["keep", "del"].includes(L.how[c.c])).map(c => c.head); $("#lState").innerHTML = `<b>${r.count.toLocaleString()}칸</b>을 가렸어요. ${ks.length ? esc(ks.slice(0, 5).join(", ")) + " 칸이에요." : "가릴 칸을 오른쪽에서 골라 주세요."}`; $("#lOrig").setAttribute("aria-pressed", raw);
+}
+$("#lOrig").onclick = () => { raw = !raw; table(); };
+function sheetOut() {
+  const keep = []; for (let c = 0; c < (L.rows[0]?.length || 0); c++) if (L.how[c] !== "del" && L.a.cols.some(x => x.c === c)) keep.push(c);
+  const aoa = L.out.rows.map((r, i) => keep.map(c => { const x = L.cells[i][c], v = r[c]; if (v === "" || v == null) return null; return x?.t === "n" && v === M.tidy(cell(x)) && !(x.z && XLSX.SSF.is_date(x.z)) && /^[\d.,-]+$/.test(v) && !/^0\d/.test(v) ? x.v : v; }));
+  aoa.forEach((r, i) => { if (i < L.a.hdr && !r.some(v => v)) { const t = L.out.rows[i].filter(Boolean).join(" "); if (t) r[0] = t; } });
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws["!cols"] = keep.map(c => { const w = L.wide[c]; return { wch: Math.min(60, w?.wch || Math.max(8, ...L.out.rows.slice(0, 200).map((r, i) => i < L.a.hdr ? 0 : [...String(r[c] ?? "")].reduce((a, h) => a + (h > "\u00ff" ? 2 : 1), 1)))) }; }); return ws;
+}
+$("#lSave").onclick = () => { if (!L) return; table(); KIT.save({ name: `가린명단_${KIT.today()}.xlsx`, ext: "xlsx", share: false, make: async () => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sheetOut(), "명단"); return { files: [{ name: "가린명단.xlsx", blob: new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })]) }], info: `${L.out.count.toLocaleString()}칸 가림` }; } }); };
+$("#lCopy").onclick = () => { table(); const t = XLSX.utils.sheet_to_csv(sheetOut(), { FS: "\t" }); navigator.clipboard.writeText(t).then(() => toast("복사했어요. 엑셀이나 한글 표에 붙여 넣으세요"), () => toast("복사하지 못했어요. ‘저장하기’를 써 주세요")); };
+const lp = KIT.presets($("#lSet"), { key: "mask-list", get: () => ({ n: { ...N }, k: { ...kindHow } }), set: v => { Object.assign(kindHow, START, v.k); fillN(v.n || {}); if (L) { for (const c of L.a.cols) L.how[c.c] = kindHow[c.kind]; cols(); table(); } }, builtin: [
+  { name: "안에서 볼 때", set: { n: {}, k: {} } }, { name: "벽에 붙일 때", set: { n: {}, k: { phone: "four", rrn: "del", birth: "del", addr: "del", mail: "del", acct: "del", card: "del", car: "del", care: "del" } } }, { name: "밖에 낼 때", set: { n: { style: "alias" }, k: { phone: "del", rrn: "del", birth: "ten", addr: "si", mail: "del", acct: "del", card: "del", car: "del", id: "del", care: "del", staff: "name" } } }] });
+KIT.drop($("#lDrop"), $("#lFile"), openList, () => KIT.tab === "list");
+KIT.drop(null, document.createElement("input"), () => toast("글 화면에는 글을 붙여 넣어 주세요. 엑셀은 ‘엑셀 명단’에서 열 수 있어요"), () => KIT.tab === "text");
+
+/* ── 글 ── */
+const names = new Map(), off = new Set(), OURS = "0332415600";   /* names: 이름 → 가릴지. 복지관 대표번호는 그대로 둔다 */
+const T0 = { phone: "mid", rrn: "front", birth: "year", addr: "dong", mail: "part", acct: "all", card: "all", car: "all" }, T = { ...T0 };
+let timer; $("#src").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(write, 120); });
+function write() {
+  const s = $("#src").value; for (const [n, v] of names) if (v.auto && !s.includes(n)) names.delete(n); for (const n of M.guessNames(s)) if (!names.has(n)) names.set(n, { on: true, auto: true });
+  const list = [...names].filter(([, v]) => v.on).map(([n]) => n), hits = M.find(s, list); for (const h of hits) if (h.kind === "phone" && h.raw.replace(/\D/g, "") === OURS && !off.seen?.has(h.raw)) { off.add(h.raw); (off.seen ||= new Set()).add(h.raw); }
+  const out = M.maskText(s, { names: list, name: N, how: T, ch: N.ch, off });
+  $("#out").innerHTML = out.map(x => x.kind ? `<button type="button" class="${x.off ? "off" : ""}" data-w="${esc(x.raw)}" data-n="${x.kind === "name" ? 1 : ""}" title="${x.off ? "다시 가리기" : "원래: " + esc(x.raw)}">${esc(x.t)}</button>` : esc(x.t)).join(""); write.text = out.map(x => x.t).join("");
+  const any = !!s.trim(); ["#out", "#outT", "#outH"].forEach(q => { $(q).hidden = !any; }); $("#tCopy").disabled = !any;
+  $("#who").innerHTML = [...names].map(([n, v]) => `<button type="button" class="word" data-n="${esc(n)}" aria-pressed="${v.on}">${esc(n)}${v.on ? "" : " (그대로)"}</button>`).join(""); $("#n-who").textContent = names.size ? `${list.length}명` : "없음";
+  const ks = [...new Set(hits.map(h => h.kind))].filter(k => k !== "name"); $("#kindBox").hidden = !ks.length; $("#n-kinds").textContent = ks.map(k => kindName[k]).join(", "); $("#kinds").innerHTML = ks.map(k => `<label><span>${kindName[k]}</span><select data-t="${k}">${opts(k, T[k])}</select></label>`).join("");
+}
+$("#out").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; const w = b.dataset.w; if (b.dataset.n) { if (names.has(w)) names.get(w).on = false; } else off.has(w) ? off.delete(w) : off.add(w); write(); });
+$("#who").addEventListener("click", e => { const n = e.target.closest("[data-n]")?.dataset.n; if (n) { const v = names.get(n); v.on = !v.on; write(); $("#who").querySelector(`[data-n="${CSS.escape(n)}"]`)?.focus(); } });
+$("#kinds").addEventListener("change", e => { T[e.target.dataset.t] = e.target.value; tp.off(); write(); });
+$("#addName").onsubmit = e => { e.preventDefault(); const i = $("#addName input"), l = i.value.split(/[,\s]+/).filter(x => x.length > 1); if (!l.length) return i.focus(); l.forEach(n => names.set(n, { on: true })); i.value = ""; write(); const s = $("#src").value.replace(/\s/g, ""), no = l.filter(n => !s.includes(n)); if (no.length) toast(`글에 ‘${no[0]}’이(가) 없어요. 글자를 확인해 주세요`); };
+$("#tCopy").onclick = () => navigator.clipboard.writeText(write.text).then(() => toast("가린 글을 복사했어요. 쓸 곳에 붙여 넣으세요"), () => { const r = document.createRange(); r.selectNodeContents($("#out")); const g = getSelection(); g.removeAllRanges(); g.addRange(r); toast("글을 골라 뒀어요. Ctrl + C 로 복사하세요"); });
+const tp = KIT.presets($("#tSet"), { key: "mask-text", get: () => ({ n: { ...N }, k: { ...T } }), set: v => { Object.assign(T, T0, v.k); fillN(v.n || {}); table(); write(); }, builtin: [
+  { name: "기록용", set: { n: {} } }, { name: "보고서", set: { n: { style: "alias" }, k: { birth: "ten", phone: "all", rrn: "all" } } }, { name: "사례 글", set: { n: { style: "fake" }, k: { birth: "ten", phone: "all", rrn: "all", addr: "si" } } }] });
+KIT.tabs(["photo", "list", "text"], t => { if (t !== "photo") $(t === "list" ? "#slotL" : "#slotT").append($("#nameBox")); $("#nameBox").hidden = t === "photo"; });
+})();
+</script>
+<!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
+<script src="shared.js?v=1" defer></script>
+<script src="tools.js?v=3" defer></script>
+<script src="tool.js?v=1" defer></script>
+</body>
+</html>

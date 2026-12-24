@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사진 줄이고 바꾸기 | 업무도구함</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#a4c95c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a4022" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<!-- 사진이 밖으로 나가지 못하게 브라우저가 막는다: 연결은 아이폰 사진을 여는 프로그램 주소 하나만 허용 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/jszip@3.10.1/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="tool.css?v=3">
+<link rel="stylesheet" href="kit.css?v=1">
+<style>
+/* 왼쪽은 사진, 오른쪽은 설정. 두 가지 일(한꺼번에 바꾸기, 한 장으로 모으기)이 같은 사진 묶음을 쓴다 */
+.stage.crop canvas{cursor:grab;touch-action:none}.stage.crop canvas:active{cursor:grabbing}
+.size{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0;min-height:1.6em;font-variant-numeric:tabular-nums}
+.size b{font-size:1.125rem}.size .cut{color:var(--brand);font-weight:700}
+.small{min-height:44px;padding:6px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--page);display:inline-flex;align-items:center;gap:7px}
+.small:hover{border-color:var(--ink)}.small:disabled{opacity:.4;cursor:default}.small[aria-pressed=true]{border-color:var(--brand);background:var(--hover);font-weight:700}
+.small svg.i{font-size:18px}
+.capbox{display:grid;gap:8px}.capbox label{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}.capbox img{width:44px;height:36px;object-fit:cover;border-radius:4px}
+@media (max-width:40em){.under .small{flex:1 1 auto;justify-content:center;padding-inline:8px}}
+</style>
+</head>
+<body>
+<header class="th" data-tool="photo-tool"><div class="wrap">
+  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
+  <h1>사진 줄이고 바꾸기</h1>
+  <p class="lead">용량, 크기, 파일 종류를 원하는 대로 정해 여러 장을 한 번에 바꿔요.</p>
+</div></header>
+<div class="tabbar"><div class="wrap"><div class="tabs" role="tablist" aria-label="할 일 고르기">
+  <button class="tab" role="tab" data-tab="edit"><svg class="i" viewBox="0 0 24 24"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/></svg>한꺼번에 바꾸기</button>
+  <button class="tab" role="tab" data-tab="join"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></svg>한 장으로 모으기</button>
+</div></div></div>
+
+<main class="wrap">
+  <div class="sec" id="empty">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*,.heic,.heif" multiple>
+      <div class="big"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></div>
+      <b data-touch="사진을 고르려면 여기를 누르세요">사진들을 여기로 끌어다 놓으세요</b>
+      <span class="hint" data-touch="여러 장도 돼요. 아이폰 사진(HEIC)도 열려요">또는 눌러서 고르기. 여러 장도, 아이폰 사진(HEIC)도 돼요</span><span class="btn primary" aria-hidden="true">사진 고르기</span>
+    </label>
+  </div>
+
+  <div class="sec" id="work" hidden><div class="layout">
+    <div class="left">
+      <div class="stage" id="stage"><canvas id="cv" aria-label="바뀐 모습 미리보기" role="img"></canvas></div>
+      <p class="size" id="size" role="status"></p>
+      <div class="under" id="under">
+        <button class="small" data-a="l"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9c-2.5 0-4.9 1-6.7 2.7L3 8"/><path d="M3 3v5h5"/></svg>왼쪽으로</button>
+        <button class="small" data-a="r"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/></svg>오른쪽으로</button>
+        <button class="small" data-a="f"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M8 7 3 17h5zM16 7l5 10h-5z"/></svg>좌우 뒤집기</button>
+        <button class="small" data-a="up" aria-label="순서를 앞으로"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>앞으로</button>
+        <button class="small" data-a="dn" aria-label="순서를 뒤로">뒤로<svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="small" data-a="o" id="orig" aria-pressed="false">원래 사진 보기</button>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="side" id="edit">
+      <div class="mine" id="eSet"></div>
+      <details class="set" open><summary>크기<span class="now" id="n-size"></span></summary><div class="in">
+        <div class="row" data-k="size"><button class="word" data-v="keep">그대로</button><button class="word" data-v="long">긴 쪽 맞추기</button><button class="word" data-v="exact">딱 이 크기로</button><button class="word" data-v="pct">퍼센트</button></div>
+        <div data-if="size=long"><div class="num"><input class="field" type="number" data-k="long" min="50" max="12000" aria-label="긴 쪽 길이"><span>픽셀까지 줄이기</span></div><p class="hint" style="margin-top:8px">가로와 세로 중 긴 쪽 기준이에요. 더 작은 사진은 늘리지 않아요.</p></div>
+        <div data-if="size=exact" style="display:grid;gap:12px"><div class="num"><input class="field" type="number" data-k="w" min="10" max="10000" aria-label="가로"><span>×</span><input class="field" type="number" data-k="h" min="10" max="10000" aria-label="세로"><span>픽셀</span></div>
+          <div class="row" data-k="fit"><button class="word" data-v="cover">꽉 채우고 남으면 자르기</button><button class="word" data-v="pad">안 자르고 여백 넣기</button></div>
+          <div class="row" data-k="pad" data-if="fit=pad" aria-label="여백"><button class="word" data-v="white">흰 여백</button><button class="word" data-v="blur">흐린 사진 여백</button></div></div>
+        <label class="sl" data-if="size=pct"><span>원래 크기의<output data-o="pct" data-u="%"></output></span><input type="range" data-k="pct" min="5" max="100" step="5"></label>
+      </div></details>
+
+      <details class="set" open><summary>용량과 파일 종류<span class="now" id="n-type"></span></summary><div class="in">
+        <div class="row" data-k="type" aria-label="파일 종류"><button class="word" data-v="jpg">JPG</button><button class="word" data-v="png">PNG</button><button class="word" data-v="webp">WebP</button><button class="word" data-v="same">원래 종류로</button></div>
+        <p class="hint" id="typeHint"></p>
+        <div class="row" data-k="limit" data-if="type=jpg|webp|same"><button class="word" data-v="q">화질로 정하기</button><button class="word" data-v="kb">용량으로 정하기</button></div>
+        <label class="sl" data-if="limit=q&type=jpg|webp|same"><span>화질<output data-o="q"></output></span><input type="range" data-k="q" min="30" max="95" step="1"><span class="ends"><i>가볍게</i><i>선명하게</i></span></label>
+        <div data-if="limit=kb&type=jpg|webp|same"><div class="num"><input class="field" type="number" data-k="kb" min="20" max="50000" aria-label="한 장 용량"><span>KB 이하로 (한 장)</span></div><p class="hint" style="margin-top:8px">1MB는 1024KB예요. 화질을 먼저 낮추고, 그래도 크면 크기를 줄여요.</p></div>
+      </div></details>
+
+      <details class="set" id="cropSet"><summary>자르기<span class="now" id="n-crop"></span></summary><div class="in">
+        <div class="row" data-k="ratio" data-if="!size=exact"><button class="word" data-v="">그대로</button><button class="word" data-v="1:1">정사각형</button><button class="word" data-v="4:3">4:3</button><button class="word" data-v="3:4">3:4</button><button class="word" data-v="16:9">16:9</button><button class="word" data-v="3.5:4.5">증명사진</button><button class="word" data-v="210:297">A4 세로</button><button class="word" data-v="297:210">A4 가로</button><button class="word" data-v="my">직접</button></div>
+        <div class="num" data-if="ratio=my&!size=exact"><input class="field" type="number" data-k="rw" min="1" max="100" aria-label="가로 비율"><span>:</span><input class="field" type="number" data-k="rh" min="1" max="100" aria-label="세로 비율"></div>
+        <label class="sl"><span>확대<output id="zoomO"></output></span><input type="range" id="zoom" min="100" max="400" step="5"></label>
+        <p class="hint">사진을 끌어서 남길 곳을 맞추세요. 확대와 위치는 사진마다 따로예요.</p>
+      </div></details>
+
+      <details class="set"><summary>밝기와 색<span class="now" id="n-tone"></span></summary><div class="in">
+        <label class="sl"><span>밝기<output data-o="bright"></output></span><input type="range" data-k="bright" min="-50" max="50"></label>
+        <label class="sl"><span>또렷함<output data-o="contrast"></output></span><input type="range" data-k="contrast" min="-50" max="50"></label>
+        <label class="sl"><span>색 진하기<output data-o="sat"></output></span><input type="range" data-k="sat" min="-100" max="100"></label>
+        <button type="button" class="link" id="tone0">처음으로</button>
+      </div></details>
+
+      <details class="set"><summary>글자와 로고<span class="now" id="n-mark"></span></summary><div class="in">
+        <input class="field" type="text" data-k="text" maxlength="60" placeholder="넣을 글자 (예: 춘천남부노인복지관)" aria-label="넣을 글자">
+        <div data-if="text" style="display:grid;gap:12px"><div class="nine" data-k="tpos" aria-label="글자 자리"></div>
+          <label class="sl"><span>글자 크기</span><input type="range" data-k="tsize" min="2" max="14" step=".5"></label>
+          <div class="row" data-k="tcolor" aria-label="글자 색"><button class="sw" data-v="#ffffff" style="background:#fff" aria-label="흰색"></button><button class="sw" data-v="#1b3319" style="background:#1b3319" aria-label="짙은 초록"></button><button class="sw" data-v="#cb410b" style="background:#cb410b" aria-label="주황"></button><label class="any" title="다른 색"><input type="color" data-k="tcolor" aria-label="다른 색"></label></div></div>
+        <label class="check"><input type="checkbox" data-k="logo">복지관 로고 넣기</label>
+        <div data-if="logo" style="display:grid;gap:12px"><div class="nine" data-k="lpos" aria-label="로고 자리"></div>
+          <label class="sl"><span>로고 크기</span><input type="range" data-k="lsize" min="6" max="40"></label>
+          <label class="link" style="display:inline-block;cursor:pointer;padding-top:10px">다른 로고 그림 쓰기<input class="sr" type="file" id="logoFile" accept="image/*"></label></div>
+        <label class="sl" data-if="mark"><span>비치는 정도<output data-o="alpha" data-u="%"></output></span><input type="range" data-k="alpha" min="20" max="100" step="5"></label>
+      </div></details>
+
+      <details class="set"><summary>테두리<span class="now" id="n-border"></span></summary><div class="in">
+        <label class="sl"><span>굵기</span><input type="range" data-k="border" min="0" max="8" step=".5"></label>
+        <div class="row" data-k="bcolor" aria-label="테두리 색"><button class="sw" data-v="#ffffff" style="background:#fff" aria-label="흰색"></button><button class="sw" data-v="#1b3319" style="background:#1b3319" aria-label="짙은 초록"></button><button class="sw" data-v="#a4c95c" style="background:#a4c95c" aria-label="연두"></button><label class="any" title="다른 색"><input type="color" data-k="bcolor" aria-label="다른 색"></label></div>
+      </div></details>
+
+      <details class="set"><summary>파일 이름<span class="now" id="n-name"></span></summary><div class="in">
+        <div class="row" data-k="naming"><button class="word" data-v="tail">원래 이름 뒤에 붙이기</button><button class="word" data-v="new">새 이름과 번호</button></div>
+        <input class="field" type="text" data-k="tail" data-if="naming=tail" maxlength="20" aria-label="뒤에 붙일 글자">
+        <div data-if="naming=new" style="display:grid;gap:10px"><input class="field" type="text" data-k="nm" maxlength="40" placeholder="예: 20261224_송년행사" aria-label="새 이름"><div class="num"><input class="field" type="number" data-k="start" min="0" max="9999" aria-label="시작 번호"><span>번부터 매기기</span></div></div>
+      </div></details>
+
+      <div class="go">
+        <button class="btn primary" id="saveAll"></button>
+        <button class="btn" id="saveOne">이 사진만 저장</button>
+      </div>
+      <p class="hint">원본은 그대로 있어요. 찍은 곳과 기기 정보는 지워서 저장해요.</p>
+    </div>
+
+    <div class="side" id="join" hidden>
+      <div class="mine" id="jSet"></div>
+      <details class="set" open><summary>놓는 모양<span class="now" id="n-dir"></span></summary><div class="in">
+        <div class="row" data-k="dir"><button class="word" data-v="row">옆으로</button><button class="word" data-v="col">아래로</button><button class="word" data-v="grid">바둑판</button></div>
+        <label class="sl" data-if="dir=grid"><span>한 줄에<output data-o="cols" data-u="장"></output></span><input type="range" data-k="cols" min="2" max="6"></label>
+        <div class="row" data-k="cell" aria-label="사진 비율"><button class="word" data-v="keep">원래 비율</button><button class="word" data-v="4:3">4:3</button><button class="word" data-v="1:1">정사각형</button><button class="word" data-v="3:4">3:4</button></div>
+      </div></details>
+      <details class="set" open><summary>간격과 바탕</summary><div class="in">
+        <label class="sl"><span>사이 간격</span><input type="range" data-k="gap" min="0" max="60" step="2"></label>
+        <label class="sl"><span>모서리 둥글게</span><input type="range" data-k="round" min="0" max="50"></label>
+        <div class="row" data-k="bg" aria-label="바탕색"><button class="sw" data-v="#ffffff" style="background:#fff" aria-label="흰색"></button><button class="sw" data-v="#fef5ea" style="background:#fef5ea" aria-label="크림색"></button><button class="sw" data-v="#1b3319" style="background:#1b3319" aria-label="짙은 초록"></button><label class="any" title="다른 색"><input type="color" data-k="bg" aria-label="다른 색"></label></div>
+      </div></details>
+      <details class="set"><summary>제목과 설명<span class="now" id="n-cap"></span></summary><div class="in">
+        <input class="field" type="text" data-k="title" maxlength="60" placeholder="맨 위 제목 (없어도 돼요)" aria-label="제목">
+        <div class="capbox" id="caps"></div>
+      </div></details>
+      <details class="set"><summary>전체 가로 크기<span class="now" id="n-wide"></span></summary><div class="in">
+        <div class="num"><input class="field" type="number" data-k="wide" min="300" max="6000" aria-label="전체 가로"><span>픽셀</span></div>
+        <div class="row" data-k="type"><button class="word" data-v="jpg">JPG</button><button class="word" data-v="png">PNG</button></div>
+      </div></details>
+      <div class="go"><button class="btn primary" id="saveJoin">모은 사진 저장</button></div><p class="hint">순서는 사진 아래 ‘앞으로, 뒤로’로 바꿔요.</p>
+    </div>
+  </div></div>
+
+  <div class="tips">
+    <div><b>사진은 밖으로 나가지 않아요</b><p>이 기기 안에서만 처리해요. 인터넷으로 보내지 않습니다.</p></div>
+    <div><b>어디에 저장되나요?</b><p data-where></p></div>
+    <div><b>얼굴을 가려야 하나요?</b><p><a href="mask.html" style="color:inherit;font-weight:700">이름, 얼굴 가리기</a>에서 먼저 가리고 줄이세요.</p></div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
+<script src="kit.js?v=1"></script>
+<script>
+(() => {
+const { $, esc, kb, toast, busy, canvas, pen, shrink, blob } = KIT, MAXPX = KIT.touch ? 16e6 : 5e7;
+document.querySelectorAll(".nine").forEach(n => { n.innerHTML = ["왼쪽 위", "가운데 위", "오른쪽 위", "왼쪽", "한가운데", "오른쪽", "왼쪽 아래", "가운데 아래", "오른쪽 아래"].map((t, i) => `<button type="button" data-v="${i}" aria-label="${t}"></button>`).join(""); });
+
+const S0 = { size: "long", long: 1600, w: 1200, h: 800, fit: "cover", pad: "white", pct: 50, type: "jpg", limit: "q", q: 80, kb: 500, ratio: "", rw: 5, rh: 7, bright: 0, contrast: 0, sat: 0, text: "", tpos: 8, tsize: 5, tcolor: "#ffffff", logo: false, lpos: 6, lsize: 14, alpha: 90, border: 0, bcolor: "#ffffff", naming: "tail", tail: "_수정", nm: "", start: 1, mark: false };
+const J0 = { dir: "row", cols: 2, cell: "4:3", gap: 16, round: 0, bg: "#ffffff", title: "", wide: 1600, type: "jpg" };
+const S = { ...S0 }, J = { ...J0 };
+let P = [], cur = null, showOrig = false, logo = null, tick = 0;
+
+/* ── 사진 묶음 ── */
+const cache = [];   /* 연 사진은 최근 세 장만 붙들어 둔다 */
+async function bmpOf(p) {
+  let i = cache.findIndex(x => x.p === p); if (i >= 0) { const x = cache.splice(i, 1)[0]; cache.push(x); return x.b; }
+  const b = await KIT.open(p.src); cache.push({ p, b }); while (cache.length > 3) cache.shift(); return b;
+}
+async function add(files) {
+  const list = files.filter(KIT.isPhoto); if (list.length < files.length) toast("사진이 아닌 파일은 빼고 넣었어요"); if (!list.length) return;
+  list.sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true })); let bad = 0;
+  for (const [i, f] of list.entries()) {
+    busy(true, `사진을 여는 중이에요 ${i + 1}/${list.length}`);
+    try {
+      const b = await KIT.open(f), p = { name: f.name, size: f.size, w: b.width, h: b.height, rot: 0, flip: false, zoom: 1, fx: .5, fy: .5, cap: "", src: f };
+      p.ext = /png$/i.test(f.type) || /\.png$/i.test(f.name) ? "png" : /webp$/i.test(f.type) || /\.webp$/i.test(f.name) ? "webp" : "jpg";
+      if (/\.(heic|heif)$/i.test(f.name)) { const c = canvas(b.width, b.height); pen(c).drawImage(b, 0, 0); p.src = await blob(c, "image/jpeg", .95); }   /* 다시 열 때 오래 걸리지 않게 */
+      p.th = await KIT.thumb(b); cache.push({ p, b }); while (cache.length > 3) cache.shift(); P.push(p);
+    } catch (e) { console.warn(e); bad++; }
+  }
+  busy(false); if (bad) toast(`열지 못한 사진 ${bad}장은 뺐어요`);
+  if (P.length) { cur ||= P[0]; $("#empty").hidden = true; $("#work").hidden = false; } list_(); draw();
+}
+function list_() {
+  $("#thumbs").innerHTML = P.map((p, i) => `<div class="cell"><button class="thumb" data-i="${i}" aria-current="${p === cur}" aria-label="${i + 1}번째 사진 ${esc(p.name)}"><img src="${p.th}" alt="" style="transform:${p.flip ? "scaleX(-1) " : ""}rotate(${p.rot}deg)"></button><button class="x" data-x="${i}" aria-label="${esc(p.name)} 빼기">✕</button></div>`).join("") + `<label class="more">사진<br>더 넣기<input type="file" accept="image/*,.heic,.heif" multiple></label>`;
+  $("#thumbs .more input").onchange = e => { const f = [...e.target.files]; if (f.length) add(f); };
+  $("#caps").innerHTML = P.map((p, i) => `<label><img src="${p.th}" alt=""><input class="field" data-cap="${i}" maxlength="40" value="${esc(p.cap)}" placeholder="${i + 1}번 사진 설명" aria-label="${i + 1}번 사진 설명"></label>`).join("");
+  $("#saveAll").textContent = P.length > 1 ? `${P.length}장 모두 저장` : "저장"; $("#saveOne").hidden = P.length < 2;
+  const i = P.indexOf(cur); $("#under [data-a=up]").disabled = i < 1; $("#under [data-a=dn]").disabled = i > P.length - 2;
+}
+$("#thumbs").addEventListener("click", e => {
+  const x = e.target.closest("[data-x]"), t = e.target.closest("[data-i]");
+  if (x) { const p = P.splice(+x.dataset.x, 1)[0]; URL.revokeObjectURL(p.th); const c = cache.findIndex(k => k.p === p); if (c >= 0) cache.splice(c, 1); if (p === cur) cur = P[Math.min(+x.dataset.x, P.length - 1)] || null; if (!cur) { $("#empty").hidden = false; $("#work").hidden = true; } list_(); draw(); }
+  else if (t) { cur = P[+t.dataset.i]; list_(); draw(); }
+});
+$("#caps").addEventListener("input", e => { P[+e.target.dataset.cap].cap = e.target.value; draw(); });
+$("#under").addEventListener("click", e => {
+  const a = e.target.closest("[data-a]")?.dataset.a; if (!a || !cur) return;
+  if (a === "l") cur.rot = (cur.rot + 270) % 360; if (a === "r") cur.rot = (cur.rot + 90) % 360; if (a === "f") cur.flip = !cur.flip;
+  if (a === "l" || a === "r") cur.fx = cur.fy = .5;
+  if (a === "up" || a === "dn") { const i = P.indexOf(cur), j = i + (a === "up" ? -1 : 1); if (P[j]) [P[i], P[j]] = [P[j], P[i]]; }
+  if (a === "o") { showOrig = !showOrig; $("#orig").setAttribute("aria-pressed", showOrig); }
+  list_(); draw();
+});
+KIT.drop($("#drop"), $("#file"), add, () => true);
+
+/* ── 바꾸기 계산 ── */
+const num = r => { const [a, b] = r.split(":").map(Number); return a / b; };
+const seen = p => p.rot % 180 ? [p.h, p.w] : [p.w, p.h];
+function cropBox(p, R) { const [W, H] = seen(p); let w = W, h = H; if (R) { w = Math.min(W, H * R); h = w / R; } w /= p.zoom; h /= p.zoom; return { x: (W - w) * p.fx, y: (H - h) * p.fy, w, h }; }
+/* 보이는 방향 기준의 네모를 원본에서 잘라 w×h 로 줄이고, 돌리고 뒤집는다 */
+function cut(b, p, c, w, h) {
+  const [W] = seen(p); let { x, y } = c; const { w: cw, h: ch } = c; if (p.flip) x = W - x - cw;
+  const s = p.rot === 90 ? [y, p.h - x - cw, ch, cw] : p.rot === 180 ? [p.w - x - cw, p.h - y - ch, cw, ch] : p.rot === 270 ? [p.w - y - ch, x, ch, cw] : [x, y, cw, ch], side = p.rot % 180;
+  const small = shrink(b, ...s, side ? h : w, side ? w : h); if (!p.rot && !p.flip) return small;
+  const o = canvas(w, h), g = pen(o); g.translate(o.width / 2, o.height / 2); if (p.flip) g.scale(-1, 1); g.rotate(p.rot * Math.PI / 180); g.drawImage(small, -small.width / 2, -small.height / 2); return o;
+}
+function plan(p) {
+  const R = S.size === "exact" ? (S.fit === "cover" ? S.w / S.h : 0) : S.ratio === "my" ? S.rw / S.rh : S.ratio ? num(S.ratio) : 0, c = cropBox(p, R);
+  let W, H, k = 1;
+  if (S.size === "exact") { W = S.w; H = S.h; if (S.fit === "pad") k = Math.min(W / c.w, H / c.h); }
+  else { k = S.size === "long" ? Math.min(1, S.long / Math.max(c.w, c.h)) : S.size === "pct" ? S.pct / 100 : 1; W = c.w * k; H = c.h * k; }
+  const over = Math.sqrt(MAXPX / (W * H)); if (over < 1) { W *= over; H *= over; k *= over; }
+  return { c, W: Math.max(1, Math.round(W)), H: Math.max(1, Math.round(H)), k, pad: S.size === "exact" && S.fit === "pad" };
+}
+function tone(cv) {
+  if (!S.bright && !S.contrast && !S.sat) return; const g = cv.getContext("2d"), d = g.getImageData(0, 0, cv.width, cv.height), a = d.data, L = new Uint8ClampedArray(256), c = 1 + S.contrast / 60, s = 1 + S.sat / 100;
+  for (let i = 0; i < 256; i++) L[i] = ((255 * Math.pow(i / 255, Math.pow(2, -S.bright / 40))) - 128) * c + 128;
+  for (let i = 0; i < a.length; i += 4) { let r = L[a[i]], q = L[a[i + 1]], b = L[a[i + 2]]; if (s !== 1) { const y = .299 * r + .587 * q + .114 * b; r = y + (r - y) * s; q = y + (q - y) * s; b = y + (b - y) * s; } a[i] = r; a[i + 1] = q; a[i + 2] = b; }
+  g.putImageData(d, 0, 0);
+}
+const spot = (n, W, H, w, h, m) => [[m, (W - w) / 2, W - w - m][n % 3], [m, (H - h) / 2, H - h - m][n / 3 | 0]];
+/* k: 미리보기는 작게(1보다 작은 값), 저장은 1 */
+function paint(b, p, k = 1) {
+  const t = plan(p), W = Math.max(1, Math.round(t.W * k)), H = Math.max(1, Math.round(t.H * k)), o = canvas(W, H), g = pen(o), clear = outType(p) !== "jpg";
+  if (!clear) { g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); }
+  if (t.pad) {
+    const w = t.c.w * t.k * k, h = t.c.h * t.k * k, img = cut(b, p, t.c, w, h); tone(img);
+    if (S.pad === "blur") { const z = Math.max(W / w, H / h), tiny = shrink(img, 0, 0, img.width, img.height, Math.max(6, 24 * w / h), 24), mid = shrink(tiny, 0, 0, tiny.width, tiny.height, tiny.width * 5, tiny.height * 5); g.drawImage(mid, (W - w * z) / 2, (H - h * z) / 2, w * z, h * z); g.fillStyle = "rgb(255 255 255/.18)"; g.fillRect(0, 0, W, H); } else { g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); }
+    g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  } else { const img = cut(b, p, t.c, W, H); tone(img); g.drawImage(img, 0, 0); }
+  const m = Math.min(W, H), pad = m * .035 + m * S.border / 100; g.globalAlpha = S.alpha / 100;
+  if (S.logo && logo) { const w = m * S.lsize / 100 * Math.max(1, Math.sqrt(logo.width / logo.height)), h = w * logo.height / logo.width; g.drawImage(shrink(logo, 0, 0, logo.width, logo.height, w, h), ...spot(S.lpos, W, H, w, h, pad)); }
+  if (S.text) { let z = m * S.tsize / 100; const F = () => { g.font = `700 ${z}px "LINE Seed Sans KR","Malgun Gothic",sans-serif`; }; F(); let w = g.measureText(S.text).width; if (w > W * .92) { z *= W * .92 / w; F(); w = W * .92; }
+    const [x, y] = spot(S.tpos, W, H, w, z, pad), dark = parseInt(S.tcolor.slice(1, 3), 16) * .3 + parseInt(S.tcolor.slice(3, 5), 16) * .59 + parseInt(S.tcolor.slice(5, 7), 16) * .11 < 140; g.textBaseline = "top"; g.lineJoin = "round"; g.lineWidth = z * .14; g.strokeStyle = dark ? "rgb(255 255 255/.75)" : "rgb(0 0 0/.45)"; g.strokeText(S.text, x, y); g.fillStyle = S.tcolor; g.fillText(S.text, x, y); }
+  g.globalAlpha = 1; if (S.border) { const z = m * S.border / 100; g.strokeStyle = S.bcolor; g.lineWidth = z * 2; g.strokeRect(0, 0, W, H); }
+  return o;
+}
+let noWebp = false;
+const outType = p => { const t = S.type === "same" ? p.ext : S.type; return t === "webp" && noWebp ? "jpg" : t; };
+async function encode(cv, p) {
+  let t = outType(p);
+  if (t === "png") return { b: await blob(cv, "image/png"), t };
+  let mime = t === "webp" ? "image/webp" : "image/jpeg"; const get = q => blob(cv, mime, q);
+  let b = await get(S.limit === "q" ? S.q / 100 : .92);
+  if (t === "webp" && b.type !== "image/webp") { noWebp = true; toast("이 브라우저는 WebP로 저장할 수 없어서 JPG로 저장해요"); return encode(cv, p); }
+  /* 줄이려고 넣은 사진이 원본보다 커지지 않게 한다 */
+  const t0 = plan(p), max = S.limit === "kb" ? S.kb * 1024 : t === p.ext && t0.W * t0.H <= p.w * p.h ? p.size : Infinity;
+  if (b.size > max) { let lo = .35, hi = S.limit === "q" ? S.q / 100 : .92, best = null; for (let i = 0; i < 6; i++) { const q = (lo + hi) / 2, x = await get(q); if (x.size <= max) { best = x; lo = q; } else hi = q; }
+    let c = cv; while (!best && S.limit === "kb" && Math.max(c.width, c.height) > 80) { const k = Math.min(.9, Math.sqrt(max / (await blob(c, mime, .5)).size) * .97); c = shrink(c, 0, 0, c.width, c.height, c.width * k, c.height * k); const x = await blob(c, mime, .5); if (x.size <= max) { best = x; cv = c; } }
+    if (best) b = best; }
+  return { b, t, w: cv.width, h: cv.height };
+}
+
+/* ── 미리보기 ── */
+const cv = $("#cv"); let timer;
+function show(o) { cv.width = o.width; cv.height = o.height; cv.getContext("2d").drawImage(o, 0, 0); }
+async function draw() {
+  if (!cur) return; const my = ++tick, p = cur; clearTimeout(timer); label();
+  if (KIT.tab === "join") { $("#stage").classList.remove("crop"); const o = await joined(Math.min(1, 1300 / J.wide)); if (my !== tick) return; show(o); $("#size").innerHTML = `<span>사진 ${P.length}장을 한 장으로</span><b>${J.wide}×${Math.round(o.height * J.wide / o.width)}</b>`; return; }
+  const b = await bmpOf(p); if (my !== tick) return; const t = plan(p), [W, H] = seen(p); $("#zoom").value = p.zoom * 100; $("#zoomO").textContent = Math.round(p.zoom * 100) + "%";
+  $("#stage").classList.toggle("crop", !showOrig && (t.c.w < W - 1 || t.c.h < H - 1));
+  if (showOrig) { const k = Math.min(1, 1300 / Math.max(W, H)); show(cut(b, p, { x: 0, y: 0, w: W, h: H }, W * k, H * k)); $("#size").innerHTML = `<span>원래 사진</span><b>${W}×${H}</b><b>${kb(p.size)}</b>`; return; }
+  show(paint(b, p, Math.min(1, 1300 / Math.max(t.W, t.H)))); $("#size").innerHTML = `<span>${kb(p.size)}에서</span><b>계산하는 중</b>`;
+  timer = setTimeout(async () => { const r = await encode(paint(b, p), p).catch(e => (toast(e.message), null)); if (my !== tick || !r) return; const d = Math.round((1 - r.b.size / p.size) * 100);
+    $("#size").innerHTML = `<span>${p.w}×${p.h}, ${kb(p.size)}에서</span><b>${r.w || t.W}×${r.h || t.H}, ${kb(r.b.size)}</b>${d > 0 ? `<span class="cut">${d}% 가벼워져요</span>` : d < 0 ? `<span>원본보다 커져요${r.t === "png" ? ". 사진은 JPG가 훨씬 가벼워요" : ""}</span>` : ""}`; }, 260);
+}
+function label() {
+  const n = (k, v) => { $("#n-" + k).textContent = v; };
+  n("size", S.size === "keep" ? "그대로" : S.size === "long" ? `긴 쪽 ${S.long}` : S.size === "pct" ? `${S.pct}%` : `${S.w}×${S.h}`);
+  n("type", `${{ jpg: "JPG", png: "PNG", webp: "WebP", same: "원래 종류" }[S.type]}${S.type === "png" ? "" : S.limit === "kb" ? `, ${S.kb}KB 이하` : `, 화질 ${S.q}`}`);
+  $("#typeHint").textContent = { jpg: "사진에 가장 알맞아요. 어디서나 열려요.", png: "글자나 그림, 비치는 바탕에 좋아요. 사진은 용량이 커져요.", webp: "더 가볍지만 한글(HWP)이나 옛 프로그램에서 안 열릴 수 있어요.", same: "PNG는 PNG로, JPG는 JPG로 저장해요. 아이폰 사진은 JPG가 돼요." }[S.type];
+  n("crop", S.size === "exact" ? (S.fit === "cover" ? "크기에 맞춰" : "안 자름") : S.ratio === "my" ? `${S.rw}:${S.rh}` : { "": "안 자름", "1:1": "정사각형", "3.5:4.5": "증명사진", "210:297": "A4 세로", "297:210": "A4 가로" }[S.ratio] ?? S.ratio);
+  n("tone", S.bright || S.contrast || S.sat ? "바꿈" : "그대로"); n("mark", [S.text && "글자", S.logo && "로고"].filter(Boolean).join(", ") || "없음"); n("border", S.border ? "있음" : "없음");
+  n("name", nameOf(cur, P.indexOf(cur)));
+  n("dir", { row: "옆으로", col: "아래로", grid: `한 줄에 ${J.cols}장` }[J.dir]); n("cap", J.title || P.some(p => p.cap) ? "있음" : "없음"); n("wide", J.wide + "픽셀");
+}
+let raf; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+
+/* 끌어서 남길 곳 맞추기 */
+let g0 = null;
+cv.addEventListener("pointerdown", e => { if (!$("#stage").classList.contains("crop")) return; g0 = { x: e.clientX, y: e.clientY, fx: cur.fx, fy: cur.fy }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!g0) return; const t = plan(cur), [W, H] = seen(cur), r = cv.getBoundingClientRect(), k = t.c.w / r.width, lim = v => Math.min(1, Math.max(0, v)); if (W - t.c.w > 1) cur.fx = lim(g0.fx - (e.clientX - g0.x) * k / (W - t.c.w)); if (H - t.c.h > 1) cur.fy = lim(g0.fy - (e.clientY - g0.y) * k / (H - t.c.h)); later(); });
+["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, () => { g0 = null; }));
+$("#zoom").addEventListener("input", e => { cur.zoom = e.target.value / 100; later(); });
+
+/* ── 설정 ── */
+const LOGO = "img/emblem.png"; const loadLogo = async src => { const i = new Image(); i.src = src; await i.decode(); logo = i; later(); };
+const eSync = KIT.bind($("#edit"), S, k => { S.mark = !!(S.text || S.logo); if (k === "text" || k === "logo") eSync(); if (S.logo && !logo) loadLogo(LOGO); if (k === "text") document.fonts.load('700 20px "LINE Seed Sans KR"', S.text).then(later, () => {}); if (k !== "nm" && k !== "tail" && k !== "start") ep.off(); if (showOrig) { showOrig = false; $("#orig").setAttribute("aria-pressed", false); } later(); });
+const jSync = KIT.bind($("#join"), J, () => { jp.off(); later(); });
+const only = o => { const r = {}; for (const k in S) if (k !== "mark" && S[k] !== S0[k]) r[k] = S[k]; return r; };
+const fill = (T, D, v) => { for (const k in D) T[k] = typeof v[k] === typeof D[k] ? v[k] : D[k]; };
+const ep = KIT.presets($("#eSet"), { key: "photo", get: only, set: v => { fill(S, S0, v); S.mark = !!(S.text || S.logo); if (S.logo && !logo) loadLogo(LOGO); eSync(); later(); }, builtin: [
+  { name: "카톡, 문자", set: { long: 1600, q: 78 } }, { name: "홈페이지", set: { long: 1200, limit: "kb", kb: 500 } }, { name: "보고서", set: { long: 1000, limit: "kb", kb: 300 } }, { name: "인쇄물", set: { size: "keep", q: 92 } }, { name: "증명사진", set: { size: "exact", w: 413, h: 531, q: 92 } }] });
+const jp = KIT.presets($("#jSet"), { key: "join", get: () => ({ ...J }), set: v => { fill(J, J0, v); if (v.pair) { ["전", "후"].forEach((t, i) => { if (P[i] && !P[i].cap) P[i].cap = t; }); list_(); } jSync(); later(); }, builtin: [
+  { name: "전후 비교", set: { dir: "row", pair: true } }, { name: "4장 모음", set: { dir: "grid", cols: 2 } }, { name: "여러 장 모음", set: { dir: "grid", cols: 3, cell: "1:1", gap: 10 } }, { name: "길게 잇기", set: { dir: "col", cell: "keep", gap: 0, wide: 1000 } }] });
+$("#tone0").onclick = () => { S.bright = S.contrast = S.sat = 0; eSync(); later(); };
+$("#logoFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { await loadLogo(URL.createObjectURL(f)); } catch { toast("이 그림은 열 수 없어요"); } };
+KIT.tabs(["edit", "join"], later);
+
+/* ── 저장 ── */
+const pad3 = (n, all) => String(n).padStart(Math.max(2, String(all).length), "0");
+const nameOf = (p, i) => KIT.safe((S.naming === "new" ? `${S.nm.trim() || "사진_" + KIT.today()}_${pad3(S.start + i, S.start + P.length)}` : KIT.base(p.name) + S.tail) + "." + outType(p));
+const unique = l => { const u = new Set(); return l.map(f => { let n = f.name, k = 2; while (u.has(n.toLowerCase())) n = f.name.replace(/(\.\w+)$/, `(${k++})$1`); u.add(n.toLowerCase()); return { ...f, name: n }; }); };
+async function make(l) { const out = []; let was = 0, now = 0; for (const [k, p] of l.entries()) { busy(true, l.length > 1 ? `바꾸는 중이에요 ${k + 1}/${l.length}` : "바꾸는 중이에요"); const r = await encode(paint(await bmpOf(p), p), p); was += p.size; now += r.b.size; out.push({ name: nameOf(p, P.indexOf(p)), blob: r.b }); await KIT.rest(); } return { files: unique(out), info: `${l.length}장, ${kb(was)}에서 ${kb(now)}로` }; }
+$("#saveAll").onclick = () => P.length > 1 ? KIT.save({ name: `${S.naming === "new" && S.nm.trim() ? S.nm.trim() : "사진_" + KIT.today()}_${P.length}장.zip`, ext: "zip", make: () => make(P) }) : $("#saveOne").onclick();
+$("#saveOne").onclick = () => KIT.save({ name: nameOf(cur, P.indexOf(cur)), ext: outType(cur), make: () => make([cur]) });
+
+/* ── 한 장으로 모으기 ── */
+async function joined(k = 1) {
+  const W = J.wide * k, gap = J.gap * k * J.wide / 1200, n = J.dir === "row" ? P.length : J.dir === "col" ? 1 : J.cols, fix = J.cell === "keep" ? 0 : num(J.cell), rows = []; for (let i = 0; i < P.length; i += n) rows.push(P.slice(i, i + n));
+  const fs = Math.max(W / Math.max(n, 2) * .052, W * .016), F = z => `700 ${z}px "LINE Seed Sans KR","Malgun Gothic",sans-serif`, tz = W * .036, light = parseInt(J.bg.slice(1, 3), 16) * .3 + parseInt(J.bg.slice(3, 5), 16) * .59 + parseInt(J.bg.slice(5, 7), 16) * .11 > 140;
+  let y = J.title ? tz * 2.1 : gap; const put = [];
+  let last = 0;
+  rows.forEach((r, ri) => { const ra = r.map(p => { const [a, b] = seen(p); return fix || a / b; }), inner = W - gap * 2; let h;
+    if (fix) h = (inner - gap * (n - 1)) / n / fix; else { h = (inner - gap * (r.length - 1)) / ra.reduce((a, b) => a + b, 0); if (r.length < n && last) h = Math.min(h, last); } last = h;
+    const tw = ra.reduce((a, b) => a + b * h, 0) + gap * (r.length - 1); let x = (W - tw) / 2; r.forEach((p, i) => { put.push({ p, x, y, w: ra[i] * h, h }); x += ra[i] * h + gap; });
+    y += h + (r.some(p => p.cap) ? fs * 1.9 : 0) + gap; });
+  const lim = Math.min(1, 16000 / y, Math.sqrt(MAXPX / (W * y))), o = canvas(W * lim, y * lim), g = pen(o); g.fillStyle = J.bg; g.fillRect(0, 0, o.width, o.height); g.scale(lim, lim); const ink = light ? "#1b3319" : "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle";
+  const words = J.title + P.map(p => p.cap).join(""); if (words) await document.fonts.load('700 20px "LINE Seed Sans KR"', words).catch(() => {});
+  const fit = (t, z, x, yy, max) => { g.font = F(z); const w = g.measureText(t).width; if (w > max) g.font = F(z * max / w); g.fillStyle = ink; g.fillText(t, x, yy); };
+  if (J.title) fit(J.title, tz, W / 2, tz * 1.1, W * .94);
+  for (const q of put) { const c = cropBox(q.p, q.w / q.h), img = cut(await bmpOf(q.p), q.p, c, q.w * lim, q.h * lim); g.save(); if (J.round) { g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, Math.min(q.w, q.h) * J.round / 100); g.clip(); } g.drawImage(img, q.x, q.y, q.w, q.h); g.restore(); if (q.p.cap) fit(q.p.cap, fs, q.x + q.w / 2, q.y + q.h + fs * 1.05, q.w); }
+  return o;
+}
+$("#saveJoin").onclick = () => KIT.save({ name: `${J.title.trim() || "사진모음_" + KIT.today()}.${J.type}`, ext: J.type, msg: "한 장으로 모으는 중이에요", make: async () => { const o = await joined(1), b = await blob(o, J.type === "png" ? "image/png" : "image/jpeg", .9); return { files: [{ name: KIT.safe(`${J.title.trim() || "사진모음_" + KIT.today()}.${J.type}`), blob: b }], info: `${o.width}×${o.height}, ${kb(b.size)}` }; } });
+})();
+</script>
+<!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
+<script src="shared.js?v=1" defer></script>
+<script src="tools.js?v=3" defer></script>
+<script src="tool.js?v=1" defer></script>
+</body>
+</html>

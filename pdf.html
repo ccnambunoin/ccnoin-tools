@@ -12,9 +12,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src data: blob: https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/; form-action 'none'; base-uri 'none'">
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="tool.css?v=1">
+<link rel="stylesheet" href="tool.css?v=3">
 <style>
-/* 할 일 여섯 가지는 첫 화면의 카테고리처럼 연두 바탕 위의 그림 단추. 고른 것은 흰 종이가 되어 아래와 이어진다.
+/* 할 일 일곱 가지는 첫 화면의 카테고리처럼 연두 바탕 위의 그림 단추. 고른 것은 흰 종이가 되어 아래와 이어진다.
    파일은 브라우저 안에서만 처리, 서버로 안 보냄. 저장: 크롬·엣지는 바탕화면이 먼저 열리는 저장 창, 그 밖은 다운로드 폴더. 공통 모양은 tool.css */
 svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .th .wrap{padding-bottom:16px}
@@ -95,6 +95,8 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
 .bar{border-top:2px solid var(--ink)}
 .pages{border-radius:0}.pg{background:var(--hover);border-color:transparent;border-radius:4px 18px 4px 3px}
 .thumb canvas,.thumb .ph{border-radius:0;box-shadow:none;outline:1px solid var(--edge)}
+.zopts{align-items:start}.zopts .opt:first-child{grid-column:1/-1}
+.zsee{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.zsee figure{margin:0;min-width:0}.zsee figcaption{font-weight:700;margin-bottom:6px}.zsee canvas{display:block;width:100%;height:auto;border:1px solid var(--edge)}
 .tips{margin-top:44px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;visibility:hidden;background:var(--ink);color:var(--page);padding:14px 20px;border-radius:10px 20px 10px 2px;font-weight:700;transition:.2s;pointer-events:none;z-index:50;width:max-content;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;visibility:visible;transform:translateX(-50%)}
@@ -107,7 +109,7 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
   .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 -6px}
   .tab{max-width:none;padding:8px 2px;font-size:.9375rem;letter-spacing:-.04em;border-radius:9px 20px 9px 2px}.tab svg.i{font-size:24px}
   .panel{padding-top:18px}
-  .bar .btn{flex:1}.name{max-width:none}
+  .bar .sum{flex:1 1 100%}.bar .btn{flex:1 1 auto}.name{flex:1 1 100%;max-width:none}
   .pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px}.pg{min-width:0}
   .pg .acts{display:grid;grid-template-columns:1fr 1fr;gap:4px}.pg .acts .ib{width:auto;height:44px;padding:0}
   .file{flex-wrap:wrap}.file .nm{flex:1 1 calc(100% - 40px)}.file img + .nm{flex-basis:calc(100% - 96px)}.file .ib{width:48px;height:44px}.file .nm + .ib{margin-left:auto}
@@ -118,7 +120,7 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
 <body>
 <header class="th" data-tool="pdf-tool"><div class="wrap">
   <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
-  <h1>PDF 합치고 나누기</h1>
+  <h1>PDF 합치고 나누고 줄이기</h1>
   <p class="lead">아래에서 할 일을 고르고 파일을 넣으세요.</p>
 </div></header>
 
@@ -129,6 +131,7 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
     <button class="tab" role="tab" data-tab="img2pdf"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>사진을 PDF로</button>
     <button class="tab" role="tab" data-tab="pdf2img"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="10" cy="13" r="2"/><path d="m20 17-1.1-1.1a2 2 0 0 0-2.8 0L10 22"/></svg>PDF를 사진으로</button>
     <button class="tab" role="tab" data-tab="num"><svg class="i" viewBox="0 0 24 24"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="m16 3-2 18"/></svg>쪽 번호 넣기</button>
+    <button class="tab" role="tab" data-tab="slim"><svg class="i" viewBox="0 0 24 24"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/></svg>용량 줄이기</button>
   </div></div></div>
 <main class="wrap">
 
@@ -176,7 +179,7 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
 
   <!-- ③ 쪽 정리 -->
   <section class="panel" id="org" hidden>
-    <p class="desc">스캔하다 뒤집힌 쪽을 돌리고, 빈 쪽은 빼고, 순서를 바꿉니다. 쪽 그림을 끌어서 옮길 수도 있어요.</p>
+    <p class="desc">스캔하다 뒤집힌 쪽을 돌리고, 빈 쪽은 빼고, 순서를 바꿉니다.<span class="pc"> 쪽 그림을 끌어서 옮길 수도 있어요.</span></p>
     <label class="drop" id="oDrop">
       <input type="file" id="oFile" accept="application/pdf,.pdf">
       <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></div>
@@ -274,6 +277,38 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
       <div class="bar">
         <div class="sum" id="nSum"></div>
         <button class="btn primary" id="nGo">번호 넣어 저장</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑦ 용량 줄이기 -->
+  <section class="panel" id="slim" hidden>
+    <p class="desc">메일이나 전자문서에 안 올라가는 큰 PDF를 가볍게 만듭니다. 줄인 모습을 보고 저장하세요.</p>
+    <label class="drop" id="zDrop">
+      <input type="file" id="zFile" accept="application/pdf,.pdf">
+      <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/></svg></div>
+      <b>줄일 PDF 하나를 여기로 끌어다 놓으세요</b><span class="hint">또는 눌러서 고르기</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
+    </label>
+    <div id="zWork" hidden>
+      <div class="opts zopts">
+        <div class="opt">줄이는 방법
+          <div class="seg">
+            <label><input type="radio" name="zWay" value="keep" checked><span>글자는 그대로<small>안에 든 사진만 줄여요 (권장)</small></span></label>
+            <label><input type="radio" name="zWay" value="flat"><span>쪽 전체를 사진으로<small>스캔본에 좋아요. 글자 찾기와 복사는 안 돼요</small></span></label>
+          </div>
+        </div>
+        <label class="opt">얼마나
+          <select id="zHow"><option value="1">조금 (인쇄해도 선명)</option><option value="2" selected>알맞게 (권장)</option><option value="3">많이 (화면으로 볼 때)</option><option value="mb">용량을 정해서</option><option value="my">직접 정하기</option></select>
+        </label>
+        <label class="opt" id="zMbBox" hidden>이 용량보다 작게 (MB)<input type="number" id="zMb" value="10" min="0.2" max="500" step="0.5"></label>
+        <label class="opt" id="zPxBox" hidden>사진 긴 쪽 (픽셀)<input type="number" id="zPx" value="1600" min="300" max="6000" step="100"></label>
+        <label class="opt" id="zQBox" hidden>화질 (30~95)<input type="number" id="zQ" value="70" min="30" max="95" step="5"></label>
+      </div>
+      <div class="zsee" id="zSee" hidden><figure><figcaption>지금</figcaption><div id="zA"></div></figure><figure><figcaption>줄인 뒤</figcaption><div id="zB"></div></figure></div>
+      <div class="bar">
+        <div class="sum" id="zSum" role="status"></div>
+        <button class="btn" id="zTry">줄여 보기</button>
+        <button class="btn primary" id="zGo" disabled>저장</button>
       </div>
     </div>
   </section>
@@ -420,7 +455,7 @@ async function saveFlow({ name, kind, msg, make }) {
 }
 
 /* ── 공통: 탭, 끌어다 놓기, 쪽 그림 ── */
-const TABS = ["merge","split","org","img2pdf","pdf2img","num"];
+const TABS = ["merge","split","org","img2pdf","pdf2img","num","slim"];
 function showTab(t) {
   if (!TABS.includes(t)) t = "merge";
   document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === t));
@@ -768,6 +803,95 @@ $("#nGo").addEventListener("click", () => saveFlow({ name: `${base(nFile.name)}_
   doc.setAuthor("");   /* 만든 사람 이름은 남기지 않는다 */
   return { bytes: await doc.save(), info: `${pages.length - (skip ? 1 : 0)}쪽에 번호` };
 }}));
+
+/* ── ⑦ 용량 줄이기 ── */
+let zFile = null, zOut = null, zTok = 0;
+const ZLV = { 1: [2200, .82], 2: [1500, .7], 3: [1000, .55] };
+dropzone($("#zDrop"), $("#zFile"), async files => {
+  const f = files.find(isPdf); if (!f) return toast("PDF 파일을 넣어 주세요");
+  try {
+    const buf = await f.arrayBuffer(), n = (await loadPdf(buf)).getPageCount();
+    zFile = { name: f.name, buf, n, size: f.size }; compact($("#zDrop"), `${f.name} · 다른 파일로 바꾸기`); $("#zWork").hidden = false; zReset();
+  } catch (e) { toast(pdfErr(e)); }
+});
+function zReset() {
+  zOut = null; zTok++; $("#zSee").hidden = true; $("#zGo").disabled = true; const h = $("#zHow").value;
+  $("#zMbBox").hidden = h !== "mb"; $("#zPxBox").hidden = $("#zQBox").hidden = h !== "my";
+  if (zFile) $("#zSum").innerHTML = `지금 <b>${kb(zFile.size)}</b> · ${zFile.n}쪽`;
+  $("#zTry").classList.add("primary"); $("#zGo").classList.remove("primary");
+}
+["#zHow", "#zMb", "#zPx", "#zQ"].forEach(s => $(s).addEventListener("input", zReset));
+document.querySelectorAll('input[name="zWay"]').forEach(r => r.addEventListener("change", zReset));
+const cap = (n, lo, hi, d) => { n = parseFloat(n); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const jpgOf = (c, q) => new Promise(r => c.toBlob(r, "image/jpeg", q)).then(b => b.arrayBuffer()).then(b => new Uint8Array(b));
+function smaller(src, w, h, max) { /* 긴 쪽을 max 로. 반씩 줄여 매끈하게 */
+  const k = Math.min(1, max / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  let cur = src, cw = w, ch = h;
+  while (cw / 2 > W && ch / 2 > H) { const c = document.createElement("canvas"); c.width = Math.round(cw / 2); c.height = Math.round(ch / 2); c.getContext("2d").drawImage(cur, 0, 0, cw, ch, 0, 0, c.width, c.height); cur = c; cw = c.width; ch = c.height; }
+  const o = document.createElement("canvas"); o.width = W; o.height = H; const g = o.getContext("2d"); g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(cur, 0, 0, cw, ch, 0, 0, W, H); return o;
+}
+/* 사진의 '돌려 보기' 표시를 뗀다. PDF는 그 표시를 쓰지 않아서, 그대로 두면 사진이 돌아간다 */
+function noExif(b) {
+  const out = [b.subarray(0, 2)]; let i = 2;
+  while (i + 4 < b.length && b[i] === 0xff && b[i + 1] !== 0xda) { const n = 2 + (b[i + 2] << 8 | b[i + 3]); if (b[i + 1] !== 0xe1) out.push(b.subarray(i, i + n)); i += n; }
+  return new Blob([...out, b.subarray(i)]);
+}
+/* 글자는 그대로 두고, 안에 든 사진만 다시 줄여 넣는다. 확실히 아는 형식(RGB·흑백)만 손대고 나머지는 그대로 둔다 */
+async function slimImages(buf, max, q, say) {
+  const { PDFName, PDFDict, PDFArray, PDFRawStream, PDFNumber, PDFBool } = PDFLib, N = s => PDFName.of(s), doc = await loadPdf(buf), ctx = doc.context;
+  const list = ctx.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(N("Subtype")) === N("Image")); let done = 0;
+  for (const [k, [ref, o]] of list.entries()) {
+    say(k + 1, list.length); await wait(0);
+    try {
+      const d = o.dict, get = x => d.lookup(N(x)), w = get("Width")?.asNumber?.(), h = get("Height")?.asNumber?.(); if (!w || !h || w * h > 1.2e8 || w * h < 4096) continue;
+      if (get("ImageMask") instanceof PDFBool && get("ImageMask").asBoolean() || get("Mask") instanceof PDFArray || d.has(N("Decode")) || d.has(N("Alternates"))) continue;
+      let f = get("Filter"); if (f instanceof PDFArray) { if (f.size() !== 1) continue; f = f.lookup(0); }
+      let cs = get("ColorSpace"), n = 0; if (cs === N("DeviceRGB") || cs === N("CalRGB")) n = 3; else if (cs === N("DeviceGray") || cs === N("CalGray")) n = 1;
+      else if (cs instanceof PDFArray) { const t = cs.lookup(0); if (t === N("ICCBased")) n = cs.lookup(1)?.dict?.lookup(N("N"))?.asNumber?.() || 0; else if (t === N("CalRGB")) n = 3; else if (t === N("CalGray")) n = 1; }
+      if (n !== 1 && n !== 3) continue;
+      const old = o.getContents(); let src;
+      if (f === N("DCTDecode")) src = await createImageBitmap(new Blob([noExif(old)], { type: "image/jpeg" }), { colorSpaceConversion: "none" }).catch(() => null);
+      else if (f === N("FlateDecode")) {
+        if (get("BitsPerComponent")?.asNumber?.() !== 8) continue; let dp = get("DecodeParms"); if (dp instanceof PDFArray) dp = dp.size() ? dp.lookup(0) : undefined;
+        const raw = new Uint8Array(await new Response(new Blob([old]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()), pr = dp instanceof PDFDict ? dp.lookup(N("Predictor"))?.asNumber?.() || 1 : 1, row = w * n;
+        if (pr === 2 || (pr >= 10 && ((dp.lookup(N("Colors"))?.asNumber?.() || 1) !== n || (dp.lookup(N("Columns"))?.asNumber?.() || 1) !== w))) continue;
+        let px = raw; if (pr >= 10) { px = new Uint8Array(row * h); for (let y = 0; y < h; y++) { const t = raw[y * (row + 1)]; if (t > 4) throw new Error("모르는 방식"); for (let x = 0; x < row; x++) { const v = raw[y * (row + 1) + 1 + x], a = x >= n ? px[y * row + x - n] : 0, b = y ? px[(y - 1) * row + x] : 0, c = y && x >= n ? px[(y - 1) * row + x - n] : 0; let p = 0;
+          if (t === 1) p = a; else if (t === 2) p = b; else if (t === 3) p = (a + b) >> 1; else if (t === 4) { const z = a + b - c, pa = Math.abs(z - a), pb = Math.abs(z - b), pc = Math.abs(z - c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; } px[y * row + x] = v + p; } } }
+        if (px.length < row * h) continue; const im = new ImageData(w, h); for (let i = 0; i < w * h; i++) { im.data[i * 4] = px[i * n]; im.data[i * 4 + 1] = px[i * n + (n > 1 ? 1 : 0)]; im.data[i * 4 + 2] = px[i * n + (n > 1 ? 2 : 0)]; im.data[i * 4 + 3] = 255; }
+        src = document.createElement("canvas"); src.width = w; src.height = h; src.getContext("2d").putImageData(im, 0, 0);
+      } else continue;
+      if (!src || src.width !== w || src.height !== h) continue;
+      const c = smaller(src, w, h, max), jpg = await jpgOf(c, q); src.close?.(); if (jpg.length > old.length * .92) continue;
+      const nd = d.clone(ctx); nd.set(N("Filter"), N("DCTDecode")); nd.delete(N("DecodeParms")); nd.set(N("Width"), PDFNumber.of(c.width)); nd.set(N("Height"), PDFNumber.of(c.height)); nd.set(N("BitsPerComponent"), PDFNumber.of(8)); nd.set(N("Length"), PDFNumber.of(jpg.length));
+      if (n === 1 || f === N("FlateDecode") && !(cs instanceof PDFArray)) nd.set(N("ColorSpace"), N("DeviceRGB"));
+      ctx.assign(ref, PDFRawStream.of(nd, jpg)); done++;
+    } catch (e) { console.warn("이 사진은 그대로 둡니다", e); }
+  }
+  return { bytes: await doc.save({ useObjectStreams: true }), done, all: list.length };
+}
+async function flatPages(buf, max, q, say) {
+  const js = await openJs(buf), out = await PDFLib.PDFDocument.create();
+  for (let i = 1; i <= js.numPages; i++) { say(i, js.numPages); const v = (await js.getPage(i)).getViewport({ scale: 1 }), c = await renderPage(js, i, 0, Math.min(4, max / Math.max(v.width, v.height))), im = await out.embedJpg(await jpgOf(c, q)); out.addPage([v.width, v.height]).drawImage(im, { x: 0, y: 0, width: v.width, height: v.height }); c.width = 1; }
+  return { bytes: await out.save(), done: js.numPages, all: js.numPages };
+}
+$("#zTry").addEventListener("click", async () => {
+  if (saving || !zFile) return; saving = true; const my = ++zTok, way = document.querySelector('input[name="zWay"]:checked').value, how = $("#zHow").value, f = way === "keep" ? slimImages : flatPages;
+  const say = (a, b) => busy(true, `${way === "keep" ? "안에 든 사진" : "쪽"}을 줄이는 중이에요… ${a}/${b}`); busy(true, "PDF를 살펴보는 중이에요…"); $("#zTry").disabled = true;
+  try {
+    const goal = how === "mb" ? cap($("#zMb").value, .1, 500, 10) * 1048576 : 0, px = cap($("#zPx").value, 300, 6000, 1600), qq = cap($("#zQ").value, 30, 95, 70) / 100;
+    const steps = goal ? [[2200, .82], [1500, .7], [1000, .55], [750, .45], [550, .35]] : [how === "my" ? [px, qq] : ZLV[how]]; let r;
+    for (const [m, q] of steps) { r = await f(zFile.buf, way === "flat" ? Math.max(m, 700) : m, q, say); if (!goal || r.bytes.length <= goal) break; }
+    if (my !== zTok) return;
+    const now = r.bytes.length, less = now < zFile.size * .98;
+    if (!less) { $("#zSum").innerHTML = `지금 <b>${kb(zFile.size)}</b> · ${way === "keep" ? (r.all ? "더 줄일 사진이 없어요. ‘쪽 전체를 사진으로’를 골라 보세요." : "안에 사진이 없어서 줄일 것이 거의 없어요.") : "이미 충분히 가벼운 파일이에요."}`; return; }
+    zOut = r.bytes; $("#zSum").innerHTML = `<b>${kb(zFile.size)}</b>에서 <b>${kb(now)}</b>로 · ${Math.round((1 - now / zFile.size) * 100)}% 줄었어요${goal && now > goal ? `<br><span class="err" style="color:var(--warn)">${cap($("#zMb").value, .1, 500, 10)}MB 아래로는 못 줄였어요. ${way === "keep" ? "‘쪽 전체를 사진으로’를 고르거나 " : ""}‘나누기’로 나눠 보세요.</span>` : ""}`;
+    $("#zGo").disabled = false; $("#zGo").classList.add("primary"); $("#zTry").classList.remove("primary");
+    busy(true, "줄인 모습을 그리는 중이에요…");
+    try { const [a, b] = await Promise.all([zFile.buf, zOut.slice().buffer].map(openJs)); $("#zA").replaceChildren(await renderPage(a, 1, 700)); $("#zB").replaceChildren(await renderPage(b, 1, 700)); $("#zSee").hidden = false; } catch (e) { console.warn(e); }
+  } catch (e) { console.error(e); toast("줄이다가 문제가 생겼어요. 다른 방법을 골라 보세요"); }
+  finally { busy(false); saving = false; $("#zTry").disabled = false; }
+});
+$("#zGo").addEventListener("click", () => zOut && saveFlow({ name: `${base(zFile.name)}_줄임.pdf`, kind: "pdf", make: async () => ({ bytes: zOut, info: kb(zOut.length) }) }));
 </script>
 <script>
 /* 휴대폰·태블릿은 끌어다 놓기가 없으므로 누르는 말로 바꿈 */
@@ -778,7 +902,7 @@ if (matchMedia("(pointer:coarse)").matches) {
 </script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
-<script src="tools.js?v=2" defer></script>
+<script src="tools.js?v=3" defer></script>
 <script src="tool.js?v=1" defer></script>
 </body>
 </html>

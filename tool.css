@@ -65,7 +65,7 @@ button{cursor:pointer}
 .art .mo,.art .n2{display:none}
 
 /* 단추, 고르는 낱말, 적는 칸: 모든 도구가 같은 모양 */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:8px 24px;border:2px solid var(--brand);border-radius:10px 20px 10px 2px;background:var(--page);color:var(--brand);font-size:1rem;font-weight:700;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:8px 24px;border:2px solid var(--brand);border-radius:10px 20px 10px 2px;background:var(--page);color:var(--brand);font-size:1rem;font-weight:700;text-decoration:none;white-space:nowrap}
 .btn:hover{background:var(--hover)}
 .btn.primary{background:var(--brand);color:var(--on-brand)}
 .btn.primary:hover{filter:brightness(1.1)}
@@ -134,9 +134,10 @@ input[type=range]{accent-color:var(--brand)}
   .th-home{gap:7px;font-size:.9375rem}.th-home img{height:34px}
   .th h1{font-size:clamp(1.3rem,6.4vw,1.625rem);margin:8px 112px 0 0}
   .th .lead{margin:4px 112px 0 0;font-size:.9375rem;line-height:1.45}
-  .th-scene{width:130px;height:73px;right:-34px}
+  .th-scene{width:104px;height:58px;right:-38px}
   .th-pic{width:92px;right:14px}.th-pic .strings{width:92px;height:62px}.th-pic .pic{width:92px;top:54px}
   .th .art{--sw:1.2px}.th .pic::before{box-shadow:0 0 0 3px var(--page)}
+  .pc{display:none}
   .drop{min-height:220px;padding:24px 18px;border-radius:20px 90px 20px 5px}.drop b{font-size:1.125rem}
   .field{font-size:16px}
   .btn{min-height:52px;padding-inline:18px}
@@ -144,4 +145,5 @@ input[type=range]{accent-color:var(--brand)}
   .tf{margin-top:36px}.tf ul{grid-template-columns:repeat(2,minmax(0,1fr))}.tf li{max-width:none}
   .tf .foot span{margin-left:0;width:100%}
 }
+@media (max-width:22em){.th-home{font-size:.875rem;gap:5px}.th-home img{height:30px}.th-scene{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
