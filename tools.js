@@ -78,12 +78,12 @@ window.TOOLBOX =
       "links": [
         {
           "label": "안내 화면",
-          "href": "https://yonginkwon-ops.github.io/ccnoin-meal-queue/",
+          "href": "https://ccnambunoin.github.io/ccnoin-meal-queue/",
           "primary": true
         },
         {
           "label": "관리 화면",
-          "href": "https://yonginkwon-ops.github.io/ccnoin-meal-queue/#admin",
+          "href": "https://ccnambunoin.github.io/ccnoin-meal-queue/#admin",
           "pin": true
         }
       ],
