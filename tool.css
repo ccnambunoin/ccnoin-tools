@@ -147,3 +147,8 @@ input[type=range]{accent-color:var(--brand)}
 }
 @media (max-width:22em){.th-home{font-size:.875rem;gap:5px}.th-home img{height:30px}.th-scene{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* 카카오톡 안에서 열었을 때 맨 위 안내 (tool.js) */
+.outside{background:var(--note);color:var(--note-ink);border-bottom:2px solid var(--ink)}
+.outside .wrap{display:flex;flex-direction:column;gap:10px;padding-top:16px;padding-bottom:16px}
+.outside p{margin:0}.outside b{display:block;font-size:1.0625rem}.outside .btn{text-align:center}.outside .way{font-size:.875rem}

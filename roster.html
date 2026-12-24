@@ -10,7 +10,7 @@
 <!-- 명단이 밖으로 나가지 못하게 브라우저가 막는다: connect-src 'none' -->
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=3">
+<link rel="stylesheet" href="tool.css?v=4">
 <style>
 /* 올리기 → 찾은 줄 체크 → 표에서 확인 → 저장 순서로 위에서 아래로. 명단은 브라우저 안에서만 처리. 공통 모양은 tool.css */
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; padding-top: 32px !important; }
@@ -94,7 +94,7 @@ td.k { width: 1%; padding-right: 2px; } td.n { font-family: inherit; color: var(
     <fieldset class="set" id="askBox"><legend>이건 직접 봐 주세요 <small>지워도 되는지 확실하지 않아 체크하지 않았어요</small></legend>
       <div id="ask"></div>
     </fieldset>
-    <form class="add" id="add"><input class="field" id="word" type="text" autocomplete="off" aria-label="지울 줄에 들어 있는 글자" placeholder="더 지울 줄이 있으면 그 줄의 글자 넣기 (예: 합계)"><button class="btn">찾기</button></form>
+    <form class="add" id="add"><input class="field" id="word" type="text" autocomplete="off" aria-label="지울 줄에 들어 있는 글자" placeholder="더 지울 줄의 글자 (예: 합계)"><button class="btn">찾기</button></form>
     <fieldset class="set"><legend>남길 칸 <small>필요 없는 칸은 체크를 빼세요</small></legend>
       <div class="cols" id="cols"></div>
     </fieldset>
@@ -314,6 +314,6 @@ if (typeof module !== "undefined") module.exports = { analyze };
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
 <script src="tools.js?v=3" defer></script>
-<script src="tool.js?v=1" defer></script>
+<script src="tool.js?v=2" defer></script>
 </body>
 </html>

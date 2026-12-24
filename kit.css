@@ -95,7 +95,7 @@ body.drag .stage{border-color:var(--brand);border-style:solid}
   .sec{padding-top:18px}
   .toast{bottom:18px}
 }
-@media (max-width:40em),(pointer:coarse){.cell .x{width:32px;height:32px;line-height:32px}.nine button{height:44px}}
+@media (max-width:40em),(pointer:coarse){.thumb,.more{width:112px;height:88px}.cell .x{width:44px;height:44px;top:0;right:0;line-height:44px;font-size:16px}.nine button{height:44px}}
 /* 사진 줄 안에 숨은 입력칸이 화면을 옆으로 밀지 않게 */
 .thumbs{position:relative}
 @media (max-width:40em){.go:has(.btn+.btn:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}.go .btn{padding-left:8px;padding-right:8px}}
