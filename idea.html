@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <!-- 이 화면이 글을 보낼 수 있는 곳은 구글 Apps Script 뿐 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
@@ -24,8 +24,8 @@
   --field-soft:#2b4726; /* 흐린 글자(연두 바탕) */
   --deep:#2f6330;       /* 단추 */
   --on-deep:#ffffff;
-  --pen:#1f3fa0;        /* 직원이 채운 글씨: 볼펜 파랑 */
-  --gap:#edf5da;        /* 빈칸 바탕 */
+  --pen:#1f3fa0;        /* 직원이 적은 글씨: 볼펜 파랑 */
+  --gap:#edf5da;        /* 적는 칸 바탕 */
   --rule:#b9c9a4;       /* 줄 */
   --tab:#8ab548;        /* 뒤에 있는 이름표 */
   --branch:#ffffff;
@@ -33,15 +33,20 @@
   --warn:#9c2f0c; --warn-bg:#fdece4;
   --font:"LINE Seed Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
   --hand:"Nanum Pen Script",var(--font);
-  --hand-size:1.42em;
   --r:10px;             /* 단추·낱말 모서리 */
   --paper-r:6px 84px 6px 6px; /* 쪽지 모서리: 로고처럼 오른쪽 위만 둥글게 */
+  /* 그림 (index.html 과 같은 값) */
+  --draw:#24451f; --sheet:#ffffff; --stone:#e0d9c1; --work:#cb410b; --leaf:#75b453; --cream:#fef5ea; --lime:#a4c95c; --star:#f2b705;
+  --f-lime:#b9d77c; --f-stone:#e4ddc7; --f-mint:#b5dcc4; --f-pale:#dcebb9; --f-blush:#f5dcc9; --f-moss:#c3cda6; --f-leaf:#93c787; --f-wheat:#eee0ab;
+  --shape:15% 46% 17% 3% / 22% 66% 25% 4%;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
   --field:#2a4022; --page:#141c11; --paper:#1a2616; --ink:#eef4e6; --soft:#b3c2a9; --field-soft:#cfdec2;
   --deep:#b4d76f; --on-deep:#16240f; --pen:#a9c1ff; --gap:#2b3b23; --rule:#4e6343; --tab:#1f3119;
   --branch:#567a42; --wood:#cfc7ab; --wood-line:#10190d; --roof:#8ab548; --warn:#ffb79c; --warn-bg:#43241a;
+  --draw:#17290f; --sheet:#f6f4ea; --stone:#d3ccb4; --work:#c23d09; --leaf:#6aa64a; --cream:#f3ead9;
+  --f-lime:#6f8f35; --f-stone:#827c65; --f-mint:#4f8168; --f-pale:#66794a; --f-blush:#8d6f5c; --f-moss:#646f49; --f-leaf:#4d7f43; --f-wheat:#80733f;
   color-scheme:dark}}
 
 *{box-sizing:border-box}
@@ -63,114 +68,138 @@ ul{list-style:none}
 .home{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration:none;font-weight:600}
 .home img{height:42px;width:auto;display:block;padding:4px;background:#fff;border-radius:3px 16px 3px 3px}
 .home:hover span{text-decoration:underline;text-underline-offset:5px}
-h1{position:relative;font-size:38px;line-height:1.28;font-weight:700;letter-spacing:-.03em;margin:22px 0 30px}
-
-.desk{position:relative;display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);column-gap:52px;align-items:start;grid-template-rows:auto auto auto 1fr}
+html{overflow-y:scroll} /* 화면이 바뀔 때 좌우로 흔들리지 않게 */
+.desk{position:relative;max-width:960px}
+h1{position:relative;font-size:40px;line-height:1.25;font-weight:700;letter-spacing:-.03em;margin:24px 0 0}
+h1:focus{outline:none}
+.sub{position:relative;font-size:17px;margin:8px 0 30px}
 
 /* 쪽지 */
 .tabs{display:flex;gap:4px;padding-left:20px}
 .tabs button{border:0;background:var(--tab);color:var(--ink);min-height:44px;padding:0 18px;border-radius:var(--r) var(--r) 0 0;font-weight:500}
 .tabs button[aria-pressed=true]{background:var(--paper);font-weight:700}
-.note{background:var(--paper);border-radius:var(--paper-r);padding:26px 36px 20px}
-.line{display:flex;flex-wrap:wrap;align-items:center;column-gap:9px;font-size:22px;line-height:1.35;min-height:58px}
-.sign{justify-content:flex-end;font-size:18px}
-.blank{border:0;border-bottom:2px solid var(--rule);background:var(--gap);border-radius:4px 4px 0 0;min-height:46px;min-width:112px;max-width:100%;
-  padding:2px 12px;text-align:center;color:var(--soft);font-size:16px}
-.blank:hover{border-bottom-color:var(--ink)}
-.blank[aria-expanded=true]{border-bottom:3px solid var(--pen);color:var(--ink);font-weight:500}
-.blank.full{background:none;color:var(--pen);font-family:var(--hand);font-size:22px;padding:0 6px}
-.blank.full b{font-weight:400;font-size:var(--hand-size);line-height:1.05;display:block}
-.sign .blank.full{font-size:19px}
-
-/* 고를 낱말 */
-.tray{grid-column:2;grid-row:1/5;padding-top:44px;min-width:0}
-.tray h2{font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-.02em;margin-bottom:14px}
-.tray h2:focus{outline:none}
-.words{display:flex;flex-wrap:wrap;gap:9px}
-.word{border:0;background:var(--paper);border-radius:var(--r);min-height:46px;padding:6px 16px;font-weight:500;text-align:left}
-.word:hover{box-shadow:inset 0 0 0 2px var(--ink)}
-.word[aria-pressed=true]{color:var(--pen);box-shadow:inset 0 0 0 2px var(--pen)}
+.note{background:var(--paper);border-radius:var(--paper-r);padding:30px 36px 26px}
 .plain{border:0;background:none;min-height:44px;padding:0 4px;font-weight:500;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .plain:hover{text-decoration-thickness:2px}
-.more{display:flex;gap:18px;margin-top:4px}
-.own{margin-top:10px}
-.own label{display:block;font-weight:500;margin-bottom:6px}
-.own .row{display:flex;align-items:center;gap:8px}
-.own input{flex:1;min-width:0;height:48px;border:2px solid var(--deep);border-radius:var(--r);background:var(--paper);padding:0 12px;font-size:16px}
-.own input::placeholder{color:var(--soft);opacity:1}
-.own .end{flex:none;font-weight:500}
-.own .put{flex:none;height:48px;border:0;border-radius:var(--r);background:var(--deep);color:var(--on-deep);font-weight:600;padding:0 18px}
-.tip{color:var(--field-soft);font-size:15px;margin-top:8px}
-.alert{background:var(--warn-bg);color:var(--warn);border-radius:var(--r);padding:10px 14px;margin-top:10px;font-weight:500}
+.more{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:4px}
 
-/* 넣기 */
-.send{grid-column:1;margin-top:20px;display:flex;align-items:center;gap:18px}
+/* 1. 그림 고르기 */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 30px}
+.card{display:block;width:100%;border:0;padding:0;background:none;text-align:left}
+.card b,.chosen b{display:block;font-size:19px;font-weight:700;letter-spacing:-.03em;line-height:1.35;margin-top:8px}
+.card small{display:block;font-size:15px;color:var(--soft);line-height:1.4}
+.card:hover b{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--field);text-underline-offset:5px}
+.card:focus-visible{outline-offset:5px;border-radius:10px}
+.pic{position:relative;display:block;aspect-ratio:280/172}
+.pic::before{content:"";position:absolute;inset:0;background:var(--f);border-radius:var(--shape)}
+.pic svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pic.dash::before{background:none;border:2px dashed var(--soft)}
+.pic.dash{--draw:var(--ink)}
+.none{margin-top:12px}
+
+/* 2. 한 줄 보태기 */
+.write{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:44px;align-items:start}
+.chosen b{font-size:22px}
+.chosen .plain,.none .plain{padding:0}
+.box label,.box .lab{display:block;font-weight:700;margin-bottom:6px}
+.line{display:flex;align-items:center;gap:12px;font-size:20px}
+.line input{flex:1;min-width:0;height:60px;border:0;border-bottom:3px solid var(--deep);border-radius:4px 4px 0 0;background:var(--gap);color:var(--pen);padding:0 14px;font-family:var(--hand);font-size:30px}
+.line input::placeholder{color:var(--soft);opacity:1;font-family:var(--font);font-size:16px}
+.line+.words,.line+.alert{margin-top:14px}
+.line .end{flex:none;font-weight:500}
+.first{margin-bottom:20px}
+.words{display:flex;flex-wrap:wrap;gap:9px}
+.word{border:1px solid var(--rule);background:var(--paper);border-radius:var(--r);min-height:46px;padding:6px 15px;font-weight:500;text-align:left}
+.word:hover{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.word[aria-pressed=true]{color:var(--pen);border-color:var(--pen);box-shadow:inset 0 0 0 1px var(--pen)}
+.check{display:inline-flex!important;align-items:center;gap:10px;min-height:44px;margin:8px 0 0!important;font-weight:500!important;cursor:pointer}
+.check input{width:22px;height:22px;margin:0;accent-color:var(--deep)}
+.nm{margin-top:18px}
+.tip{color:var(--soft);font-size:15px;margin-top:14px}
+.alert{background:var(--warn-bg);color:var(--warn);border-radius:var(--r);padding:10px 14px;margin-top:10px;font-weight:500}
+.send{margin-top:16px;display:flex;align-items:center;gap:18px}
 .go{flex:none;border:0;border-radius:var(--r);background:var(--deep);color:var(--on-deep);font-size:18px;font-weight:700;min-height:56px;padding:0 30px}
 .go:hover{box-shadow:inset 0 0 0 2px var(--on-deep)}
 .go[aria-busy=true]{opacity:.75;cursor:progress}
-.say{font-weight:500;line-height:1.45}
-.trouble{grid-column:1;margin-top:14px;scroll-margin-bottom:96px}
+.say{line-height:1.45;color:var(--soft)}
+.trouble{margin-top:14px}
 .trouble .alert{margin:0 0 4px}
-.trouble .more{flex-wrap:wrap}
 .keep{position:relative;background:var(--paper);border-radius:var(--r);padding:12px 18px;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;max-width:600px}
 .keep p{flex:1 1 230px;font-weight:500}
+
+/* 그림 부품: 도구함 첫 화면과 같은 규칙 (종이는 흰색, 주황은 도구가 해 줄 일) */
+.art{--sw:2.4px;stroke-linecap:round;stroke-linejoin:round;font-family:var(--font)}
+.art *{vector-effect:non-scaling-stroke}
+.o,.l,.k,.d,.w,.g,.v{stroke:var(--draw);stroke-width:var(--sw)}
+.o{fill:var(--sheet)} .l{fill:none} .k{fill:var(--stone)} .d{fill:var(--draw)} .w{fill:var(--work)} .g{fill:var(--lime)} .v{fill:var(--leaf)}
+.ns{stroke:none!important}
+.wl{fill:none;stroke:var(--work);stroke-width:calc(var(--sw)*1.7)}
+.b{fill:var(--stone)} .t{fill:var(--draw);font-weight:700} .tw{fill:var(--work);font-weight:700} .tp{fill:#fff;font-weight:700}
+.n2{opacity:0} .mo{display:none}
+.mv{transition:transform .28s cubic-bezier(.3,.9,.4,1);transform-box:fill-box;transform-origin:center}
+.card:is(:hover,:focus-visible) .mv{transform:scale(1.07)}
 
 /* 넣은 뒤 */
 .done{max-width:600px;padding-bottom:10px}
 .done h1{margin-bottom:16px;max-width:9em}
-.done h1:focus{outline:none}
 .done>p{margin-top:8px;font-size:17px}
 .done blockquote{margin:22px 0;padding:20px 60px 22px 26px;background:var(--paper);border-radius:var(--paper-r);font-family:var(--hand);font-size:27px;line-height:1.3;color:var(--pen)}
 .done textarea{display:block;width:100%;height:132px;margin:20px 0;padding:14px;border:2px solid var(--deep);border-radius:var(--r);background:var(--paper);font-size:16px;resize:vertical}
 .done .send{margin-top:0}
 
-/* 아래: 예시와 만들어진 것 */
-.below{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);column-gap:52px;row-gap:36px;padding-top:36px;padding-bottom:32px}
+/* 아래: 의견으로 만들어진 것 */
+.below{padding-top:32px;padding-bottom:12px}
 .below h2{font-size:19px;font-weight:700;letter-spacing:-.02em;margin-bottom:8px}
-.ex button{width:100%;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;padding:12px 0;min-height:48px;line-height:1.5}
-.ex button:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .made li{display:flex;gap:10px;padding:8px 0;line-height:1.5}
 .made svg{flex:none;width:20px;height:20px;margin-top:2px;fill:#75b453}
-footer{color:var(--soft);font-size:15px;padding-top:18px;padding-bottom:36px}
+footer.wrap{color:var(--soft);font-size:15px;padding-top:22px;padding-bottom:36px}
 footer p{max-width:46em}
 
 .ghost{position:fixed;margin:0;z-index:20;pointer-events:none;overflow:hidden;will-change:transform}
 
-@media (max-width:959px){
-  .desk,.below{grid-template-columns:minmax(0,1fr)}
-  .desk{grid-template-rows:none}
-  .tray{grid-area:auto;padding-top:22px}
-  .scene{width:480px}
-}
-@media (max-width:599px){
+@media (max-width:959px){.scene{width:480px}h1{font-size:34px;margin-top:14px}h1 span{display:block}.sub{margin-bottom:22px}.write{grid-template-columns:200px minmax(0,1fr);column-gap:32px}}
+@media (max-width:759px){
   .wrap{padding-left:18px;padding-right:18px}
-  .field{overflow:clip;padding-bottom:0}
+  .field{overflow:clip;padding-bottom:24px}
   .scene{width:360px;right:-170px}
+  .scene .up{display:none}   /* 맨 위 이름과 겹치는 잎 */
   .top{min-height:56px}
   .home img{height:36px}
-  h1{font-size:25px;margin:6px 150px 14px 0}
+  h1{font-size:25px;margin:6px 150px 0 0}
+  .sub{font-size:15px;margin:4px 130px 16px 0}
   .tabs{padding-left:12px}
   .tabs button{padding:0 14px}
-  .note{padding:10px 18px 8px;border-radius:6px 52px 6px 6px}
-  .line{font-size:18px;min-height:48px;column-gap:7px}
-  .sign{font-size:16px}
-  .blank{min-height:44px;min-width:96px;font-size:15px;padding:2px 10px}
-  .blank.full{font-size:19px}
-  .tray{padding-top:14px;padding-bottom:12px}
-  .tray h2{font-size:18px;margin-bottom:9px}
-  .words{gap:8px}
-  .word{padding:5px 13px;min-height:44px}
-  .send{position:sticky;bottom:0;z-index:5;margin:0 -18px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--field);border-top:1px solid var(--tab);gap:12px;justify-content:space-between}
-  .send .say{font-size:15px;order:-1;flex:1}
-  .go{padding:0 20px;font-size:17px;min-height:52px}
-  .trouble{margin:0 0 14px}
-  .keep{margin-bottom:16px}
+  .note{padding:18px 16px 14px;border-radius:6px 52px 6px 6px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+  .card b{font-size:17px;margin-top:5px}
+  .art{--sw:1.7px}
+  .none{margin-top:4px}
+  .write{display:block}
+  .chosen{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:14px;align-items:center;margin-bottom:16px}
+  .chosen .pic{grid-row:1/3}
+  .chosen b{font-size:19px;margin:0;align-self:end}
+  .chosen .plain{justify-self:start;align-self:start}
+  .chosen .art{--sw:1.3px}
+  .line{font-size:17px;gap:8px}
+  .line input{height:54px;font-size:26px;padding:0 10px}
+  .line+.words{margin-top:12px}
+  .word{padding:5px 12px;min-height:44px}
+  .send{flex-wrap:wrap;gap:8px 14px;margin-top:14px}
+  .go{width:100%}
   .done{padding-bottom:26px}
   .done h1{min-height:72px;margin-bottom:18px}
   .done blockquote{font-size:24px;padding:16px 40px 18px 20px;margin:18px 0}
-  .done .send{position:static;border:0;padding:0;margin:0;background:none;justify-content:flex-start}
-  .below{padding-top:28px}
+  .done .go{width:auto}
 }
+@media (max-width:359px){
+  .home{font-size:15px}
+  h1{font-size:22px;margin-right:118px}
+  .sub{margin-right:112px}
+  .scene{width:330px;right:-164px}
+  #newLeaf{display:none}
+  .note{padding-left:14px;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){.mv{transition:none}.card:is(:hover,:focus-visible) .mv{transform:none}}
 </style>
 </head>
 <body>
@@ -182,9 +211,9 @@ footer p{max-width:46em}
       <path d="M612 -4H2200V-4C1700 0 1000 62 612 39Z"/>
       <path d="M392 52C372 76 366 104 374 134 375 139 382 138 382 133 379 106 388 82 410 60Z"/>
       <path d="M470 50C458 86 470 118 500 142 504 145 508 140 505 136 484 112 478 84 488 52Z"/>
-      <path d="M150 88C128 80 108 66 96 44 94 40 88 43 90 48 98 76 116 94 140 100Z"/>
+      <path class="up" d="M150 88C128 80 108 66 96 44 94 40 88 43 90 48 98 76 116 94 140 100Z"/>
       <g id="leaves">
-        <path d="M78 130C52 126 34 138 24 162 50 166 70 154 78 130Z"/><path d="M92 46C78 28 60 22 38 28 48 48 68 56 92 46Z"/><path d="M94 42C98 22 112 8 134 4 132 26 118 40 94 42Z"/>
+        <path d="M78 130C52 126 34 138 24 162 50 166 70 154 78 130Z"/><path class="up" d="M92 46C78 28 60 22 38 28 48 48 68 56 92 46Z"/><path class="up" d="M94 42C98 22 112 8 134 4 132 26 118 40 94 42Z"/>
         <path d="M376 134C356 142 348 158 352 180 372 174 382 158 376 134Z"/><path d="M380 134C390 152 406 160 426 156 418 138 402 128 380 134Z"/>
         <path d="M504 138C500 160 510 176 530 184 534 162 526 146 504 138Z"/><path d="M504 136C522 128 540 134 552 150 534 160 516 156 504 136Z"/>
         <path d="M284 50C290 26 308 14 332 16 328 38 310 52 284 50Z"/><path d="M420 90C436 78 454 82 466 98 448 108 430 106 420 90Z"/>
@@ -201,8 +230,9 @@ footer p{max-width:46em}
   </svg>
 
   <div class="wrap">
-    <header class="top"><a class="home" href="index.html"><img src="img/emblem.png" alt=""><span>업무도구함</span></a></header>
-    <h1 id="title">빈칸만 채우면<br>의견이 돼요</h1>
+    <header class="top"><a class="home" href="index.html"><img src="img/emblem.png" alt=""><span>춘천남부노인복지관 업무도구함</span></a></header>
+    <h1 id="title" tabindex="-1"></h1>
+    <p class="sub" id="sub"></p>
 
     <div class="keep" id="keep" hidden>
       <p>지난번에 넣지 못한 쪽지가 있어요.</p>
@@ -212,19 +242,11 @@ footer p{max-width:46em}
 
     <main>
       <div class="desk" id="desk">
-        <section aria-label="쪽지">
-          <div class="tabs" role="group" aria-label="쪽지 종류">
-            <button type="button" data-kind="idea">있으면 좋겠어요</button>
-            <button type="button" data-kind="broken">고장 났어요</button>
-          </div>
-          <div class="note" id="note"></div>
-        </section>
-        <section class="tray" id="tray" aria-label="낱말 고르기"></section>
-        <div class="trouble" id="trouble" role="alert" hidden></div>
-        <div class="send">
-          <button class="go" type="button" id="go"></button>
-          <p class="say" id="say" role="status"></p>
+        <div class="tabs" role="group" aria-label="쪽지 종류">
+          <button type="button" data-kind="idea">있으면 좋겠어요</button>
+          <button type="button" data-kind="broken">고장 났어요</button>
         </div>
+        <section class="note" id="note" aria-labelledby="title"></section>
         <!-- 사람에게는 보이지 않는 칸. 채워져 오면 기계가 보낸 것 -->
         <div class="sr" aria-hidden="true"><input id="site" name="x-leave-empty" tabindex="-1" autocomplete="off"></div>
       </div>
@@ -233,18 +255,15 @@ footer p{max-width:46em}
   </div>
 </div>
 
-<div class="wrap below">
-  <section class="ex" id="exBox">
-    <h2>이런 것도 돼요</h2>
-    <ul id="ex"></ul>
-  </section>
-  <section class="made" id="made" hidden>
-    <h2>의견으로 만들어졌어요</h2>
-    <ul id="madeList"></ul>
-  </section>
-</div>
+<section class="wrap below made" id="made" hidden>
+  <h2>의견으로 만들어졌어요</h2>
+  <ul id="madeList"></ul>
+</section>
 <footer class="wrap"><p id="foot"></p></footer>
 
+<!-- v 숫자는 index.html 과 같게 -->
+<script src="shared.js?v=1"></script>
+<script src="tools.js?v=2"></script>
 <script>
 "use strict";
 /* ───────── 바꿔 쓰는 값 ───────── */
@@ -252,53 +271,57 @@ const REQUEST_URL = "";          // Apps Script 웹 앱 주소(…/exec). 비어
 const OWNER = "권용인";          // 의견을 읽는 담당자
 const ASK_NAME = false;           // 이름을 받으려면 true (구글에 저장해도 되는지 기관 확인 뒤)
 const NAME_KEEP_DAYS = 90;       // 이름을 지우는 날. Code.gs 의 숫자와 같게
-const TOOL_NAMES = ["순번 안내판", "사진 날짜 도장", "PDF 도구", "2027 평가지표 도우미", "이용자명부 정리기", "도구함 첫 화면"];
+const MAX = { what: 30, pain: 40, wish: 40, often: 20, tool: 30, symptom: 40, device: 20, name: 20 }; // Code.gs 와 같게
 
-/* 쪽지 틀: before [빈칸] after. sets 는 한 번에 보이는 낱말 묶음 */
-const FORMS = {
-  idea: [
-    { id: "what", before: "나는", hint: "무슨 일", after: "할 때", ask: "무슨 일을 할 때 그래요?", need: true, max: 30, eg: "예: 간식 신청 받기",
-      sets: [["사진 정리", "명단 정리", "출석 확인", "영수증 정리", "보고서 쓰기", "행사 준비"], ["안내문 만들기", "실적 세기", "일정 맞추기", "전화 응대", "회의록 쓰기", "물품 관리"]] },
-    { id: "pain", before: "", hint: "무엇 때문에", after: "답답해요.", ask: "뭐가 제일 답답해요?", need: true, max: 40, eg: "예: 양식이 매번 달라서",
-      sets: [["같은 일을 또 해서", "손으로 옮겨 적어서", "파일을 못 찾아서", "숫자가 안 맞아서", "시간이 너무 걸려서", "방법이 어려워서"], ["매번 처음부터 만들어서", "물어볼 사람이 없어서", "눈이 빠질 것 같아서", "나만 할 줄 알아서", "퇴근이 늦어져서", "창을 열 개나 띄워서"]] },
-    { id: "wish", before: "", hint: "어떻게 되면", after: "좋겠어요.", ask: "어떻게 되면 좋겠어요?", max: 40, eg: "예: 이름만 넣어도 채워지면", skip: "아직 모르겠어요", moreText: ["엉뚱한 말도 보기", "얌전한 말 보기"],
-      sets: [["버튼 한 번에 끝나면", "저절로 합쳐지면", "틀린 곳을 짚어 주면", "한눈에 보이면", "휴대폰에서도 되면", "미리 알려 주면"], ["커피 타는 사이에 끝나면", "말로 시키면 알아서 되면", "사진만 찍으면 표가 되면", "월요일이 덜 무서워지면", "비서가 생긴 것 같으면", "작년의 내가 대신 해 주면"]] },
-    { id: "often", before: "이런 일은", hint: "얼마나 자주", after: "있어요.", ask: "얼마나 자주 겪어요?", skip: "건너뛰기",
-      sets: [["날마다", "매주", "매달", "어쩌다 한 번"]] },
-  ],
-  broken: [
-    { id: "tool", before: "", hint: "어느 도구", after: "쓰는데", ask: "어느 도구예요?", need: true, max: 30, noOwn: true,
-      sets: [[...TOOL_NAMES, "이름 모를 도구"]] },
-    { id: "symptom", before: "", hint: "어떻게 됐어요", after: "", ask: "어떻게 됐어요?", need: true, max: 40, eg: "예: 저장하면 멈춰요",
-      sets: [["화면이 안 열려요", "버튼이 안 눌려요", "결과가 이상해요", "글자가 깨져요", "너무 느려요", "파일이 안 들어가요"]] },
-    { id: "device", before: "", hint: "무엇으로", after: "봤어요.", ask: "무엇으로 보고 있었어요?", skip: "건너뛰기", sets: [["사무실 컴퓨터로", "휴대폰으로", "태블릿으로"]] },
-  ],
-};
-const NAME = { id: "name", before: "", hint: "이름은 비워도 돼요", after: "드림", ask: "이름을 남길까요?", max: 20, eg: "예: 복지1과 김하늘", ownOnly: true, skip: "이름 없이 보낼게요",
-  tip: "이름은 답을 드릴 때만 쓰고 " + NAME_KEEP_DAYS + "일 뒤 지워요. 비워도 똑같이 읽어요." };
-
-const EXAMPLES = [
-  { what: "출석 확인", pain: "손으로 옮겨 적어서", wish: "저절로 합쳐지면", often: "매달" },
-  { what: "행사 준비", pain: "매번 처음부터 만들어서", wish: "작년 것을 불러오면", often: "어쩌다 한 번" },
-  { what: "점심 메뉴 정하기", pain: "아무도 말을 안 해서", wish: "누가 대신 뽑아 주면", often: "날마다" },
+/* 그림 카드. name: 카드 이름(= 보내는 what), art: 아래 ART 의 그림, f: 바탕색, says: 골라 적는 말 (뒤에 '좋겠어요'가 붙음) */
+const IDEAS = [
+  { name: "명단 정리", art: "list", f: "lime", says: ["엑셀만 넣어도 깔끔해지면", "틀린 곳을 짚어 주면", "명단 두 개가 합쳐지면"] },
+  { name: "사진 정리", art: "photo", f: "stone", says: ["날짜별로 저절로 모이면", "한 번에 크기가 줄면", "보고서에 쏙 들어가면"] },
+  { name: "문서 만들기", art: "doc", f: "mint", says: ["빈칸만 채워도 완성되면", "작년 것을 불러오면", "틀린 글자를 찾아 주면"] },
+  { name: "숫자 세기", art: "calc", f: "pale", says: ["저절로 합계가 나오면", "틀린 숫자를 짚어 주면", "지난달과 비교되면"] },
+  { name: "안내하기", art: "horn", f: "blush", says: ["안내문이 뚝딱 나오면", "날짜가 되면 알려 주면", "큰 화면에 보이면"] },
+  { name: "그 밖에", art: "pencil", free: true, says: ["버튼 한 번에 끝나면", "미리 알려 주면", "휴대폰에서도 되면"] },
 ];
+
+/* 고장 카드 = 도구. tools.js 의 목록에서 저절로 만들어진다 (준비 중·숨긴 도구는 빠짐) */
+const BOX = window.TB ? TB.readList(window.TOOLBOX) : { cats: {}, tools: [] };
+/* 최근에 쓴 도구를 앞으로 (첫 화면이 이 브라우저에 적어 둔 기록) */
+const used = (() => { try { const v = JSON.parse(localStorage.getItem("ccnoin-tools:recent")); return Array.isArray(v) ? v : []; } catch { return []; } })(), late = t => (used.indexOf(t.id) + 1) || 99;
+const TOOLS = [
+  ...BOX.tools.filter(t => t.status === "on").sort((a, b) => late(a) - late(b)).map(t => ({ name: t.name.slice(0, MAX.tool), task: t.task, art: t.art, tool: t, f: BOX.cats[t.cat]?.color, says: t.reports.length ? t.reports : TB.DEFAULT_REPORTS })),
+  { name: "도구함 첫 화면", art: "home", f: "moss", says: ["화면이 안 열려요", "도구가 안 보여요", "글자가 깨져요"] },
+];
+const UNKNOWN = { name: "이름 모를 도구", art: "ask", f: "stone", says: ["화면이 안 열려요", "버튼이 안 눌려요", "결과가 이상해요"] };
+
+/* 화면 글. 제목은 [앞줄, 뒷줄] */
+const TEXT = {
+  idea:   { pick: [["어떤 일이", "번거로우세요?"], "그림 하나만 눌러 주세요."], write: [["어떻게 되면", "좋겠어요?"], "한 줄이면 돼요. 비워도 돼요."], other: "다른 그림 고르기" },
+  broken: { pick: [["어떤 도구가", "말썽인가요?"], "도구 하나만 눌러 주세요."], write: [["어떻게", "됐어요?"], "본 대로 한 줄이면 돼요."], other: "다른 도구 고르기" },
+  free:   [["어떤 일인지", "들려주세요"], "첫 줄만 적어도 돼요."],
+};
+const NO_PRIVATE = "어르신 이름·전화번호는 쓰지 말아 주세요.";
+
+/* 그림은 shared.js 에 있다 */
+const ART = window.TB ? TB.ART : {};
 
 /* ───────── 아래부터는 동작 ───────── */
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const touch = () => matchMedia("(pointer: coarse)").matches;
 const DRAFT = "ccnoin-tools:idea-draft";
-const NO_PRIVATE = "어르신 이름, 연락처, 사연은 빼고 적어 주세요.";
 
-let kind = "idea", open = "what", id = "", busy = false, undo = null;
-const vals = { idea: {}, broken: {} }, page = {};
-const fields = () => ASK_NAME ? [...FORMS[kind], NAME] : FORMS[kind];
+let kind = "idea", id = "", busy = false;
+const vals = { idea: {}, broken: {} }, pick = { idea: null, broken: null }; // pick: 고른 카드 이름. 없으면 카드 고르는 화면
 const v = () => vals[kind];
+const cardsOf = k => k === "broken" ? TOOLS : IDEAS;
+const cardOf = (k, name) => [...cardsOf(k), UNKNOWN].find(c => c.name === name);
+const mainKey = k => k === "broken" ? "symptom" : "wish";
 const newId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
 
 function sentence(k, x) {   // Code.gs 의 sentence_ 와 같은 문장
   if (k === "broken") return `${x.tool} 쓰는데 ${x.symptom}.` + (x.device ? ` ${x.device} 봤어요.` : "");
-  return `나는 ${x.what} 할 때 ${x.pain} 답답해요.` + (x.wish ? ` ${x.wish} 좋겠어요.` : "") + (x.often ? ` 이런 일은 ${x.often} 있어요.` : "");
+  return `나는 ${x.what} 할 때 ${x.pain ? x.pain + " 답답해요." : "번거로워요."}` + (x.wish ? ` ${x.wish} 좋겠어요.` : "") + (x.often ? ` 이런 일은 ${x.often} 있어요.` : "");
 }
 function looksPrivate(text) { // Code.gs 의 looksPrivate_ 와 같은 규칙
   const t = String(text).normalize("NFKC").replace(/20\d\d[-.\/]\s?\d{1,2}[-.\/]\s?\d{1,2}/g, " _ ");
@@ -307,95 +330,145 @@ function looksPrivate(text) { // Code.gs 의 looksPrivate_ 와 같은 규칙
     /(^|\D)0\d{1,2}[-.\s)]{1,2}\d{3,4}[-.\s]\d{4}(?!\d)/.test(t) ||
     /(^|\D)\d([-\s]?\d){9,}/.test(t);
 }
-const tidy = s => s.replace(/\s+/g, " ").trim();
+const tidy = s => String(s || "").replace(/\s+/g, " ").trim();
+const noEnd = s => tidy(s).replace(/[\s.!?~]+$/, "");
+/* 편하게 적은 말도 '… 좋겠어요' 앞에 자연스럽게 놓이게. 뜻은 바꾸지 않음 */
+function asWish(s) {
+  s = noEnd(noEnd(s).replace(/\s*(좋겠(어요|습니다|네요|다|음)|좋을 것 같(아요|습니다))$/, "")).replace(/주(세요|십시오|시면)$/, "주면");
+  return !s || s.endsWith("면") || s.length + 9 > MAX.wish ? s : `‘${s}’ 이렇게 되면`;
+}
+function data() { // 보내는 값: 채워진 것만
+  const x = v(), d = kind === "broken" ? { tool: x.tool, symptom: noEnd(x.symptom), device: x.device }
+    : { what: noEnd(x.what).replace(/\s*할 때$/, ""), pain: x.pain, wish: asWish(x.wish), often: x.often };
+  if (ASK_NAME) d.name = tidy(x.name);
+  return Object.fromEntries(Object.entries(d).filter(([, s]) => s));
+}
 
-/* 쪽지 그리기 */
-function drawNote() {
+/* ───── 그리기 ───── */
+let artNo = 0;
+function pic(c) { // 그림 안 clipPath id가 겹치지 않게 번호를 붙임
+  const n = "ph" + ++artNo, p = el("span", { className: "pic" + (c.art === "pencil" ? " dash" : "") });
+  p.style.setProperty("--f", `var(--f-${c.f || "lime"})`);
+  p.innerHTML = `<svg class="art" viewBox="0 0 280 186" aria-hidden="true">${(ART[c.art] || c.tool && TB.basicArt(c.tool) || ART.ask || "").replace('id="ph"', `id="${n}"`).replace("url(#ph)", `url(#${n})`)}</svg>`;
+  return p;
+}
+const plain = (text, onclick) => el("button", { type: "button", className: "plain", textContent: text, onclick });
+function heading([[a, b], sub]) { $("title").replaceChildren(a + " ", el("span", { textContent: b })); $("sub").textContent = sub; }
+
+function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === kind));
-  $("note").replaceChildren(...fields().map(f => {
-    const val = v()[f.id];
-    const b = el("button", { type: "button", className: "blank" + (val ? " full" : "") });
-    b.append(val ? el("b", { textContent: val }) : f.hint);
-    b.dataset.f = f.id;
-    b.setAttribute("aria-label", val ? `${f.hint}: ${val}. 바꾸기` : `빈칸: ${f.hint}`);
-    b.setAttribute("aria-controls", "tray");
-    b.setAttribute("aria-expanded", open === f.id);
-    b.onclick = e => show(f.id, e.detail === 0);
-    const p = el("p", { className: "line" + (f.id === "name" ? " sign" : "") });
-    p.append(...[f.before, b, f.after].filter(Boolean));
-    return p;
+  $("done").hidden = true; $("title").hidden = $("sub").hidden = $("desk").hidden = false;
+  const c = pick[kind] && cardOf(kind, pick[kind]);
+  heading(c ? c.free ? TEXT.free : TEXT[kind].write : TEXT[kind].pick);
+  $("note").replaceChildren(...(c ? writeView(c) : cardView()));
+}
+function cardView() {
+  const list = el("ul", { className: "cards" }, ...cardsOf(kind).map(c => {
+    const b = el("button", { type: "button", className: "card", onclick: () => choose(c, b) }, pic(c), el("b", { textContent: c.task || c.name }), ...(c.task ? [el("small", { textContent: c.name })] : []));
+    b.dataset.card = c.name;
+    return el("li", {}, b);
   }));
-  const left = FORMS[kind].filter(f => f.need && !v()[f.id]).length;
+  if (kind !== "broken") return [list];
+  const b = plain("어느 도구인지 모르겠어요", () => choose(UNKNOWN)); b.dataset.card = UNKNOWN.name;
+  return [list, el("p", { className: "none" }, b)];
+}
+
+/* 한 줄 칸 하나. label 을 주면 칸 위에 글이 보이고, 없으면 맨 위 제목이 칸 이름이 됨 */
+function lineBox({ key, label, end, hint, says }) {
+  const inp = el("input", { type: "text", id: "f-" + key, maxLength: MAX[key], placeholder: hint, value: v()[key] || "", autocomplete: "off", enterKeyHint: "done" });
+  const msg = el("p", { className: "alert", id: "m-" + key, hidden: true });
+  msg.setAttribute("role", "alert");
+  inp.setAttribute("aria-describedby", `m-${key} noPrivate`);
+  const box = el("div", { className: "box" });
+  if (label) box.append(el("label", { htmlFor: inp.id, textContent: label })); else inp.setAttribute("aria-labelledby", "title");
+  const row = el("div", { className: "line" }, inp);
+  if (end) row.append(el("span", { className: "end", textContent: end }));
+  const words = (says || []).map(w => el("button", { type: "button", className: "word", textContent: w, onclick: () => { if (busy) return; inp.value = w; set(); } }));
+  const set = () => {
+    v()[key] = inp.value; changed();
+    words.forEach(b => b.setAttribute("aria-pressed", b.textContent === inp.value));
+    inp.tell(looksPrivate(inp.value) ? WHY.private : inp.value.length >= MAX[key] ? `${MAX[key]}자까지 쓸 수 있어요.` : "");
+  };
+  inp.tell = m => { if (msg.textContent !== m) msg.textContent = m; msg.hidden = !m; inp.setAttribute("aria-invalid", !!m && inp.value.length < MAX[key]); };
+  inp.oninput = set;
+  // Enter 로 바로 보내지지 않게, 다음 칸이나 단추로만 옮긴다
+  inp.onkeydown = e => { if (e.key !== "Enter" || e.isComposing) return; e.preventDefault(); const all = [...$("note").querySelectorAll(".line input")]; (all[all.indexOf(inp) + 1] || $("go")).focus(); };
+  words.forEach(b => b.setAttribute("aria-pressed", b.textContent === inp.value));
+  box.append(row, msg);
+  if (words.length) { const g = el("div", { className: "words" }, ...words); g.setAttribute("role", "group"); g.setAttribute("aria-label", "골라서 적기"); row.after(g); }
+  return box;
+}
+function writeView(c) {
+  const left = el("div", { className: "chosen" }, pic(c), el("b", { textContent: c.name }), plain(TEXT[kind].other, back));
+  const right = el("div", {}), hint = "적거나 아래에서 골라요";
+  if (kind === "broken") {
+    const me = thisDevice(), box = el("input", { type: "checkbox", checked: v().device === me.value, onchange: () => { if (box.checked) v().device = me.value; else delete v().device; changed(); } });
+    right.append(lineBox({ key: "symptom", hint, says: c.says }), el("label", { className: "check" }, box, me.label));
+  } else {
+    if (c.free) { const b = lineBox({ key: "what", label: "무슨 일이에요?", hint: "예: 간식 신청 받기" }); b.classList.add("first"); right.append(b); }
+    right.append(lineBox({ key: "wish", label: c.free ? "어떻게 되면 좋겠어요?" : "", end: "좋겠어요", hint, says: c.says }));
+  }
+  if (ASK_NAME) {
+    const b = lineBox({ key: "name", label: "이름이나 팀 (비워도 돼요)", hint: "예: 복지1과 김하늘" }); b.classList.add("nm");
+    b.append(el("p", { className: "tip", textContent: `답을 드릴 때만 쓰고 ${NAME_KEEP_DAYS}일 뒤 지워요.` })); right.append(b);
+  }
+  const say = el("p", { className: "say", id: "say" }); say.setAttribute("role", "status");
+  const trouble = el("div", { className: "trouble", id: "trouble", hidden: true }); trouble.setAttribute("role", "alert");
+  right.append(el("p", { className: "tip", id: "noPrivate", textContent: NO_PRIVATE }), trouble,
+    el("div", { className: "send" }, el("button", { type: "button", className: "go", id: "go", onclick: send }), say));
+  setTimeout(state);
+  return [el("div", { className: "write" }, left, right)];
+}
+function state(text) { // 보내기 단추와 그 옆 한마디
+  if (!$("go")) return;
   $("go").textContent = busy ? "넣는 중이에요" : REQUEST_URL ? "의견함에 넣기" : "복사해서 보내기";
   $("go").setAttribute("aria-busy", busy);
-  $("say").textContent = busy ? "" : left ? (left === 2 ? "두 칸만 채우면 돼요." : "한 칸 남았어요.") : REQUEST_URL ? "이대로 넣어도 돼요." : `담당자 ${OWNER}에게 붙여 넣으면 돼요.`;
+  $("note").querySelectorAll("input").forEach(i => i.disabled = busy);
+  $("say").textContent = text || (busy || REQUEST_URL ? "" : `메신저로 ${OWNER}에게 붙여 넣으면 돼요.`);
+}
+function thisDevice() {
+  const u = navigator.userAgent;
+  if (/iPad|Tablet/i.test(u) || /Android(?!.*Mobile)/i.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1) return { value: "태블릿으로", label: "이 태블릿에서 그랬어요" };
+  return /Mobi|Android|iPhone/i.test(u) ? { value: "휴대폰으로", label: "이 휴대폰에서 그랬어요" } : { value: "사무실 컴퓨터로", label: "이 컴퓨터에서 그랬어요" };
 }
 
-/* 낱말 고르기 */
-function drawTray(focus) {
-  const f = fields().find(x => x.id === open), t = $("tray");
-  if (!f) {
-    t.replaceChildren(el("h2", { tabIndex: -1, textContent: "쪽지가 완성됐어요" }),
-      el("p", { textContent: "파란 글씨를 누르면 다시 고칠 수 있어요." }));
-    if (ASK_NAME && !v().name) t.append(el("div", { className: "more" }, plain("이름도 적기", e => show("name", true))));
-    if (focus) $("go").focus();
-    return;
-  }
-  const val = v()[f.id], sets = f.sets || [], at = (page[f.id] || 0) % (sets.length || 1);
-  const kids = [el("h2", { tabIndex: -1, textContent: f.ask })];
-  if (sets.length) kids.push(el("div", { className: "words" }, ...sets[at].map(w => {
-    const b = el("button", { type: "button", className: "word", textContent: w, onclick: e => put(f, w, e.detail === 0) });
-    b.setAttribute("aria-pressed", w === val);
-    return b;
-  })));
-  const more = el("div", { className: "more" });
-  if (sets.length > 1) more.append(plain((f.moreText || ["다른 말 보기", "처음 말 보기"])[at], e => { page[f.id] = at + 1; drawTray(); const x = $("tray").querySelector(".more .plain"); if (e.detail === 0) x.focus(); }));
-  if (f.skip) more.append(plain(f.skip, e => { delete v()[f.id]; changed(); next(f, e.detail === 0); }));
-  if (!f.ownOnly && more.childElementCount) kids.push(more);
-
-  if (f.max && !f.noOwn) {
-    const known = sets.flat().includes(val);
-    const inp = el("input", { type: "text", id: "own", maxLength: f.max, placeholder: f.eg, value: val && !known ? val : "", autocomplete: "off", enterKeyHint: "done" });
-    const msg = el("p", { className: "alert", id: "ownMsg", hidden: true });
-    msg.setAttribute("role", "alert");
-    inp.setAttribute("aria-describedby", "ownTip ownMsg");
-    const tell = m => { msg.textContent = m; msg.hidden = !m; };
-    const done = kb => {
-      const s = tidy(inp.value).replace((!f.after || f.after.endsWith(".")) ? /[.!?]+$/ : /$^/, "");
-      if (!s) { if (f.ownOnly) { delete v()[f.id]; changed(); next(f, kb); } else { tell("한 마디만 적어 주세요."); inp.focus(); } return; }
-      if (looksPrivate(s)) { tell("전화번호나 주민등록번호처럼 보이는 숫자가 있어요. 지우고 넣어 주세요."); inp.focus(); return; }
-      put(f, s, kb);
-    };
-    inp.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(true); } };
-    inp.oninput = () => tell(inp.value.length >= f.max ? `${f.max}자까지 쓸 수 있어요.` : "");
-    const row = el("div", { className: "row" }, inp);
-    if (f.after) row.append(el("span", { className: "end", textContent: f.after }));
-    row.append(el("button", { type: "button", className: "put", textContent: "적기", onclick: e => done(e.detail === 0) }));
-    const lab = el("label", { htmlFor: "own", textContent: f.ownOnly ? "이름이나 팀" : "직접 쓰기" });
-    kids.push(el("div", { className: "own" }, lab, row, msg, el("p", { className: "tip", id: "ownTip", textContent: f.tip || NO_PRIVATE })));
-    if (f.ownOnly) kids.push(more);
-  }
-  t.replaceChildren(...kids);
-  if (focus) (f.ownOnly ? $("own") : t.querySelector(".word")).focus();
+/* ───── 카드 고르기 ───── */
+function setCard(c) { // 다른 카드로 바꾸면, 앞 카드에서 '골라 적은' 말만 비운다. 직접 쓴 말은 그대로
+  const x = v(), was = pick[kind] || x.last, key = mainKey(kind), old = was && was !== c.name && cardOf(kind, was);
+  if (old && old.says.includes(x[key])) delete x[key];
+  if (kind === "broken") x.tool = c.name;
+  else if (!c.free) { if (x.what !== c.name) delete x.pain; x.what = c.name; }
+  else if (old) { delete x.what; delete x.pain; }
+  pick[kind] = x.last = c.name;
+  changed();
 }
-function plain(text, onclick) { return el("button", { type: "button", className: "plain", textContent: text, onclick }); }
-
-function show(fid, focus) { if (busy) return; open = fid; drawNote(); drawTray(focus); if (innerWidth < 960 && fid) reveal(); }
-function reveal() { // 휴대폰: 고를 낱말이 아래 단추에 가리면 그만큼만 올린다
-  const bar = document.querySelector("#desk .send"), limit = getComputedStyle(bar).position === "sticky" ? innerHeight - bar.offsetHeight : innerHeight;
-  const over = $("tray").getBoundingClientRect().bottom - limit, room = $("note").getBoundingClientRect().top - 8;
-  if (over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior: calm() ? "auto" : "smooth" });
+function choose(c, btn) {
+  if (busy) return;
+  const from = btn && btn.querySelector(".pic").getBoundingClientRect();
+  setCard(c); draw();
+  history.pushState({ kind, pick: c.name, pushed: true }, "");
+  toTop();
+  const p = $("note").querySelector(".pic"), to = p.getBoundingClientRect();
+  if (from && !calm() && p.animate) p.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 320, easing: "cubic-bezier(.3,.8,.3,1)" });
+  // 휴대폰에서는 자판이 골라 적을 말을 가리지 않게 제목으로만 옮긴다
+  (touch() ? $("title") : $("note").querySelector(".line input")).focus({ preventScroll: true });
 }
-function changed() { id = ""; $("trouble").hidden = true; undo = null; }
-function put(f, w, kb) { if (busy) return; v()[f.id] = w; changed(); next(f, kb); }
-function next(f, kb) { // 비어 있는 다음 칸으로. 이름은 저절로 열지 않는다
-  const list = FORMS[kind], i = list.indexOf(f);
-  const go = i < 0 ? null : [...list.slice(i + 1), ...list.slice(0, i).filter(x => x.need)].find(x => !v()[x.id]);
-  show(go ? go.id : list.find(x => x.need && !v()[x.id])?.id || "", kb);
+function toTop() { if ($("title").getBoundingClientRect().top < 0) scrollTo(0, 0); }
+function back() { if (busy) return; if (history.state && history.state.pushed) history.back(); else toCards(); }
+function toCards() {
+  const was = pick[kind]; pick[kind] = null; draw(); toTop();
+  const b = [...$("note").querySelectorAll("[data-card]")].find(x => x.dataset.card === was);
+  if (b) b.focus({ preventScroll: true });
 }
-function setKind(k) { if (busy || k === kind) return; kind = k; changed(); page.x = 0; show(FORMS[k].find(f => !v()[f.id])?.id || ""); }
+addEventListener("popstate", e => { // 휴대폰의 '뒤로'를 눌러도 카드로 돌아간다
+  if (busy) return;
+  const s = e.state;
+  if (s && s.pick && cardOf(s.kind, s.pick)) { kind = s.kind; setCard(cardOf(kind, s.pick)); draw(); } else toCards();
+});
+function changed() { id = ""; if ($("trouble")) $("trouble").hidden = true; }
+function setKind(k) { if (busy || k === kind) return; kind = k; id = ""; history.replaceState(null, ""); draw(); }
 
-/* 보내기 */
+/* ───── 보내기 ───── */
 async function call(url, opt = {}) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
   try {
@@ -405,30 +478,32 @@ async function call(url, opt = {}) {
   } finally { clearTimeout(timer); }
 }
 const WHY = {
-  private: "전화번호나 주민등록번호처럼 보이는 숫자가 있어요. 그 칸을 고쳐 주세요.",
+  private: "전화번호나 주민등록번호처럼 보이는 숫자가 있어요. 지워 주세요.",
   busy: "지금 의견이 몰려서 넣지 못했어요. 잠시 뒤 다시 눌러 주세요.",
   closed: "의견함이 잠시 쉬고 있어요. 복사해서 담당자에게 보내 주세요.",
   offline: "인터넷이 끊겨 있어요. 연결한 뒤 다시 눌러 주세요.",
 };
 async function send() {
   if (busy) return;
-  const miss = FORMS[kind].find(f => f.need && !v()[f.id]);
-  if (miss) { show(miss.id, true); return; }
-  if (looksPrivate(Object.values(v()).join(" \n "))) { trouble("private"); return; }
+  const d = data(), miss = kind === "broken" ? !d.symptom && "symptom" : !d.what && "what";
+  if (miss) { $("f-" + miss).tell(miss === "what" ? "무슨 일인지 한 마디만 적어 주세요." : "어떻게 됐는지 한 줄만 적어 주세요."); $("f-" + miss).focus(); return; }
+  const bad = [...$("note").querySelectorAll(".line input")].find(i => looksPrivate(i.value));
+  if (bad) { bad.tell(WHY.private); bad.focus(); return; }
+  if (looksPrivate(Object.values(d).join(" \n "))) { trouble("private"); return; }
   if (!REQUEST_URL) { copyOut(); return; }
   id = id || newId();
-  busy = true; $("trouble").hidden = true; drawNote();
+  busy = true; $("trouble").hidden = true; state();
   let res = null, why = "";
   try {
     // text/plain 이라야 브라우저가 미리 묻기(preflight) 없이 보내고, 답도 읽을 수 있다
-    res = await call(REQUEST_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...v(), kind, id, site: $("site").value }) });
+    res = await call(REQUEST_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...d, kind, id, site: $("site").value }) });
     if (!res || res.ok !== true) why = res && res.code || "error";
   } catch (e) { why = navigator.onLine === false ? "offline" : "error"; }
-  busy = false; drawNote();
+  busy = false; state();
   if (why) { saveDraft(); trouble(why); return; }
   dropDraft();
   await fly();
-  finish(res);
+  finish(res, d);
 }
 function trouble(code) {
   const saved = code !== "private" && hasDraft();
@@ -436,7 +511,7 @@ function trouble(code) {
   t.replaceChildren(el("p", { className: "alert", textContent: (WHY[code] || "의견함에 닿지 못했어요. 잠시 뒤 다시 눌러 주세요.") + (saved ? " 쓴 쪽지는 이 기기에 남겨 뒀어요." : "") }));
   if (code !== "private") t.append(el("div", { className: "more" }, plain("복사해서 담당자에게 보내기", copyOut)));
   t.hidden = false;
-  $("say").textContent = "아직 안 들어갔어요.";
+  state("아직 안 들어갔어요.");
   t.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
 }
 
@@ -464,21 +539,23 @@ async function fly() {
   $("newLeaf").animate([{ transform: "scale(0)" }, { transform: "scale(1.15)", offset: .7 }, { transform: "scale(1)" }], { duration: 600, delay: 150, fill: "both", easing: "ease-out" });
   note.style.visibility = "";
 }
-function finish(res) {
+function finish(res, d) {
   const n = Number(res.no) > 0 ? `${Number(res.no)}번째 쪽지예요. ` : "";
-  after("의견함에 잘 들어갔어요", kind === "broken" ? `${n}담당자가 살펴볼게요.` : `${n}가지에 새잎이 하나 났어요. 담당자가 읽어 볼게요.`, el("blockquote", { textContent: sentence(kind, v()) + (v().name ? ` ${v().name} 드림` : "") }), true);
+  after("의견함에 잘 들어갔어요", kind === "broken" ? `${n}담당자가 살펴볼게요.` : `${n}가지에 새잎이 하나 났어요. 담당자가 읽어 볼게요.`, el("blockquote", { textContent: sentence(kind, d) + (d.name ? ` ${d.name} 드림` : "") }), true);
 }
 function after(title, text, body, sent) {
   const h = el("h1", { tabIndex: -1, textContent: title }), d = $("done");
-  const again = el("button", { type: "button", className: sent ? "go" : "plain", textContent: sent ? "하나 더 쓰기" : "쪽지로 돌아가기", onclick: () => { if (sent) { vals[kind] = {}; id = ""; } d.hidden = true; $("title").hidden = $("desk").hidden = $("exBox").hidden = false; show(FORMS[kind].find(f => !v()[f.id])?.id || "", true); } });
+  const again = el("button", { type: "button", className: sent ? "go" : "plain", textContent: sent ? "하나 더 쓰기" : "쪽지로 돌아가기", onclick: () => {
+    if (sent) { vals[kind] = {}; id = ""; back(); } else { draw(); $("title").focus(); }
+  } });
   const home = el("a", { className: "plain", href: "index.html", textContent: "도구함으로 가기" });
   home.style.cssText = "display:inline-flex;align-items:center;color:inherit";
   d.replaceChildren(h, el("p", { textContent: text }), body, el("div", { className: "send" }, again, home));
-  $("title").hidden = $("desk").hidden = $("exBox").hidden = $("keep").hidden = true; d.hidden = false;
+  $("title").hidden = $("sub").hidden = $("desk").hidden = $("keep").hidden = true; d.hidden = false;
   scrollTo(0, 0); h.focus({ preventScroll: true });
 }
 async function copyOut() {
-  const text = `[업무도구함 ${kind === "broken" ? "고장 신고" : "의견"}]\n${sentence(kind, v())}` + (v().name ? `\n${v().name} 드림` : "");
+  const d = data(), text = `[업무도구함 ${kind === "broken" ? "고장 신고" : "의견"}]\n${sentence(kind, d)}` + (d.name ? `\n${d.name} 드림` : "");
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
   const box = el("textarea", { readOnly: true, value: text, onfocus: e => e.target.select() });
@@ -488,37 +565,34 @@ async function copyOut() {
 }
 
 /* 못 보낸 쪽지: 실패했을 때만 이 기기에 남기고, 보내거나 14일이 지나면 지움 */
-function readDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && FORMS[d.kind] && Date.now() - d.at < 14 * 864e5) return d; localStorage.removeItem(DRAFT); } catch (e) {} return null; }
+function readDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && Object.hasOwn(vals, d.kind) && Date.now() - d.at < 14 * 864e5) return d; localStorage.removeItem(DRAFT); } catch (e) {} return null; }
 const hasDraft = () => !!readDraft();
-function saveDraft() { try { localStorage.setItem(DRAFT, JSON.stringify({ kind, id, at: Date.now(), vals: v() })); } catch (e) {} }
+function saveDraft() { try { const { last, ...x } = v(); localStorage.setItem(DRAFT, JSON.stringify({ kind, id, at: Date.now(), vals: x })); } catch (e) {} }
 function dropDraft() { try { localStorage.removeItem(DRAFT); } catch (e) {} $("keep").hidden = true; }
 
-/* 시작 */
+/* ───── 시작 ───── */
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => setKind(b.dataset.kind));
-$("go").onclick = send;
 $("keepDrop").onclick = dropDraft;
-$("keepLoad").onclick = () => {
-  const d = readDraft(); $("keep").hidden = true; if (!d) return;
+$("keepLoad").onclick = () => { // 예전 화면에서 남긴 쪽지도 그대로 읽는다
+  const d = readDraft(); $("keep").hidden = true; if (!d || busy) return;
   kind = d.kind; vals[kind] = {};
-  for (const f of fields()) if (typeof d.vals?.[f.id] === "string") vals[kind][f.id] = d.vals[f.id].slice(0, f.max || 20);
-  show(""); id = d.id || "";
+  for (const k of kind === "broken" ? ["tool", "symptom", "device", "name"] : ["what", "pain", "wish", "often", "name"])
+    if (typeof d.vals?.[k] === "string") vals[kind][k] = d.vals[k].slice(0, MAX[k]);
+  const key = kind === "broken" ? v().tool : v().what;
+  pick[kind] = v().last = (cardOf(kind, key) || (kind === "broken" ? UNKNOWN : IDEAS.find(c => c.free))).name;
+  if (kind === "broken") v().tool = pick[kind];
+  history.replaceState(null, ""); draw(); id = d.id || ""; $("title").focus();
 };
-$("ex").append(...EXAMPLES.map(x => el("li", {}, el("button", { type: "button", textContent: sentence("idea", { ...x, often: "" }), onclick: () => {
-  if (busy) return;
-  const before = { kind, vals: { ...vals.idea } };
-  kind = "idea"; vals.idea = { ...x, ...(vals.idea.name ? { name: vals.idea.name } : {}) }; changed(); undo = before; show("");
-  if (Object.keys(before.vals).length) $("tray").append(el("div", { className: "more" }, plain("쓰던 쪽지로 되돌리기", () => { kind = undo.kind; vals.idea = undo.vals; changed(); show(FORMS[kind].find(f => !v()[f.id])?.id || ""); })));
-  scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
-} }))));
 $("foot").textContent = REQUEST_URL
   ? `쪽지는 구글 시트에 담기고 담당자 ${OWNER}만 봐요. ${NO_PRIVATE}`
-  : `지금은 의견함이 연결되기 전이라 쪽지를 복사해서 보내요. ${NO_PRIVATE}`;
+  : `지금은 의견함이 연결되기 전이라 쪽지를 복사해서 보내요.`;
 $("keep").hidden = !hasDraft();
 
-// 도구 사용법에서 idea.html?broken=순번 안내판 으로 들어오면 고장 신고가 바로 열림
+// 도구 사용법에서 idea.html?broken=순번 안내판 으로 들어오면 그 도구의 고장 신고가 바로 열림
 const from = new URLSearchParams(location.search).get("broken");
-if (from !== null) { kind = "broken"; if (TOOL_NAMES.includes(from)) vals.broken.tool = from; open = vals.broken.tool ? "symptom" : "tool"; }
-drawNote(); drawTray();
+if (from !== null) { kind = "broken"; const c = TOOLS.find(t => t.name === from); if (c) setCard(c); }
+history.replaceState(null, "");
+draw();
 
 // 되돌려 주기: 담당자가 시트에서 '공개'에 체크한 문구만
 if (REQUEST_URL) call(REQUEST_URL).then(r => {
