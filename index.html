@@ -246,6 +246,8 @@ dialog::backdrop{background:rgb(20 34 16/.6)}
 .star:active svg{transform:scale(.8)}
 .star.pop svg{animation:pop .42s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.6) rotate(-30deg)}}
+/* 누른 그림이 도구 안쪽 화면으로 이어진다 (tool.css 에도 같은 줄이 있음) */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 ::view-transition{pointer-events:none}
 ::view-transition-group(*){animation-duration:.3s;animation-timing-function:cubic-bezier(.3,.9,.3,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
@@ -707,6 +709,11 @@ if (back?.q) setQuery(back.q);
 render();
 if (back?.y) scrollTo(0, back.y);
 addEventListener("pagehide", () => history.replaceState({ ...history.state, y: scrollY, q: query }, ""));
+
+/* 도구를 열 때 누른 그림에 이름표를 붙여, 도구 안쪽 화면의 그림 자리로 이어지게 한다 */
+const untag = () => document.querySelectorAll(".pic").forEach(e => e.style.viewTransitionName = "");
+document.addEventListener("click", e => { const a = e.target.closest("a[data-id]"); if (!a || a.target || PREVIEW || e.ctrlKey || e.metaKey || e.shiftKey) return; untag(); const p = a.closest(".tile")?.querySelector(".pic") || a.querySelector(".pic"); if (p) p.style.viewTransitionName = "toolpic"; });
+addEventListener("pageshow", untag);
 
 /* 꾸미기 화면에서 고칠 때마다 곧바로 다시 그리고, 고치는 도구를 짚어 준다 */
 if (PREVIEW) {

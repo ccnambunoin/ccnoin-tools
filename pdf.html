@@ -3,112 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PDF 도구 · 업무도구함</title>
+<title>PDF 합치고 나누기 | 업무도구함</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#a4c95c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a4022" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <!-- 파일이 밖으로 나가지 못하게 브라우저가 막는다: 연결은 PDF 읽는 프로그램 주소 하나만 허용 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob: https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src data: blob: https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/; form-action 'none'; base-uri 'none'">
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="tool.css?v=1">
 <style>
-/* PDF 도구 — 파일은 브라우저 안에서만 처리, 서버로 안 보냄.
-   저장: 크롬·엣지는 '바탕화면'이 먼저 열리는 저장 창, 그 밖의 브라우저는 다운로드 폴더 */
-:root{
-  --bg:#f5f7f5; --surface:#fff; --ink:#0f1a14; --ink2:#2b3830; --muted:#66736b; --line:#e3e8e4; --line2:#d3dbd5;
-  --brand:#1d6b4a; --brand-ink:#fff; --brand-weak:#e7f2ec; --danger:#c23a55;
-  --shadow:0 1px 2px rgba(16,40,28,.05),0 4px 14px rgba(16,40,28,.05);
-  --font:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
-  color-scheme:light;
-}
-@media (prefers-color-scheme: dark){:root{
-  --bg:#0c120f; --surface:#151d18; --ink:#eef3ef; --ink2:#d3ddd6; --muted:#97a69d; --line:#243029; --line2:#2f3d35;
-  --brand:#3fb07d; --brand-ink:#04110a; --brand-weak:#173126; --danger:#f08ca0; --shadow:none; color-scheme:dark}}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.55;word-break:keep-all;-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;color:inherit}
+/* 할 일 여섯 가지는 첫 화면의 카테고리처럼 연두 바탕 위의 그림 단추. 고른 것은 흰 종이가 되어 아래와 이어진다.
+   파일은 브라우저 안에서만 처리, 서버로 안 보냄. 저장: 크롬·엣지는 바탕화면이 먼저 열리는 저장 창, 그 밖은 다운로드 폴더. 공통 모양은 tool.css */
 svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px;border-radius:10px}
-.wrap{max-width:1020px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
-
-header.page{padding:30px 0 6px}
-header.page h1{font-size:clamp(26px,4vw,34px);letter-spacing:-.02em;margin:0 0 6px}
-header.page p{margin:0;color:var(--muted)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.safe{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;color:var(--brand);background:var(--brand-weak);padding:6px 12px;border-radius:999px;font-weight:600}
-
-.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:5px;margin:22px 0 16px;box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex:1 0 auto;height:48px;padding:0 16px;border:0;border-radius:12px;background:transparent;font-weight:700;font-size:.97rem;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
-.tab:hover{color:var(--ink)}
-.tab[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
-.tab svg.i{font-size:18px}
-
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
-.panel > .desc{margin:0 0 14px;color:var(--muted);font-size:.95rem}
-.drop{border:2px dashed var(--line2);border-radius:16px;padding:32px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;display:block}
-.drop:hover,.drop.over{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 5%,transparent)}
-.drop .big{width:56px;height:56px;border-radius:16px;background:var(--brand-weak);color:var(--brand);display:grid;place-items:center;font-size:28px;margin:0 auto 12px}
-.drop b{display:block;font-size:1.06rem}
-.drop span{color:var(--muted);font-size:.92rem}
-.drop.compact{padding:14px;display:flex;align-items:center;justify-content:center;gap:10px}
-.drop.compact .big{width:36px;height:36px;font-size:20px;margin:0;border-radius:10px}
-.drop.compact b{display:inline;font-size:.97rem}
-.drop.compact span{display:none}
-.drop{position:relative}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}   /* 키보드로도 고를 수 있게 투명하게만 숨김 */
-.drop:focus-within{outline:3px solid var(--brand);outline-offset:2px}
-
+.th .wrap{padding-bottom:16px}
+.tabbar{background:var(--field);color:var(--field-ink)}
+.tabs{display:flex;gap:2px;margin-left:-14px}
+.tab{flex:1 1 0;max-width:150px;min-width:0;display:grid;justify-items:center;gap:3px;padding:9px 4px 11px;border:0;border-radius:10px 24px 0 0;background:none;line-height:1.35}
+.tab svg.i{font-size:28px;stroke-width:1.7}
+.tab:hover:not([aria-selected=true]){background:rgb(255 255 255/.24)}
+.tab[aria-selected=true]{background:var(--page);color:var(--ink);font-weight:700}
+.tab[aria-selected=true] svg.i{color:var(--work)}
+.tab:focus-visible{outline-color:var(--field-ink);outline-offset:-3px}
+.panel{padding-top:24px}
+.panel>.desc{margin:0 0 14px;font-size:1.0625rem}
+.drop .big{color:var(--brand);font-size:52px;line-height:0}.drop .big svg.i{stroke-width:1.3}
+.drop.compact{flex-direction:row;gap:12px;min-height:64px;padding:8px 24px;border-radius:14px 34px 14px 3px}
+.drop.compact .big{font-size:26px}.drop.compact b{font-size:1rem;min-width:0}.drop.compact :is(.hint,.btn){display:none}
 .files{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.file{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
-.file .no{width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--brand-ink);font-weight:800;font-size:.85rem;display:grid;place-items:center;flex:none}
-.file img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:var(--bg)}
+.file{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border:1px solid var(--rule);border-radius:10px 20px 10px 3px;background:var(--page)}
+.file .no{width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--on-brand);font-weight:800;font-size:.85rem;display:grid;place-items:center;flex:none}
+.file img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:var(--hover)}
 .file .nm{flex:1;min-width:0}
 .file .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.97rem}
-.file .nm span{color:var(--muted);font-size:.84rem}
-.file .err{color:var(--danger)}
-.ib{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;display:grid;place-items:center;font-size:17px;color:var(--ink2);flex:none}
-.ib:hover{background:var(--bg)}
+.file .nm span{color:var(--soft);font-size:.84rem}
+.file .err{color:var(--warn)}
+.ib{width:38px;height:38px;border:1px solid var(--rule);border-radius:10px;background:var(--page);cursor:pointer;display:grid;place-items:center;font-size:17px;color:var(--ink);flex:none}
+.ib:hover{background:var(--hover)}
 .ib:disabled{opacity:.3;cursor:default}
-.ib.del:hover{color:var(--danger);border-color:var(--danger)}
+.ib.del:hover{color:var(--warn);border-color:var(--warn)}
 
-.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
-.bar .sum{flex:1;color:var(--muted);font-size:.94rem;min-width:180px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--rule)}
+.bar .sum{flex:1;color:var(--soft);font-size:.94rem;min-width:180px}
 .bar .sum b{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 22px;border-radius:13px;font-weight:700;font-size:1rem;
-  border:1px solid var(--line2);background:var(--surface);cursor:pointer;white-space:nowrap}
-.btn:hover{background:var(--bg)}
-.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
-.btn.primary:hover{background:color-mix(in srgb,var(--brand) 88%,#000)}
-.btn:disabled{opacity:.45;cursor:default}
-.btn svg.i{font-size:18px}
-.name{height:50px;border:1px solid var(--line2);border-radius:13px;padding:0 14px;background:var(--surface);min-width:0;flex:1 1 220px;max-width:340px}
+.name{height:50px;border:1px solid var(--edge);border-radius:10px;padding:0 14px;background:var(--page);min-width:0;flex:1 1 220px;max-width:340px}
 
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 12px}
-.tools .lbl{color:var(--muted);font-size:.9rem;margin-right:2px}
-.mini{height:38px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);cursor:pointer;font-weight:600;font-size:.9rem}
+.tools .lbl{color:var(--soft);font-size:.9rem;margin-right:2px}
+.mini{height:38px;padding:0 14px;border:1px solid var(--edge);border-radius:10px;background:var(--page);cursor:pointer;font-weight:600;font-size:.9rem}
 .mini:hover{border-color:var(--brand)}
-.range{height:38px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;width:170px;background:var(--surface)}
+.range{height:38px;border:1px solid var(--edge);border-radius:10px;padding:0 12px;width:170px;background:var(--page)}
 
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0 4px}
-.opt{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--muted);font-weight:600}
-.opt select,.opt input[type=number]{height:46px;border:1px solid var(--line2);border-radius:12px;padding:0 12px;background:var(--surface);color:var(--ink);font-weight:500;font-size:.97rem}
+.opt{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--soft);font-weight:600}
+.opt select,.opt input[type=number]{height:46px;border:1px solid var(--edge);border-radius:10px;padding:0 12px;background:var(--page);color:var(--ink);font-weight:500;font-size:.97rem}
 .check{display:flex;align-items:center;gap:10px;height:46px;font-size:.95rem;color:var(--ink);font-weight:500;cursor:pointer;margin-top:auto}
 .check input{width:20px;height:20px;accent-color:var(--brand)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg label{flex:1;min-width:150px;display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line2);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--ink);font-weight:500}
-.seg label:has(input:checked){border-color:var(--brand);background:var(--brand-weak)}
+.seg label{flex:1;min-width:150px;display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--edge);border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--ink);font-weight:500}
+.seg label:has(input:checked){border-color:var(--brand);background:var(--hover)}
 .seg input{accent-color:var(--brand);margin-top:4px}
-.seg small{display:block;color:var(--muted);font-size:.82rem}
+.seg small{display:block;color:var(--soft);font-size:.82rem}
 
 .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:12px;max-height:560px;overflow:auto;padding:4px}
-.pg{position:relative;border:2px solid var(--line);border-radius:12px;padding:8px 8px 6px;background:var(--bg);text-align:center;transition:border-color .12s,opacity .12s}
+.pg{position:relative;border:2px solid var(--rule);border-radius:10px;padding:8px 8px 6px;background:var(--hover);text-align:center;transition:border-color .12s,opacity .12s}
 button.pg{cursor:pointer;font:inherit;color:inherit}
 .thumb{width:100%;aspect-ratio:1/1.414;display:grid;place-items:center;overflow:hidden}
 .thumb canvas,.thumb .ph{max-width:100%;max-height:100%;background:#fff;border-radius:3px;display:block;box-shadow:0 1px 3px rgba(0,0,0,.14);transition:transform .2s}
 .thumb .ph{width:100%;height:100%;display:grid;place-items:center;color:#aab;font-size:.8rem}
-.pg .n{font-size:.85rem;font-weight:600;margin-top:5px;color:var(--ink2)}
+.pg .n{font-size:.85rem;font-weight:600;margin-top:5px;color:var(--ink)}
 .pg .ck{position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);display:grid;place-items:center;color:#fff;font-size:15px}
-.pg[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-weak)}
+.pg[aria-pressed="true"]{border-color:var(--brand);background:var(--hover)}
 .pg[aria-pressed="true"] .ck{background:var(--brand)}
 .pg[aria-pressed="false"] .ck svg{display:none}
 /* 쪽 정리 카드 */
@@ -118,70 +84,53 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
 .org .pg.drop-after{box-shadow:4px 0 0 var(--brand)}
 .org .pg.deleted{border-style:dashed}
 .org .pg.deleted .thumb > *,.org .pg.deleted .n{opacity:.4}
-.org .pg.deleted .thumb::after{content:"뺌";position:absolute;inset:auto;background:var(--danger);color:#fff;font-weight:800;padding:4px 10px;border-radius:8px}
+.org .pg.deleted .thumb::after{content:"뺌";position:absolute;inset:auto;background:var(--warn);color:#fff;font-weight:800;padding:4px 10px;border-radius:8px}
 .org .thumb{position:relative}
 .pg .acts{display:flex;justify-content:center;gap:4px;margin-top:6px}
 .pg .acts .ib{width:30px;height:30px;font-size:15px;border-radius:8px}
 
-.help{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.help div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:.9rem;color:var(--muted)}
-.help b{color:var(--ink);display:block;margin-bottom:2px}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--surface);padding:12px 20px;border-radius:12px;font-weight:600;transition:.2s;pointer-events:none;z-index:50;max-width:calc(100vw - 32px);text-align:center}
-.toast.show{opacity:1;transform:translateX(-50%)}
-.wrap:last-of-type{padding-bottom:40px}
-.busy{position:fixed;left:50%;top:80px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);padding:10px 18px;border-radius:999px;z-index:40;font-weight:600}
+
+.file{border-width:0 0 1px!important;border-radius:0!important;padding:12px 4px}
+.file .no{border-radius:8px 13px 8px 2px}
+.bar{border-top:2px solid var(--ink)}
+.pages{border-radius:0}.pg{background:var(--hover);border-color:transparent;border-radius:4px 18px 4px 3px}
+.thumb canvas,.thumb .ph{border-radius:0;box-shadow:none;outline:1px solid var(--edge)}
+.tips{margin-top:44px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;visibility:hidden;background:var(--ink);color:var(--page);padding:14px 20px;border-radius:10px 20px 10px 2px;font-weight:700;transition:.2s;pointer-events:none;z-index:50;width:max-content;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;visibility:visible;transform:translateX(-50%)}
+.busy{position:fixed;left:50%;top:24px;transform:translateX(-50%);display:none;align-items:center;gap:12px;background:var(--ink);color:var(--page);padding:12px 20px;border-radius:10px 20px 10px 2px;z-index:40;font-weight:700}
 .busy.on{display:flex}
-.spin{width:18px;height:18px;border:3px solid var(--line2);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}
+.spin{width:18px;height:18px;border:3px solid var(--soft);border-top-color:var(--lime);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media (max-width:640px){
-  .tabs{flex-wrap:wrap}.tab{flex:1 1 calc(50% - 4px);padding:0 8px;font-size:.92rem}
-  .panel{padding:16px}
-  .bar .btn{flex:1}
-  .name{max-width:none}
-  .pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px}.pg{min-width:0}
+@media (max-width:40em){
+  .tabbar{padding-bottom:10px}
+  .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 -6px}
+  .tab{max-width:none;padding:8px 2px;font-size:.9375rem;letter-spacing:-.04em;border-radius:9px 20px 9px 2px}.tab svg.i{font-size:24px}
+  .panel{padding-top:18px}
+  .bar .btn{flex:1}.name{max-width:none}
+  .pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px}.pg{min-width:0}
   .pg .acts{display:grid;grid-template-columns:1fr 1fr;gap:4px}.pg .acts .ib{width:auto;height:44px;padding:0}
   .file{flex-wrap:wrap}.file .nm{flex:1 1 calc(100% - 40px)}.file img + .nm{flex-basis:calc(100% - 96px)}.file .ib{width:48px;height:44px}.file .nm + .ib{margin-left:auto}
 }
-@media (max-width:640px),(pointer:coarse){.mini,.range,.ib{min-height:44px}.range,.name,.opt select,.opt input[type=number]{font-size:16px}}
-/* ── 업무도구함 공통 모양(첫 화면과 같은 글꼴·색·모서리). stamp·pdf·roster 세 파일에 같은 내용 ── */
-@font-face{font-family:"LINE Seed Sans KR";font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-400-normal.woff2) format("woff2")}
-@font-face{font-family:"LINE Seed Sans KR";font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-700-normal.woff2) format("woff2")}
-:root{--bg:#ffffff; --surface:#ffffff; --ink:#1e3a1b; --ink2:#1e3a1b; --muted:#526350; --line:#dfe6da; --line2:#dfe6da; --brand:#376b33; --brand-ink:#ffffff; --brand-weak:#f1f6ea; --on:#ffffff; --font:"LINE Seed Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a2618; --surface:#22311f; --ink:#eef4e6; --ink2:#eef4e6; --muted:#b0bfa8; --line:#3c4f37; --line2:#3c4f37; --brand:#a4c95c; --brand-ink:#1a2618; --brand-weak:#2c3e26; --on:#1a2618; color-scheme:dark}}
-.tbar{border-bottom:1px solid var(--line);background:var(--bg)}
-.tbar>div{max-width:1100px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
-.tbar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none}
-.tbar img{height:36px;width:auto;display:block}.tbar b{font-size:clamp(.95rem,4.2vw,1.125rem);white-space:nowrap;letter-spacing:-.03em}
-.tbar a:hover{text-decoration:underline;text-decoration-color:var(--brand);text-underline-offset:5px}
-h1{letter-spacing:-.03em}
-.btn{border-radius:10px 20px 10px 2px}
-::placeholder{color:var(--muted);opacity:1}
-.panel{border-radius:16px 54px 16px 4px;box-shadow:none}.tabs{box-shadow:none;border-radius:14px 26px 14px 4px}.tab{border-radius:10px 20px 10px 2px}
-.drop{border-radius:14px 44px 14px 4px;background:var(--brand-weak)}.drop .big{background:none}.tbar>div{max-width:1020px;padding-inline:max(20px,env(safe-area-inset-left,0px))}.help div{background:none;border:0;border-top:2px solid var(--line);border-radius:0;padding:12px 0}
-header.page{padding-top:24px}
+@media (max-width:40em),(pointer:coarse){.mini,.range,.ib{min-height:44px}.range,.name,.opt select,.opt input[type=number]{font-size:16px}}
 </style>
 </head>
 <body>
-<nav class="tbar" aria-label="업무도구함"><div><a href="index.html"><img src="img/emblem.png" alt="" width="39" height="36"><b>춘천남부노인복지관 업무도구함</b></a><a href="idea.html?broken=PDF%20%EB%8F%84%EA%B5%AC">고장 신고</a></div></nav>
+<header class="th" data-tool="pdf-tool"><div class="wrap">
+  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
+  <h1>PDF 합치고 나누기</h1>
+  <p class="lead">아래에서 할 일을 고르고 파일을 넣으세요.</p>
+</div></header>
 
-<div class="wrap">
-  <header class="page">
-    <h1>PDF 합치고 나누기</h1>
-    <p>합치기, 나누기, 쪽 정리, 사진을 PDF로, PDF를 사진으로, 쪽 번호 넣기를 한곳에서 합니다.</p>
-    <div class="chips">
-      <span class="safe"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>파일은 이 기기 안에서만 처리돼요</span>
-      <span class="safe" id="saveWhere"></span>
-    </div>
-  </header>
-
-  <div class="tabs" role="tablist">
+<div class="tabbar"><div class="wrap"><div class="tabs" role="tablist" aria-label="할 일 고르기">
     <button class="tab" role="tab" data-tab="merge"><svg class="i" viewBox="0 0 24 24"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.17 2.87L4 22"/><path d="m20 22-5-5"/></svg>합치기</button>
-    <button class="tab" role="tab" data-tab="split"><svg class="i" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.83L3 3"/><path d="m15 9 6-6"/></svg>나누기·쪽 뽑기</button>
-    <button class="tab" role="tab" data-tab="org"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>쪽 정리(회전·삭제)</button>
-    <button class="tab" role="tab" data-tab="img2pdf"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>사진 → PDF</button>
-    <button class="tab" role="tab" data-tab="pdf2img"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="10" cy="13" r="2"/><path d="m20 17-1.1-1.1a2 2 0 0 0-2.8 0L10 22"/></svg>PDF → 사진</button>
+    <button class="tab" role="tab" data-tab="split"><svg class="i" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.83L3 3"/><path d="m15 9 6-6"/></svg>나누기, 쪽 뽑기</button>
+    <button class="tab" role="tab" data-tab="org"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>쪽 정리</button>
+    <button class="tab" role="tab" data-tab="img2pdf"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>사진을 PDF로</button>
+    <button class="tab" role="tab" data-tab="pdf2img"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="10" cy="13" r="2"/><path d="m20 17-1.1-1.1a2 2 0 0 0-2.8 0L10 22"/></svg>PDF를 사진으로</button>
     <button class="tab" role="tab" data-tab="num"><svg class="i" viewBox="0 0 24 24"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="m16 3-2 18"/></svg>쪽 번호 넣기</button>
-  </div>
+  </div></div></div>
+<main class="wrap">
 
   <!-- ① 합치기 -->
   <section class="panel" id="merge">
@@ -190,7 +139,7 @@ header.page{padding-top:24px}
       <input type="file" id="mFile" accept="application/pdf,.pdf" multiple>
       <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></div>
       <b>합칠 PDF들을 여기로 끌어다 놓으세요</b>
-      <span>또는 눌러서 고르기 · 여러 개를 한 번에 골라도 돼요</span>
+      <span class="hint">또는 눌러서 고르기 · 여러 개를 한 번에 골라도 돼요</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
     </label>
     <ol class="files" id="mList"></ol>
     <div class="bar" id="mBar" hidden>
@@ -206,7 +155,7 @@ header.page{padding-top:24px}
     <label class="drop" id="sDrop">
       <input type="file" id="sFile" accept="application/pdf,.pdf">
       <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
-      <b>나눌 PDF 하나를 여기로 끌어다 놓으세요</b><span>또는 눌러서 고르기</span>
+      <b>나눌 PDF 하나를 여기로 끌어다 놓으세요</b><span class="hint">또는 눌러서 고르기</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
     </label>
     <div id="sWork" hidden>
       <div class="tools">
@@ -231,7 +180,7 @@ header.page{padding-top:24px}
     <label class="drop" id="oDrop">
       <input type="file" id="oFile" accept="application/pdf,.pdf">
       <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></div>
-      <b>정리할 PDF 하나를 여기로 끌어다 놓으세요</b><span>또는 눌러서 고르기</span>
+      <b>정리할 PDF 하나를 여기로 끌어다 놓으세요</b><span class="hint">또는 눌러서 고르기</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
     </label>
     <div id="oWork" hidden>
       <div class="tools">
@@ -254,7 +203,7 @@ header.page{padding-top:24px}
       <input type="file" id="iFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple>
       <div class="big"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg></div>
       <b>사진들을 여기로 끌어다 놓으세요</b>
-      <span>JPG·PNG 사진 · 여러 장을 한 번에 넣어도 돼요 (아이폰 HEIC 사진은 안 돼요)</span>
+      <span class="hint">JPG·PNG 사진 · 여러 장을 한 번에 넣어도 돼요 (아이폰 HEIC 사진은 안 돼요)</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
     </label>
     <ol class="files" id="iList"></ol>
     <div id="iOpts" hidden>
@@ -280,7 +229,7 @@ header.page{padding-top:24px}
     <label class="drop" id="jDrop">
       <input type="file" id="jFile" accept="application/pdf,.pdf">
       <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
-      <b>사진으로 바꿀 PDF 하나를 끌어다 놓으세요</b><span>또는 눌러서 고르기</span>
+      <b>사진으로 바꿀 PDF 하나를 끌어다 놓으세요</b><span class="hint">또는 눌러서 고르기</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
     </label>
     <div id="jWork" hidden>
       <div class="tools">
@@ -307,7 +256,7 @@ header.page{padding-top:24px}
     <label class="drop" id="nDrop">
       <input type="file" id="nFile" accept="application/pdf,.pdf">
       <div class="big"><svg class="i" viewBox="0 0 24 24"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="m16 3-2 18"/></svg></div>
-      <b>쪽 번호를 넣을 PDF 하나를 끌어다 놓으세요</b><span>또는 눌러서 고르기</span>
+      <b>쪽 번호를 넣을 PDF 하나를 끌어다 놓으세요</b><span class="hint">또는 눌러서 고르기</span><span class="btn primary" aria-hidden="true">파일 고르기</span>
     </label>
     <div id="nWork" hidden>
       <div class="opts">
@@ -329,14 +278,14 @@ header.page{padding-top:24px}
     </div>
   </section>
 
-  <div class="help">
-    <div><b>어디에 저장되나요?</b><span id="helpSave"></span></div>
-    <div><b>순서 바꾸기</b>파일 목록은 ↑↓ 버튼으로, 쪽 정리는 그림 아래 ‹ › 버튼이나 끌어서 옮기세요.</div>
-    <div><b>안 되는 파일</b>암호가 걸린 PDF와 아이폰 HEIC 사진은 처리할 수 없어요.</div>
+  <div class="tips">
+    <div><b>파일은 밖으로 나가지 않아요</b><p>이 기기 안에서만 처리해요. 인터넷으로 보내지 않습니다.</p></div>
+    <div><b>어디에 저장되나요?</b><p id="helpSave"></p></div>
+    <div><b>안 되는 파일</b><p>암호가 걸린 PDF와 아이폰 HEIC 사진은 처리할 수 없어요.</p></div>
   </div>
-</div>
+</main>
 <div class="busy" id="busy"><div class="spin"></div><span id="busyT">처리 중이에요…</span></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script type="module">
 const $ = s => document.querySelector(s);
@@ -418,9 +367,6 @@ const KIND = {
 };
 const touch = matchMedia("(pointer:coarse)").matches;
 const canPick = "showSaveFilePicker" in window && window.self === window.top;
-$("#saveWhere").innerHTML = canPick
-  ? `${svg('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>')}${touch ? "저장할 때 저장할 곳을 물어봐요" : "저장할 때 바탕화면이 먼저 열려요"}`
-  : `${svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>')}저장하면 다운로드 폴더로 가요`;
 $("#helpSave").textContent = touch ? "저장한 파일은 휴대폰의 ‘다운로드’나 ‘파일’ 앱에서 찾을 수 있어요."
   : canPick
   ? "저장 버튼을 누르면 바탕화면이 열린 저장 창이 떠요. 이름을 확인하고 ‘저장’만 누르면 바탕화면에 생겨요. 다른 폴더를 골라도 돼요."
@@ -830,5 +776,9 @@ if (matchMedia("(pointer:coarse)").matches) {
   document.querySelectorAll(".drop span").forEach(s => { s.textContent = s.textContent.trim() === "또는 눌러서 고르기" ? "이 기기에 있는 파일에서 고릅니다" : s.textContent.replace("또는 눌러서 고르기 · ", ""); });
 }
 </script>
+<!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
+<script src="shared.js?v=1" defer></script>
+<script src="tools.js?v=2" defer></script>
+<script src="tool.js?v=1" defer></script>
 </body>
 </html>

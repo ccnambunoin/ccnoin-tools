@@ -3,115 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>사진 날짜 도장</title>
+<title>사진에 날짜 찍기 | 업무도구함</title>
+<meta name="theme-color" content="#a4c95c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a4022" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <!-- 사진이 밖으로 나가지 못하게 브라우저가 막는다: connect-src 'none' -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="tool.css?v=1">
 <style>
-/* 왼쪽 큰 미리보기 + 오른쪽 설정 패널, 폰에서는 위아래로 쌓임. 사진은 브라우저 안에서만 처리 */
-:root{
-  --bg:#f3f5f2; --panel:#ffffff; --ink:#14201a; --muted:#56655c; --line:#d5ddd7;
-  --accent:#1f6b4a; --accent-ink:#ffffff; --stage:#e2e8e3;
-  --font-ui:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
-  --font-mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
-  color-scheme:light;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0d1511; --panel:#16211b; --ink:#eef4ef; --muted:#9fb2a6; --line:#2a3a31;
-  --accent:#3fae7c; --accent-ink:#06120c; --stage:#09100c; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0d1511; --panel:#16211b; --ink:#eef4ef; --muted:#9fb2a6; --line:#2a3a31;
-  --accent:#3fae7c; --accent-ink:#06120c; --stage:#09100c; color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);word-break:keep-all;
-  padding:20px max(16px,env(safe-area-inset-left,0px)) 32px}
-.wrap{max-width:1100px;margin:0 auto;display:grid;gap:16px}
-header h1{font-size:1.5rem;margin:4px 0 2px}
-header p{margin:0;color:var(--muted);font-size:.92rem}
-
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
-@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
-.left{display:grid;gap:10px;min-width:0}
-
-.stage{background:var(--stage);border-radius:12px;min-height:260px;display:grid;place-items:center;padding:12px;position:relative;
-  border:2px dashed transparent;transition:border-color .15s}
-body.drag .stage{border-color:var(--accent)}
-.stage canvas{max-width:100%;max-height:70vh;height:auto;display:block;border-radius:4px;box-shadow:0 2px 14px rgb(0 0 0 / .18)}
-.stage .hint{position:absolute;top:10px;left:12px;font-size:.8rem;color:var(--muted);background:var(--panel);padding:3px 8px;border-radius:4px;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-.thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.thumb{position:relative;flex:none;width:84px;height:64px;border-radius:8px;overflow:hidden;border:2px solid var(--line);padding:0;background:var(--stage);cursor:pointer}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb[aria-current="true"]{border-color:var(--accent)}
-.cell{position:relative;flex:none}.cell .x{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:20px;padding:0;cursor:pointer}
-
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:16px}
-.group{display:grid;gap:8px}
-.group>.label{font-size:.78rem;color:var(--muted);letter-spacing:.04em;font-weight:700}
-.row{display:flex;flex-wrap:wrap;gap:6px}
-.btn{font:inherit;font-size:.95rem;border-radius:8px;padding:10px 14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
-.btn.block{width:100%}
-.btn:disabled{opacity:.5;cursor:default}
-.btn:focus-visible,.chip:focus-visible,input:focus-visible,.thumb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.chip{font:inherit;font-size:.85rem;padding:6px 10px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
-.chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-input[type="date"],input[type="time"],input[type="text"]{font:inherit;font-size:.95rem;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
-input[type="range"]{width:100%;accent-color:var(--accent)}
-label.check{display:flex;align-items:center;gap:8px;font-size:.92rem;cursor:pointer}
-label.check input{accent-color:var(--accent);width:18px;height:18px}
-.swatch{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
-.swatch[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--panel) inset}
-.preview-text{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.9rem;background:var(--bg);border-radius:6px;padding:8px 10px}
-.status{font-size:.85rem;color:var(--muted);min-height:1.2em;margin:0}
-.note{font-size:.8rem;color:var(--muted);line-height:1.5;margin:0}
-/* 손가락으로 쓰는 화면: 버튼을 키우고, 입력칸 글자를 16px로 해서 아이폰이 화면을 확대하지 않게 함 */
-@media (max-width:820px),(pointer:coarse){
-  .chip{min-height:44px;padding:8px 14px;font-size:.92rem}
-  .swatch{width:44px;height:44px}#colors{gap:10px}
-  .btn{min-height:48px;font-size:1rem}
-  input[type="date"],input[type="time"],input[type="text"]{font-size:16px;min-height:46px}
-  label.check{min-height:44px}label.check input{width:22px;height:22px}
-  .thumb{width:112px;height:88px}.cell .x{width:44px;height:44px;font-size:16px;top:0;right:0}
-  .stage{min-height:0}.stage canvas{max-height:46vh}
-}
-@media (prefers-reduced-motion:reduce){.stage{transition:none}}
-/* ── 업무도구함 공통 모양(첫 화면과 같은 글꼴·색·모서리). stamp·pdf·roster 세 파일에 같은 내용 ── */
-@font-face{font-family:"LINE Seed Sans KR";font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-400-normal.woff2) format("woff2")}
-@font-face{font-family:"LINE Seed Sans KR";font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-700-normal.woff2) format("woff2")}
-:root{--bg:#ffffff; --panel:#ffffff; --ink:#1e3a1b; --muted:#526350; --line:#dfe6da; --accent:#376b33; --accent-ink:#ffffff; --stage:#e9f0de; --on:#ffffff; --font-ui:"LINE Seed Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a2618; --panel:#22311f; --ink:#eef4e6; --muted:#b0bfa8; --line:#3c4f37; --accent:#a4c95c; --accent-ink:#1a2618; --stage:#142011; --on:#1a2618; color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1a2618; --panel:#22311f; --ink:#eef4e6; --muted:#b0bfa8; --line:#3c4f37; --accent:#a4c95c; --accent-ink:#1a2618; --stage:#142011; --on:#1a2618; color-scheme:dark}
-.tbar{border-bottom:1px solid var(--line);background:var(--bg)}
-.tbar>div{max-width:1100px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
-.tbar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none}
-.tbar img{height:36px;width:auto;display:block}.tbar b{font-size:clamp(.95rem,4.2vw,1.125rem);white-space:nowrap;letter-spacing:-.03em}
-.tbar a:hover{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:5px}
-h1{letter-spacing:-.03em}
-.btn{border-radius:10px 20px 10px 2px}
-[hidden]{display:none!important}
-::placeholder{color:var(--muted);opacity:1}
-body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px)) 0;max-width:1132px}.tbar>div{max-width:1132px}
-.stage{border-radius:14px 60px 14px 4px;padding:18px}.panel{border-radius:14px 40px 14px 4px;padding:20px}
+/* 왼쪽 큰 미리보기 + 오른쪽 설정, 휴대폰에서는 위아래로. 사진은 브라우저 안에서만 처리. 공통 모양은 tool.css */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:44px;align-items:start;padding-top:30px}
+.left{display:grid;gap:12px;min-width:0}
+.stage{position:relative;display:grid;place-items:center;min-height:260px;padding:20px;background:var(--hover);border:2px dashed transparent;border-radius:14px 34px 14px 4px;transition:border-color .15s}
+.stage.empty{border-color:var(--edge);cursor:pointer}
+.stage.empty:hover,body.drag .stage{border-color:var(--brand);border-style:solid}
+.stage canvas{display:block;max-width:100%;max-height:66vh;height:auto;border:2px solid var(--draw);border-radius:3px;background:#fff}
+#hint{margin:0;color:var(--soft)}
+.thumbs{display:flex;gap:10px;overflow-x:auto;padding:3px 3px 6px;margin:0 -3px}.thumbs:empty{display:none}
+.cell{position:relative;flex:none}
+.thumb{display:block;width:92px;height:70px;padding:0;overflow:hidden;border:2px solid var(--rule);border-radius:4px 14px 4px 3px;background:var(--hover)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
+.cell .x{position:absolute;top:2px;right:2px;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:rgb(20 34 16/.78);color:#fff;font-size:12px;line-height:26px}
+.panel{display:grid;gap:24px}
+.group{display:grid;gap:9px}
+.group>.label{font-weight:700;letter-spacing:-.02em}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+input[type=range]{width:100%;height:28px;margin:0}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;margin:0}
+.swatch{width:44px;height:44px;padding:0;border:2px solid var(--edge);border-radius:10px 18px 10px 3px}
+.swatch[aria-pressed=true]{outline:3px solid var(--brand);outline-offset:3px}
+#colors{gap:14px;padding:4px}
+.save{padding-top:22px;border-top:1px solid var(--rule)}
+.status{min-height:1.5em;margin:0;color:var(--soft)}
+.note{margin:0;font-size:.9375rem;color:var(--soft)}
+#say{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:10px 20px 10px 2px;background:var(--ink);color:var(--page);font-weight:700}
+@media (max-width:60em){.layout{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:22px}.stage canvas{max-height:46vh}.stage{padding:12px;border-radius:12px 28px 12px 4px;min-height:0}}
+@media (max-width:60em),(pointer:coarse){.thumb{width:112px;height:88px}.cell .x{width:44px;height:44px;top:0;right:0;line-height:44px;font-size:16px}}
 </style>
 </head>
 <body>
-<nav class="tbar" aria-label="업무도구함"><div><a href="index.html"><img src="img/emblem.png" alt="" width="39" height="36"><b>춘천남부노인복지관 업무도구함</b></a><a href="idea.html?broken=%EC%82%AC%EC%A7%84%20%EB%82%A0%EC%A7%9C%20%EB%8F%84%EC%9E%A5">고장 신고</a></div></nav>
-<div class="wrap">
-  <header>
-    <h1>사진에 날짜 찍기</h1>
-    <p>사진을 올리면 왼쪽 아래에 날짜와 요일이 찍힙니다. 여러 장을 한 번에 넣을 수 있고, 사진은 이 기기 안에서만 처리합니다. 저장한 사진에서는 찍은 위치 정보가 지워져요.</p>
-  </header>
+<header class="th" data-tool="photo-stamp"><div class="wrap">
+  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
+  <h1>사진에 날짜 찍기</h1>
+  <p class="lead">사진을 올리면 왼쪽 아래에 날짜와 요일을 찍어 드려요. 여러 장도 한 번에 됩니다.</p>
+</div></header>
+<main class="wrap">
 
   <div class="layout">
     <div class="left">
-      <section class="stage" aria-label="미리보기">
-        <span class="hint" id="hint">예시 사진 · 사진을 끌어다 놓거나 여기를 눌러 고르세요</span>
-        <canvas id="canvas" width="1200" height="900"></canvas>
+      <section class="stage empty" aria-label="미리보기">
+        <canvas id="canvas" role="img" width="1200" height="900"></canvas>
       </section>
+      <p id="hint">예시 사진이에요. 사진을 끌어다 놓거나 그림을 눌러 고르세요</p>
       <div class="thumbs" id="thumbs" aria-label="올린 사진 목록"></div>
     </div>
 
@@ -123,25 +71,24 @@ body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px))
 
       <div class="group">
         <span class="label">날짜</span>
-        <input type="date" id="date" aria-label="날짜" aria-describedby="dateTip">
+        <input class="field" type="date" id="date" aria-label="날짜" aria-describedby="dateTip">
         <p class="note" id="dateTip">처음에는 오늘 날짜예요. <b>사진 찍은 날</b>로 바꿔 주세요. 올린 사진 모두에 같은 날짜가 찍혀요.</p>
         <label class="check"><input type="checkbox" id="showTime"> 시간도 넣기</label>
-        <input type="time" id="time" aria-label="찍은 시간" hidden>
+        <input class="field" type="time" id="time" aria-label="찍은 시간" hidden>
       </div>
 
       <div class="group">
         <span class="label">표시 형식</span>
         <div class="row" id="formats">
-          <button class="chip" type="button" data-fmt="dot" aria-pressed="true">2026.11.17 (화)</button>
-          <button class="chip" type="button" data-fmt="kor" aria-pressed="false">2026년 11월 17일 화요일</button>
-          <button class="chip" type="button" data-fmt="film" aria-pressed="false">필름카메라 ’26 11 17</button>
+          <button class="word" type="button" data-fmt="dot" aria-pressed="true">2026.11.17 (화)</button>
+          <button class="word" type="button" data-fmt="kor" aria-pressed="false">2026년 11월 17일 화요일</button>
+          <button class="word" type="button" data-fmt="film" aria-pressed="false">필름카메라 ’26 11 17</button>
         </div>
-        <div class="preview-text" id="previewText"></div>
       </div>
 
       <div class="group">
         <span class="label">사업명 (선택)</span>
-        <input type="text" id="extra" aria-label="사업명" placeholder="예: 춘천남부노인복지관 노년사회화교육" maxlength="40">
+        <input class="field" type="text" id="extra" aria-label="사업명" placeholder="예: 춘천남부노인복지관 노년사회화교육" maxlength="40">
       </div>
 
       <div class="group">
@@ -160,7 +107,7 @@ body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px))
         <label class="check"><input type="checkbox" id="box" checked> 글자 뒤에 반투명 바탕 깔기</label>
       </div>
 
-      <div class="group">
+      <div class="group save">
         <button class="btn primary block" id="save" type="button" disabled>이 사진 저장</button>
         <button class="btn block" id="saveAll" type="button" disabled>모든 사진 저장</button>
         <p class="status" id="status" role="status"></p>
@@ -168,7 +115,11 @@ body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px))
       </div>
     </aside>
   </div>
-</div>
+  <div class="tips" style="margin-top:44px">
+    <div><b>사진은 밖으로 나가지 않아요</b><p>이 기기 안에서만 처리해요. 인터넷으로 보내지 않습니다.</p></div>
+    <div><b>찍은 곳 정보도 지워져요</b><p>저장한 사진에는 위치 정보가 남지 않아요. 원본은 그대로예요.</p></div>
+  </div>
+</main>
 
 <script>
 (() => {
@@ -179,7 +130,7 @@ body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px))
   // 휴대폰·태블릿: 끌어다 놓기 대신 누르기, 저장은 공유 창(사진 앱에 저장)으로
   const touch = matchMedia("(pointer:coarse)").matches;
   const canShare = touch && !!navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] });
-  const HINT = touch ? "예시 사진 · 여기를 눌러 사진을 고르세요" : "예시 사진 · 사진을 끌어다 놓거나 여기를 눌러 고르세요";
+  const HINT = touch ? "예시 사진이에요. 그림을 눌러 사진을 고르세요" : "예시 사진이에요. 사진을 끌어다 놓거나 그림을 눌러 고르세요";
   $("hint").textContent = HINT;
   if (canShare) $("where").textContent = "저장을 누르면 공유 창이 열려요. 아이폰은 ‘이미지 저장’, 안드로이드는 갤러리를 고르세요. 카톡 같은 앱을 고르면 사진이 그쪽으로 전송됩니다.";
   const pad = n => String(n).padStart(2, "0");
@@ -263,7 +214,7 @@ body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px))
   function render() {
     const item = state.items[state.cur];
     paint(canvas, item && item.img);
-    $("previewText").textContent = stampLines().join(" / ");
+    canvas.setAttribute("aria-label", "사진에 찍히는 글: " + stampLines().join(", ")); document.querySelector(".stage").classList.toggle("empty", !item);
     $("hint").textContent = item ? `${item.file.name}  (${state.cur + 1}/${state.items.length})` : HINT;
     $("save").disabled = !item;
     $("saveAll").disabled = state.items.length < 2;
@@ -298,7 +249,7 @@ body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px))
 
   function say(t) {
     let el = document.getElementById("say");
-    if (!el) { el = document.createElement("div"); el.id = "say"; el.setAttribute("role", "status"); el.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;max-width:90vw;padding:14px 20px;border-radius:12px;background:#16241e;color:#fff;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.25)"; document.body.appendChild(el); }
+    if (!el) { el = document.createElement("div"); el.id = "say"; el.setAttribute("role", "status"); document.body.appendChild(el); }
     el.textContent = t; el.hidden = !t; clearTimeout(say.t); say.t = setTimeout(() => { el.hidden = true; }, 5000);
   }
   function addFiles(list) {
@@ -420,5 +371,9 @@ body{padding:0 0 32px}.wrap{padding:22px max(16px,env(safe-area-inset-left,0px))
   }
 })();
 </script>
+<!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
+<script src="shared.js?v=1" defer></script>
+<script src="tools.js?v=2" defer></script>
+<script src="tool.js?v=1" defer></script>
 </body>
 </html>
