@@ -113,7 +113,8 @@ td.k { width: 1%; padding-right: 2px; } td.n { font-family: inherit; color: var(
 
   <div class="tips" style="margin-top:14px">
     <div><b>명단은 밖으로 나가지 않아요</b><p>이 기기 안에서만 처리해요. 인터넷으로 보내지 않습니다.</p></div>
-    <div><b>다 쓴 파일은 지워 주세요</b><p>저장한 명단은 다운로드 폴더에 남아요. 함께 쓰는 컴퓨터라면 꼭 지워 주세요.</p></div>
+    <div><b>어디에 저장되나요?</b><p id="where">저장한 파일은 다운로드에 들어가요.</p></div>
+    <div><b>다 쓴 파일은 지워 주세요</b><p>저장한 명단은 이 기기에 남아요. 함께 쓰는 컴퓨터라면 꼭 지워 주세요.</p></div>
   </div>
 </main>
 
@@ -289,10 +290,27 @@ if (typeof module !== "undefined") module.exports = { analyze };
     if (mg.length) out["!merges"] = mg;
     return out;
   }
-  $("dl").addEventListener("click", () => {
+  /* 저장: PC 크롬·엣지는 바탕화면이 먼저 열리는 저장 창, 그 밖은 다운로드 폴더 */
+  const canPick = "showSaveFilePicker" in window && window.self === window.top && !matchMedia("(pointer:coarse)").matches;
+  if (canPick) $("where").textContent = "저장을 누르면 바탕화면이 열린 저장 창이 떠요. 이름을 보고 ‘저장’만 누르면 돼요.";
+  $("dl").addEventListener("click", async () => {
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, build(), S.sheet);
     const name = S.name.replace(/\.(xlsx|xls|xlsm)$/i, "") + "_정리.xlsx";
-    const url = URL.createObjectURL(new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file = new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: mime });
+    if (canPick) {
+      let h = null;
+      try { h = await showSaveFilePicker({ suggestedName: name, startIn: "desktop", types: [{ description: "엑셀 파일", accept: { [mime]: [".xlsx"] } }] }); }
+      catch (e) {
+        if (e.name === "AbortError") { $("dlmsg").textContent = "저장을 취소했어요."; return; }
+        if (e.name === "NotAllowedError") { $("dlmsg").textContent = "저장 창이 이미 떠 있어요. 그 창에서 ‘저장’을 눌러 주세요."; return; }
+      }
+      if (h) {
+        try { const w = await h.createWritable(); await w.write(file); await w.close(); $("dlmsg").textContent = `저장했어요: ${h.name}. 열어 확인하고, 다 쓴 명단은 지워 주세요.`; }
+        catch (e) { console.error(e); $("dlmsg").textContent = "저장하지 못했어요. 같은 이름의 엑셀이 열려 있으면 닫고 다시 해 주세요."; }
+        return;
+      }
+    }
+    const url = URL.createObjectURL(file);
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
     $("dlmsg").textContent = `${name} 파일을 저장했어요. 다운로드 폴더에서 열어 확인하고, 다 쓴 명단은 지워 주세요.`;
   });
@@ -313,7 +331,7 @@ if (typeof module !== "undefined") module.exports = { analyze };
 <script>if (matchMedia("(pointer:coarse)").matches) { document.getElementById("dropText").textContent = "여기를 눌러 엑셀 파일을 고르세요"; document.getElementById("dropSub").textContent = "(.xlsx, .xls)"; }</script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
-<script src="tools.js?v=4" defer></script>
-<script src="tool.js?v=3" defer></script>
+<script src="tools.js?v=5" defer></script>
+<script src="tool.js?v=4" defer></script>
 </body>
 </html>

@@ -19,7 +19,7 @@
   }
   /* 빈자리에 서는 친구: 디아(사진), 코니(문서), 루(꼼꼼한 정리) */
   const pal = { "photo-stamp": "dia", "photo-tool": "dia", "pdf-tool": "koni", "mask-tool": "ru", "roster-clean": "ru" }[head.dataset.tool];
-  if (pal) document.documentElement.style.setProperty("--pal", `url("${new URL(`img/${pal}.webp`, location.href)}")`);
+  if (pal) document.documentElement.style.setProperty("--pal", `url("${new URL(`img/${pal}-point.webp`, location.href)}")`);
 
   /* 카카오톡 안에서 열면 만든 파일이 저장되지 않는다. 맨 위에서 크롬이나 사파리로 옮겨 가게 한다 */
   if (/KAKAOTALK/i.test(navigator.userAgent) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {

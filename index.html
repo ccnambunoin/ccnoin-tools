@@ -198,9 +198,9 @@ body:not(.many) .top .wrap{min-height:146px}
 .here>.pic{outline:3px solid var(--work);outline-offset:3px}
 
 .none{padding:6px 0 30px;max-width:34em}
-/* 디아·코니·루: 찾는 도구가 없을 때(루), 개인정보 쪽지(루), 맨 아래(셋) */
+/* 디아·코니·루: 찾는 도구가 없을 때(루), 개인정보 쪽지(자물쇠 든 루), 맨 아래(셋) */
 .none.ru{min-height:132px;padding-left:112px;background:url(img/ru.webp) 0 0/auto 118px no-repeat}
-.note{position:relative}.note::after{content:"";position:absolute;right:14px;bottom:12px;width:62px;height:72px;background:url(img/ru.webp) center bottom/contain no-repeat;pointer-events:none}
+.note{position:relative}.note::after{content:"";position:absolute;right:14px;bottom:12px;width:66px;height:76px;background:url(img/ru-lock.webp) center bottom/contain no-repeat;pointer-events:none}
 @media (max-width:22em){.note::after{width:46px;height:54px;right:8px;bottom:8px}}
 .pals{display:flex;align-items:flex-end;gap:4px;margin:0 0 0 auto;height:84px}.pals img{display:block;height:84px;width:auto}
 .none b{display:block;font-size:1.25rem;margin-bottom:4px}
@@ -373,14 +373,14 @@ dialog::backdrop{background:rgb(20 34 16/.6)}
   <a href="https://ccnoin.or.kr" target="_blank" rel="noopener" title="복지관 홈페이지">사단법인 동부디아코니아 춘천남부노인복지관</a>
   <img class="corp" src="img/diakonia.webp" alt="세상을 바꾸는 디아코니아, 사단법인 동부디아코니아" width="141" height="38" loading="lazy">
   <span>도구함 담당 권용인</span>
-  <span class="pals" title="디아, 코니, 루"><img src="img/dia.webp" alt="사슴 디아" width="67" height="84" loading="lazy"><img src="img/koni.webp" alt="곰 코니" width="50" height="84" loading="lazy"><img src="img/ru.webp" alt="양 루" width="64" height="84" loading="lazy"></span>
+  <span class="pals" title="디아, 코니, 루"><img src="img/dia-hi.webp" alt="사슴 디아" width="58" height="84" loading="lazy"><img src="img/koni-hi.webp" alt="곰 코니" width="62" height="84" loading="lazy"><img src="img/ru-hi.webp" alt="양 루" width="67" height="84" loading="lazy"></span>
 </div></footer>
 <div class="phonebar" id="phonebar"></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg" id="dlgBody"></div></dialog>
 
 <!-- v 숫자: 그 파일을 고칠 때마다 하나씩 올린다(직원 화면에 옛 파일과 새 파일이 섞이지 않게) -->
 <script src="shared.js?v=1"></script>
-<script src="tools.js?v=4"></script>
+<script src="tools.js?v=5"></script>
 <script src="find.js?v=1"></script>
 <script>
 /* 직원 의견함 화면. 의견이 쌓이는 구글 시트 주소는 idea.html 안에서 바꿉니다. */

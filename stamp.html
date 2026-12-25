@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <!-- 사진이 밖으로 나가지 못하게 브라우저가 막는다: connect-src 'none' -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/jszip@3.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Share+Tech+Mono&display=swap">
 <link rel="stylesheet" href="tool.css?v=5">
@@ -121,6 +121,7 @@ input[type=range]{width:100%;height:28px;margin:0}
   </div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
 <script>
 (() => {
   const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -130,8 +131,11 @@ input[type=range]{width:100%;height:28px;margin:0}
   // 휴대폰·태블릿: 끌어다 놓기 대신 누르기, 저장은 공유 창(사진 앱에 저장)으로
   const touch = matchMedia("(pointer:coarse)").matches;
   const canShare = touch && !!navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] });
+  // PC 크롬·엣지: 바탕화면이 먼저 열리는 저장 창. 여러 장은 압축 파일 하나로 묶는다. 그 밖은 다운로드 폴더
+  const canPick = "showSaveFilePicker" in window && window.self === window.top && !touch;
   const HINT = touch ? "예시 사진이에요. 그림을 눌러 사진을 고르세요" : "예시 사진이에요. 사진을 끌어다 놓거나 그림을 눌러 고르세요";
   $("hint").textContent = HINT;
+  if (canPick) $("where").textContent = "저장을 누르면 바탕화면이 열린 저장 창이 떠요. 이름을 보고 ‘저장’만 누르면 돼요. 여러 장은 압축 파일 하나로 저장돼요.";
   if (canShare) $("where").textContent = "저장을 누르면 공유 창이 열려요. 아이폰은 ‘이미지 저장’, 안드로이드는 갤러리를 고르세요. 카톡 같은 앱을 고르면 사진이 그쪽으로 전송됩니다.";
   const pad = n => String(n).padStart(2, "0");
   const now = new Date();
@@ -334,10 +338,24 @@ input[type=range]{width:100%;height:28px;margin:0}
   $("showTime").addEventListener("input", e => { $("time").hidden = !e.target.checked; if (e.target.checked && !$("time").value) say("찍은 시간을 넣어 주세요."); });
   ["date", "showTime", "time", "extra", "size", "box"].forEach(id => $(id).addEventListener("input", render));
 
+  // 돌려주는 값: true 끝남(저장·취소·안내), false 저장 창을 못 써서 다운로드로 저장해야 함
+  async function pick(name, desc, mime, make) {
+    let h;
+    try { h = await showSaveFilePicker({ suggestedName: name, startIn: "desktop", types: [{ description: desc, accept: { [mime]: [name.slice(name.lastIndexOf("."))] } }] }); }
+    catch (e) {
+      if (e.name === "AbortError") { $("status").textContent = "저장을 취소했습니다."; return true; }
+      if (e.name === "NotAllowedError") { $("status").textContent = "저장 창이 이미 떠 있어요. 그 창에서 ‘저장’을 눌러 주세요."; return true; }
+      return false;
+    }
+    try { const b = await make(), w = await h.createWritable(); await w.write(b); await w.close(); $("status").textContent = `저장했습니다: ${h.name}`; }
+    catch (e) { console.error(e); $("status").textContent = "저장하지 못했어요. 같은 이름의 파일이 열려 있으면 닫고 다시 해 주세요."; }
+    return true;
+  }
   $("save").addEventListener("click", async () => {
     const item = state.items[state.cur]; if (!item) return;
     const name = fileName(item, state.cur);
     if (canShare && await share(shareKey("one"), async () => [await toFile(canvas, name)])) return;
+    if (canPick && await pick(name, "사진 파일", "image/jpeg", () => toFile(canvas, name))) return;
     await download(canvas, name);
     $("status").textContent = `저장했습니다: ${name}`;
   });
@@ -349,6 +367,18 @@ input[type=range]{width:100%;height:28px;margin:0}
         const files = [];
         for (let i = 0; i < state.items.length; i++) { $("status").textContent = `준비 중… ${i + 1}/${state.items.length}`; paint(off, state.items[i].img); files.push(await toFile(off, fileName(state.items[i], i))); }
         return files;
+      });
+      if (done) { $("saveAll").disabled = false; return; }
+    }
+    if (canPick && window.JSZip && state.items.length > 1) {
+      const done = await pick(`날짜 찍은 사진_${$("date").value}.zip`, "압축 파일", "application/zip", async () => {
+        const z = new JSZip(), used = new Set();
+        for (let i = 0; i < state.items.length; i++) {
+          $("status").textContent = `저장 중… ${i + 1}/${state.items.length}`; paint(off, state.items[i].img);
+          let n = fileName(state.items[i], i); for (let k = 2; used.has(n); k++) n = fileName(state.items[i], i).replace(/\.jpg$/, ` (${k}).jpg`);
+          used.add(n); z.file(n, await toFile(off, n));
+        }
+        return z.generateAsync({ type: "blob" });
       });
       if (done) { $("saveAll").disabled = false; return; }
     }
@@ -373,7 +403,7 @@ input[type=range]{width:100%;height:28px;margin:0}
 </script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
-<script src="tools.js?v=4" defer></script>
-<script src="tool.js?v=3" defer></script>
+<script src="tools.js?v=5" defer></script>
+<script src="tool.js?v=4" defer></script>
 </body>
 </html>
