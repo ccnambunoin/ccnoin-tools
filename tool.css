@@ -1,7 +1,7 @@
 /*
   도구 안쪽 화면이 함께 쓰는 모양. 첫 화면(index.html)과 같은 글꼴, 색, 나뭇가지, 모서리입니다.
   stamp.html, pdf.html, roster.html 이 읽습니다. 새 도구를 만들 때도 이 파일과 tool.js 를 붙이면 같은 도구함 모양이 됩니다.
-  고치면 세 파일의 tool.css?v= 숫자를 하나 올립니다.
+  고치면 읽는 파일들의 tool.css?v= 숫자를 하나 올립니다.
 */
 @font-face{font-family:"LINE Seed Sans KR";font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-400-normal.woff2) format("woff2")}
 @font-face{font-family:"LINE Seed Sans KR";font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-kr@5.2.1/files/line-seed-sans-kr-korean-700-normal.woff2) format("woff2")}
@@ -38,10 +38,22 @@ button{cursor:pointer}
 
 /* 위: 첫 화면과 같은 연두 바탕과 나뭇가지. 의견함이 걸렸던 자리에 이 도구의 그림이 걸린다 */
 .th{position:relative;overflow:hidden;background:var(--field);color:var(--field-ink)}
-.th .wrap{position:relative;min-height:172px;padding-top:10px;padding-bottom:24px}
+.th{margin-top:-60px}
+.th .wrap{position:relative;min-height:172px;padding-top:54px;padding-bottom:24px}
+/* 맨 위에 늘 붙어 있는 띠: 어디까지 내려가 있어도 '홈으로'가 보인다. 맨 위에서는 비쳐서 나뭇가지가 이어진다 */
+html{scroll-padding-top:70px}
+.th-bar{position:sticky;top:0;z-index:20;background:var(--field);color:var(--field-ink)}
+.th-bar .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.th-bar.top{background:none}
+.th-bar:not(.top){box-shadow:0 1px 0 color-mix(in srgb,var(--field-ink) 26%,transparent)}
+.th-go{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 18px 0 13px;border:2px solid var(--field-ink);border-radius:10px 20px 10px 2px;background:var(--page);color:var(--ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.th-go svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.th-go:hover{background:var(--hover)}
+.th-bar :focus-visible{outline-color:var(--field-ink)}
+.th-now{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:1.0625rem;letter-spacing:-.02em}
+.th-bar.top .th-now,.th-bar:not(.top):has(.th-now) .th-home{display:none}
 .th-home{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration:none;font-size:1.0625rem;font-weight:700;letter-spacing:-.02em}
-.th-home svg{width:22px;height:22px;margin:0 -4px 0 -5px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
-.th-home:hover svg{transform:translateX(-3px)}.th-home:hover span{text-decoration:underline;text-underline-offset:5px}
+.th-home i{font-style:normal}.th-home:hover span{text-decoration:underline;text-underline-offset:5px}
 .th-home img{display:block;height:36px;width:auto;padding:3px;background:#fff;border-radius:3px 14px 3px 3px}
 .th :focus-visible{outline-color:var(--field-ink)}
 .th h1{margin:14px 280px 0 0;font-size:2.125rem;font-weight:700;letter-spacing:-.045em;line-height:1.25;text-wrap:balance}
@@ -89,6 +101,9 @@ input[type=range]{accent-color:var(--brand)}
 .drop b{font-size:1.25rem;letter-spacing:-.03em}
 .drop .hint{color:var(--soft)}
 .drop .btn{margin-top:12px;pointer-events:none}
+/* 디아·코니·루: 파일을 기다리는 빈자리에만 작게 선다. 누구인지는 tool.js 가 정한다 */
+.drop:not(.small)::after{content:"";position:absolute;left:30px;bottom:0;width:128px;height:158px;background:var(--pal,none) left bottom/contain no-repeat;pointer-events:none}
+.toast.yay,#say.yay{padding-left:70px;background-image:url(img/koni-face.webp);background-repeat:no-repeat;background-position:14px 50%;background-size:44px;min-height:56px;display:flex;align-items:center}
 .drop.small{flex-direction:row;flex-wrap:wrap;gap:4px 14px;min-height:64px;padding:10px 24px;border-radius:14px 34px 14px 3px}
 .drop.small b{font-size:1rem}.drop.small .hint,.drop.small .btn{display:none}
 
@@ -110,19 +125,22 @@ input[type=range]{accent-color:var(--brand)}
 .tf li a:focus-visible{outline:0}.tf li a:focus-visible::after{outline:3px solid var(--brand);outline-offset:5px;border-radius:10px}
 .tf .art{--sw:1.4px}
 .tf .foot{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;margin-top:20px;font-size:.9375rem;color:var(--soft)}
-.tf .foot a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:700;text-underline-offset:5px;text-decoration-thickness:1px}
+.tf .foot .btn{min-height:48px;text-decoration:none;color:var(--brand)}.tf .foot .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tf .foot a:not(.btn){display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:700;text-underline-offset:5px;text-decoration-thickness:1px}
 .tf .foot span{margin-left:auto}
 
 /* 첫 화면에서 누른 그림이 이 자리로 날아와 걸린다 (지원하는 브라우저에서만) */
 @media (prefers-reduced-motion:no-preference){
   @view-transition{navigation:auto}
   .th{view-transition-name:head}
+  .th-bar{view-transition-name:bar}
   .th-pic .pic{view-transition-name:toolpic}
   ::view-transition-group(*){animation-duration:.32s;animation-timing-function:cubic-bezier(.3,.9,.3,1)}
   ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 }
 @media (max-width:60em){
   .th .wrap{min-height:140px;padding-bottom:18px}
+  .drop:not(.small)::after{left:18px;width:104px;height:124px}
   .th h1{font-size:1.75rem;margin-right:190px}.th .lead{margin-right:190px;font-size:1rem}
   .th-scene{width:230px;height:129px;right:-24px}
   .th-pic{width:140px}.th-pic .strings{width:140px;height:50px}.th-pic .pic{width:140px;top:34px}
@@ -130,8 +148,10 @@ input[type=range]{accent-color:var(--brand)}
 }
 @media (max-width:40em){
   .wrap{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
-  .th .wrap{min-height:0;padding-top:6px;padding-bottom:16px}
-  .th-home{gap:7px;font-size:.9375rem}.th-home img{height:34px}
+  .th{margin-top:-54px}.th .wrap{min-height:0;padding-top:50px;padding-bottom:16px}
+  .th-bar .wrap{height:54px;gap:10px}.th-go{padding:0 14px 0 10px}html{scroll-padding-top:62px}
+  .th-home{gap:7px;font-size:.9375rem;min-width:0}.th-home img{display:none}.th-home span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .drop:not(.small)::after{left:10px;width:62px;height:76px}
   .th h1{font-size:clamp(1.3rem,6.4vw,1.625rem);margin:8px 112px 0 0}
   .th .lead{margin:4px 112px 0 0;font-size:.9375rem;line-height:1.45}
   .th-scene{width:104px;height:58px;right:-38px}
@@ -145,7 +165,8 @@ input[type=range]{accent-color:var(--brand)}
   .tf{margin-top:36px}.tf ul{grid-template-columns:repeat(2,minmax(0,1fr))}.tf li{max-width:none}
   .tf .foot span{margin-left:0;width:100%}
 }
-@media (max-width:22em){.th-home{font-size:.875rem;gap:5px}.th-home img{height:30px}.th-scene{display:none}}
+@media (max-width:25em){.th-home i{display:none}}
+@media (max-width:22em){.th-scene{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 /* 카카오톡 안에서 열었을 때 맨 위 안내 (tool.js) */

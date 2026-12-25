@@ -67,6 +67,9 @@ ul{list-style:none}
 .top{position:relative;display:flex;align-items:center;min-height:72px}
 .home{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration:none;font-weight:600}
 .home img{height:42px;width:auto;display:block;padding:4px;background:#fff;border-radius:3px 16px 3px 3px}
+.gohome{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:44px;margin-right:4px;padding:0 18px 0 13px;border:2px solid var(--ink);border-radius:10px 20px 10px 2px;background:var(--paper);white-space:nowrap}
+.home i{font-style:normal}
+.gohome svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .home:hover span{text-decoration:underline;text-underline-offset:5px}
 html{overflow-y:scroll} /* 화면이 바뀔 때 좌우로 흔들리지 않게 */
 .desk{position:relative;max-width:960px}
@@ -142,6 +145,7 @@ h1:focus{outline:none}
 /* 넣은 뒤 */
 .done{max-width:600px;padding-bottom:10px}
 .done h1{margin-bottom:16px;max-width:9em}
+.done::before{content:"";float:right;width:88px;height:146px;margin:0 6px 0 14px;background:url(img/koni.webp) center/contain no-repeat}
 .done>p{margin-top:8px;font-size:17px}
 .done blockquote{margin:22px 0;padding:20px 60px 22px 26px;background:var(--paper);border-radius:var(--paper-r);font-family:var(--hand);font-size:27px;line-height:1.3;color:var(--pen)}
 .done textarea{display:block;width:100%;height:132px;margin:20px 0;padding:14px;border:2px solid var(--deep);border-radius:var(--r);background:var(--paper);font-size:16px;resize:vertical}
@@ -164,7 +168,7 @@ footer p{max-width:46em}
   .scene{width:360px;right:-170px}
   .scene .up{display:none}   /* 맨 위 이름과 겹치는 잎 */
   .top{min-height:56px}
-  .home img{height:36px}
+  .home :is(img,i){display:none}.gohome{padding:0 14px 0 10px}.done::before{width:62px;height:104px}
   h1{font-size:25px;margin:6px 150px 0 0}
   .sub{font-size:15px;margin:4px 130px 16px 0}
   .tabs{padding-left:12px}
@@ -230,7 +234,7 @@ footer p{max-width:46em}
   </svg>
 
   <div class="wrap">
-    <header class="top"><a class="home" href="index.html"><img src="img/emblem.png" alt=""><span>춘천남부노인복지관 업무도구함</span></a></header>
+    <header class="top"><a class="home" href="index.html"><b class="gohome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로</b><img src="img/emblem.png" alt=""><span><i>춘천남부노인복지관 </i>업무도구함</span></a></header>
     <h1 id="title" tabindex="-1"></h1>
     <p class="sub" id="sub"></p>
 
@@ -263,7 +267,7 @@ footer p{max-width:46em}
 
 <!-- v 숫자는 index.html 과 같게 -->
 <script src="shared.js?v=1"></script>
-<script src="tools.js?v=3"></script>
+<script src="tools.js?v=4"></script>
 <script>
 "use strict";
 /* ───────── 바꿔 쓰는 값 ───────── */

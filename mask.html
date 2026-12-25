@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <!-- 사진과 명단이 밖으로 나가지 못하게 브라우저가 막는다: 연결은 얼굴 찾는 프로그램과 아이폰 사진 여는 프로그램을 받아 오는 주소만 허용 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.sheetjs.com https://cdn.jsdelivr.net/npm/jszip@3.10.1/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/ https://huggingface.co/opencv/face_detection_yunet/ https://*.hf.co; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=4">
-<link rel="stylesheet" href="kit.css?v=2">
+<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="kit.css?v=3">
 <style>
 /* 세 가지 일(사진, 명단, 글)이 같은 짜임을 쓴다: 왼쪽에서 보고 오른쪽에서 고른다 */
 .pic1{position:relative;display:inline-block;max-width:100%;line-height:0}
@@ -67,8 +67,8 @@ h2{margin:0;font-size:1.125rem;letter-spacing:-.02em}
 </style>
 </head>
 <body>
+<nav class="th-bar" aria-label="업무도구함"><div class="wrap"><a class="th-go" href="index.html" title="도구가 모두 보이는 첫 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로</a><a class="th-home" href="index.html" tabindex="-1" aria-hidden="true"><img src="img/emblem.png" alt="" width="38" height="36"><span><i>춘천남부노인복지관 </i>업무도구함</span></a></div></nav>
 <header class="th" data-tool="mask-tool"><div class="wrap">
-  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
   <h1>이름, 얼굴 가리기</h1>
   <p class="lead">자동으로 찾아 드려요. 가리는 모양은 직접 고르고, 빠진 곳은 눈으로 확인해 주세요.</p>
 </div></header>
@@ -185,7 +185,7 @@ h2{margin:0;font-size:1.125rem;letter-spacing:-.02em}
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
-<script src="kit.js?v=1"></script>
+<script src="kit.js?v=2"></script>
 <script src="faces.js?v=1"></script>
 <script src="mask-core.js?v=1"></script>
 <script>
@@ -379,7 +379,7 @@ KIT.tabs(["photo", "list", "text"], t => { if (t !== "photo") $(t === "list" ? "
 </script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
-<script src="tools.js?v=3" defer></script>
-<script src="tool.js?v=2" defer></script>
+<script src="tools.js?v=4" defer></script>
+<script src="tool.js?v=3" defer></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src data: blob: https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/; form-action 'none'; base-uri 'none'">
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="tool.css?v=4">
+<link rel="stylesheet" href="tool.css?v=5">
 <style>
 /* 할 일 일곱 가지는 첫 화면의 카테고리처럼 연두 바탕 위의 그림 단추. 고른 것은 흰 종이가 되어 아래와 이어진다.
    파일은 브라우저 안에서만 처리, 서버로 안 보냄. 저장: 크롬·엣지는 바탕화면이 먼저 열리는 저장 창, 그 밖은 다운로드 폴더. 공통 모양은 tool.css */
@@ -118,8 +118,8 @@ button.pg{cursor:pointer;font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<nav class="th-bar" aria-label="업무도구함"><div class="wrap"><a class="th-go" href="index.html" title="도구가 모두 보이는 첫 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로</a><a class="th-home" href="index.html" tabindex="-1" aria-hidden="true"><img src="img/emblem.png" alt="" width="38" height="36"><span><i>춘천남부노인복지관 </i>업무도구함</span></a></div></nav>
 <header class="th" data-tool="pdf-tool"><div class="wrap">
-  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
   <h1>PDF 합치고 나누고 줄이기</h1>
   <p class="lead">아래에서 할 일을 고르고 파일을 넣으세요.</p>
 </div></header>
@@ -339,7 +339,7 @@ const base = n => n.replace(/\.[^.]+$/, "");
 const isPdf = f => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 4500); }
+function toast(t, ok) { const el = $("#toast"); el.textContent = t; el.classList.toggle("yay", ok === true); el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 4500); }
 function busy(on, t) { $("#busy").classList.toggle("on", on); if (t) $("#busyT").textContent = t; }
 async function loadPdf(buf) { return PDFLib.PDFDocument.load(buf); }
 /* 뺀 쪽의 글·그림이 결과 파일 속에 숨어 따라가지 않게, 남길 쪽을 복사하기 전에 정리한다.
@@ -446,10 +446,10 @@ async function saveFlow({ name, kind, msg, make }) {
     if (handle) {
       try { const w = await handle.createWritable(); await w.write(new Blob([bytes], { type: KIND[kind].mime })); await w.close(); }
       catch (e) { console.error(e); return toast("저장하지 못했어요. 같은 이름의 파일이 열려 있으면 닫고 다시 해 주세요"); }
-      toast(`저장했어요: ${handle.name}${info ? " · " + info : ""}`);
+      toast(`저장했어요: ${handle.name}${info ? " · " + info : ""}`, true);
     } else {
       download(bytes, name, KIND[kind].mime);
-      toast(`다운로드 폴더에 저장했어요${info ? " · " + info : ""}${touch ? "" : " (Ctrl+J로 확인)"}`);
+      toast(`다운로드 폴더에 저장했어요${info ? " · " + info : ""}${touch ? "" : " (Ctrl+J로 확인)"}`, true);
     }
   } finally { busy(false); saving = false; }
 }
@@ -902,7 +902,7 @@ if (matchMedia("(pointer:coarse)").matches) {
 </script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
-<script src="tools.js?v=3" defer></script>
-<script src="tool.js?v=2" defer></script>
+<script src="tools.js?v=4" defer></script>
+<script src="tool.js?v=3" defer></script>
 </body>
 </html>

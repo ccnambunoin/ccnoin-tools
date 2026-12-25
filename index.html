@@ -198,12 +198,17 @@ body:not(.many) .top .wrap{min-height:146px}
 .here>.pic{outline:3px solid var(--work);outline-offset:3px}
 
 .none{padding:6px 0 30px;max-width:34em}
+/* 디아·코니·루: 찾는 도구가 없을 때(루), 개인정보 쪽지(루), 맨 아래(셋) */
+.none.ru{min-height:132px;padding-left:112px;background:url(img/ru.webp) 0 0/auto 118px no-repeat}
+.note{position:relative}.note::after{content:"";position:absolute;right:14px;bottom:12px;width:62px;height:72px;background:url(img/ru.webp) center bottom/contain no-repeat;pointer-events:none}
+@media (max-width:22em){.note::after{width:46px;height:54px;right:8px;bottom:8px}}
+.pals{display:flex;align-items:flex-end;gap:4px;margin:0 0 0 auto;height:84px}.pals img{display:block;height:84px;width:auto}
 .none b{display:block;font-size:1.25rem;margin-bottom:4px}
 .none .ask{padding:0;color:var(--brand);text-decoration:underline;text-underline-offset:5px}
 
 footer{border-top:1px solid var(--rule)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center;padding-top:14px;padding-bottom:18px;font-size:.9375rem;color:var(--soft)}
-footer a{display:inline-flex;align-items:center;min-height:44px}
+footer a{display:inline-flex;align-items:center;min-height:44px}footer .corp{box-sizing:content-box;padding:5px 10px;border-radius:8px;background:#fff}
 
 /* 창 */
 dialog{border:0;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--page);color:var(--ink);border-radius:18px 54px 18px 4px;overflow:auto}
@@ -366,14 +371,16 @@ dialog::backdrop{background:rgb(20 34 16/.6)}
 
 <footer><div class="wrap">
   <a href="https://ccnoin.or.kr" target="_blank" rel="noopener" title="복지관 홈페이지">사단법인 동부디아코니아 춘천남부노인복지관</a>
+  <img class="corp" src="img/diakonia.webp" alt="세상을 바꾸는 디아코니아, 사단법인 동부디아코니아" width="141" height="38" loading="lazy">
   <span>도구함 담당 권용인</span>
+  <span class="pals" title="디아, 코니, 루"><img src="img/dia.webp" alt="사슴 디아" width="67" height="84" loading="lazy"><img src="img/koni.webp" alt="곰 코니" width="50" height="84" loading="lazy"><img src="img/ru.webp" alt="양 루" width="64" height="84" loading="lazy"></span>
 </div></footer>
 <div class="phonebar" id="phonebar"></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg" id="dlgBody"></div></dialog>
 
 <!-- v 숫자: 그 파일을 고칠 때마다 하나씩 올린다(직원 화면에 옛 파일과 새 파일이 섞이지 않게) -->
 <script src="shared.js?v=1"></script>
-<script src="tools.js?v=3"></script>
+<script src="tools.js?v=4"></script>
 <script src="find.js?v=1"></script>
 <script>
 /* 직원 의견함 화면. 의견이 쌓이는 구글 시트 주소는 idea.html 안에서 바꿉니다. */
@@ -552,7 +559,7 @@ function render() {
   const list = findTools(), home = !query && filter === ALL;
   let h = "";
   if (!list.length) {
-    h = `<div class="none"><b>찾는 도구가 없어요</b>다른 말로 찾아보시거나, 필요한 도구를 알려주세요.<br>${askEl("ask", "의견 남기기")}</div>${head("대신 이런 도구가 있어요")}${board([...new Set([...recent, ...favs, ...TOOLS.map(t => t.id)])].map(find).filter(Boolean).slice(0, 3), sizeOf(3))}`;
+    h = `<div class="none ru"><b>찾는 도구가 없어요</b>다른 말로 찾아보시거나, 필요한 도구를 알려주세요.<br>${askEl("ask", "의견 남기기")}</div>${head("대신 이런 도구가 있어요")}${board([...new Set([...recent, ...favs, ...TOOLS.map(t => t.id)])].map(find).filter(Boolean).slice(0, 3), sizeOf(3))}`;
   } else if (query) {
     h = head(`‘${esc(query)}’ 찾은 결과`, list.length) + board(list, sizeOf(list.length), blankTile("찾는 게 없나요?"));
   } else if (!home) {

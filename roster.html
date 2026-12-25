@@ -10,7 +10,7 @@
 <!-- 명단이 밖으로 나가지 못하게 브라우저가 막는다: connect-src 'none' -->
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=4">
+<link rel="stylesheet" href="tool.css?v=5">
 <style>
 /* 올리기 → 찾은 줄 체크 → 표에서 확인 → 저장 순서로 위에서 아래로. 명단은 브라우저 안에서만 처리. 공통 모양은 tool.css */
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; padding-top: 32px !important; }
@@ -65,8 +65,8 @@ td.k { width: 1%; padding-right: 2px; } td.n { font-family: inherit; color: var(
 </style>
 </head>
 <body>
+<nav class="th-bar" aria-label="업무도구함"><div class="wrap"><a class="th-go" href="index.html" title="도구가 모두 보이는 첫 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로</a><a class="th-home" href="index.html" tabindex="-1" aria-hidden="true"><img src="img/emblem.png" alt="" width="38" height="36"><span><i>춘천남부노인복지관 </i>업무도구함</span></a></div></nav>
 <header class="th" data-tool="roster-clean"><div class="wrap">
-  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
   <h1>이용자명부 정리하기</h1>
   <p class="lead">엑셀 명단에서 페이지마다 반복되는 머리글과 빈 줄을 찾아 드려요. 지울지는 직접 보고 정하세요.</p>
 </div></header>
@@ -313,7 +313,7 @@ if (typeof module !== "undefined") module.exports = { analyze };
 <script>if (matchMedia("(pointer:coarse)").matches) { document.getElementById("dropText").textContent = "여기를 눌러 엑셀 파일을 고르세요"; document.getElementById("dropSub").textContent = "(.xlsx, .xls)"; }</script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
-<script src="tools.js?v=3" defer></script>
-<script src="tool.js?v=2" defer></script>
+<script src="tools.js?v=4" defer></script>
+<script src="tool.js?v=3" defer></script>
 </body>
 </html>

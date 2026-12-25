@@ -14,7 +14,7 @@
   class UserError extends Error {}
 
   document.body.insertAdjacentHTML("beforeend", `<div class="busy" id="busy" role="status"><div class="spin"></div><span id="busyT"></span></div><div class="toast" id="toast" role="status"></div>`);
-  let tt; const toast = t => { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 4800); };
+  let tt; const toast = (t, ok) => { const el = $("#toast"); el.textContent = t; el.classList.toggle("yay", ok === true); el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 4800); };
   const busy = (on, t) => { $("#busy").classList.toggle("on", !!on); if (t) $("#busyT").textContent = t; };
   const rest = () => new Promise(r => setTimeout(r));   /* 화면이 멈춘 듯 보이지 않게 한 번 쉬어 준다 */
 
@@ -95,8 +95,8 @@
       }
       if (handle) {
         try { const w = await handle.createWritable(); await w.write(out); await w.close(); } catch (e) { console.error(e); toast("저장하지 못했어요. 같은 이름의 파일이 열려 있으면 닫고 다시 해 주세요"); return false; }
-        toast(`저장했어요: ${handle.name}${info ? ", " + info : ""}`);
-      } else { download(out, name); toast(`다운로드 폴더에 저장했어요${info ? ", " + info : ""}`); }
+        toast(`저장했어요: ${handle.name}${info ? ", " + info : ""}`, true);
+      } else { download(out, name); toast(`다운로드 폴더에 저장했어요${info ? ", " + info : ""}`, true); }
       return true;
     } finally { busy(false); saving = false; }
   }
@@ -109,7 +109,7 @@
       box.onclick = async e => {
         const a = e.target.closest("button")?.dataset.a; if (!a) return; let ok = false;
         if (a === "share") { const fs = list.map(f => new File([f.blob], f.name, { type: f.blob.type })); try { if (!navigator.canShare({ files: fs })) throw 0; await navigator.share({ files: fs }); ok = true; } catch (x) { if (x?.name === "AbortError") return; toast("공유 창을 열지 못했어요. ‘파일로 받기’를 눌러 주세요"); return; } }
-        if (a === "down") { if (list.length > 1) { const z = new JSZip(); list.forEach(f => z.file(f.name, f.blob)); download(await z.generateAsync({ type: "blob" }), `사진_${today()}.zip`); } else download(list[0].blob, list[0].name); toast("다운로드 폴더에 저장했어요"); ok = true; }
+        if (a === "down") { if (list.length > 1) { const z = new JSZip(); list.forEach(f => z.file(f.name, f.blob)); download(await z.generateAsync({ type: "blob" }), `사진_${today()}.zip`); } else download(list[0].blob, list[0].name); toast("다운로드 폴더에 저장했어요", true); ok = true; }
         box.remove(); done(ok);
       };
     });

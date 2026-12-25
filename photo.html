@@ -10,10 +10,11 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <!-- 사진이 밖으로 나가지 못하게 브라우저가 막는다: 연결은 아이폰 사진을 여는 프로그램 주소 하나만 허용 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/jszip@3.10.1/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=4">
-<link rel="stylesheet" href="kit.css?v=2">
+<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="kit.css?v=3">
 <style>
 /* 왼쪽은 사진, 오른쪽은 설정. 두 가지 일(한꺼번에 바꾸기, 한 장으로 모으기)이 같은 사진 묶음을 쓴다 */
+.stage.many canvas{outline:0}
 .stage.crop canvas{cursor:grab;touch-action:none}.stage.crop canvas:active{cursor:grabbing}
 .size{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0;min-height:1.6em;font-variant-numeric:tabular-nums}
 .size b{font-size:1.125rem}.size .cut{color:var(--brand);font-weight:700}
@@ -21,18 +22,19 @@
 .small:hover{border-color:var(--ink)}.small:disabled{opacity:.4;cursor:default}.small[aria-pressed=true]{border-color:var(--brand);background:var(--hover);font-weight:700}
 .small svg.i{font-size:18px}
 .capbox{display:grid;gap:8px}.capbox label{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}.capbox img{width:44px;height:36px;object-fit:cover;border-radius:4px}
+#join .go:has(#saveJ1:not([hidden])){grid-template-columns:1fr 1fr}#join .go .primary{grid-column:1/-1}
 @media (max-width:40em){.under .small{flex:1 1 auto;justify-content:center;padding-inline:8px}}
 </style>
 </head>
 <body>
+<nav class="th-bar" aria-label="업무도구함"><div class="wrap"><a class="th-go" href="index.html" title="도구가 모두 보이는 첫 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로</a><a class="th-home" href="index.html" tabindex="-1" aria-hidden="true"><img src="img/emblem.png" alt="" width="38" height="36"><span><i>춘천남부노인복지관 </i>업무도구함</span></a></div></nav>
 <header class="th" data-tool="photo-tool"><div class="wrap">
-  <a class="th-home" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="img/emblem.png" alt="" width="38" height="36"><span>춘천남부노인복지관 업무도구함</span></a>
   <h1>사진 줄이고 바꾸기</h1>
-  <p class="lead">용량, 크기, 파일 종류를 원하는 대로 정해 여러 장을 한 번에 바꿔요.</p>
+  <p class="lead">용량과 크기를 한 번에 바꾸고, 여러 장을 한 장이나 두 장에 모아요.</p>
 </div></header>
 <div class="tabbar"><div class="wrap"><div class="tabs" role="tablist" aria-label="할 일 고르기">
   <button class="tab" role="tab" data-tab="edit"><svg class="i" viewBox="0 0 24 24"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/></svg>한꺼번에 바꾸기</button>
-  <button class="tab" role="tab" data-tab="join"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></svg>한 장으로 모으기</button>
+  <button class="tab" role="tab" data-tab="join"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></svg>여러 장 모으기</button>
 </div></div></div>
 
 <main class="wrap">
@@ -47,6 +49,7 @@
 
   <div class="sec" id="work" hidden><div class="layout">
     <div class="left">
+      <div class="gather" id="gather" hidden><b id="gatherT"></b><button class="btn" data-n="1"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M2 2h22v18H2zM13 2v18M2 11h22"/></svg>한 장에 모으기</button><button class="btn" data-n="2"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M1.5 4h10v14h-10zM14.5 4h10v14h-10zM1.5 11h10M14.5 11h10"/></svg>두 장에 모으기</button></div>
       <div class="stage" id="stage"><canvas id="cv" aria-label="바뀐 모습 미리보기" role="img"></canvas></div>
       <p class="size" id="size" role="status"></p>
       <div class="under" id="under">
@@ -67,6 +70,7 @@
         <div data-if="size=long"><div class="num"><input class="field" type="number" data-k="long" min="50" max="12000" aria-label="긴 쪽 길이"><span>픽셀까지 줄이기</span></div><p class="hint" style="margin-top:8px">가로와 세로 중 긴 쪽 기준이에요. 더 작은 사진은 늘리지 않아요.</p></div>
         <div data-if="size=exact" style="display:grid;gap:12px"><div class="num"><input class="field" type="number" data-k="w" min="10" max="10000" aria-label="가로"><span>×</span><input class="field" type="number" data-k="h" min="10" max="10000" aria-label="세로"><span>픽셀</span></div>
           <div class="row" data-k="fit"><button class="word" data-v="cover">꽉 채우고 남으면 자르기</button><button class="word" data-v="pad">안 자르고 여백 넣기</button></div>
+          <p class="hint" id="cutHint" hidden>이 사진은 모양이 달라서 많이 잘려요. 사진을 끌어 보일 곳을 맞추거나 ‘안 자르고 여백 넣기’를 고르세요.</p>
           <div class="row" data-k="pad" data-if="fit=pad" aria-label="여백"><button class="word" data-v="white">흰 여백</button><button class="word" data-v="blur">흐린 사진 여백</button></div></div>
         <label class="sl" data-if="size=pct"><span>원래 크기의<output data-o="pct" data-u="%"></output></span><input type="range" data-k="pct" min="5" max="100" step="5"></label>
       </div></details>
@@ -124,11 +128,23 @@
     </div>
 
     <div class="side" id="join" hidden>
+      <div class="mine"><b>몇 장에 담을까요?</b>
+        <div class="big2" data-k="sheets"><button class="word" data-v="1"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M2 2h22v18H2zM13 2v18M2 11h22"/></svg>한 장에</button><button class="word" data-v="2"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M1.5 4h10v14h-10zM14.5 4h10v14h-10zM1.5 11h10M14.5 11h10"/></svg>두 장에</button></div>
+        <div class="num"><span>더 나누려면</span><input class="field" style="width:84px" type="number" data-k="sheets" min="1" max="30" aria-label="몇 장에 나눠 담기"><span>장에</span></div></div>
       <div class="mine" id="jSet"></div>
+      <details class="set" open><summary>완성 크기<span class="now" id="n-page"></span></summary><div class="in">
+        <div class="row" data-k="page"><button class="word" data-v="">사진에 맞춰</button><button class="word" data-v="album">서복지관 사진첩</button><button class="word" data-v="a4p">A4 세로</button><button class="word" data-v="a4l">A4 가로</button><button class="word" data-v="my">직접</button></div>
+        <div class="num" data-if="page=my"><input class="field" type="number" data-k="pw" min="100" max="6000" aria-label="완성 가로"><span>×</span><input class="field" type="number" data-k="ph" min="100" max="6000" aria-label="완성 세로"><span>픽셀</span></div>
+        <div class="row" data-k="fill" data-if="page" aria-label="사진 넣는 법"><button class="word" data-v="cover">빈틈없이 채우기</button><button class="word" data-v="pad">안 자르고 넣기</button></div>
+        <div class="num" data-if="!page"><input class="field" type="number" data-k="wide" min="300" max="6000" aria-label="전체 가로"><span>픽셀 (가로)</span></div>
+        <div class="row" data-k="type" aria-label="파일 종류"><button class="word" data-v="jpg">JPG</button><button class="word" data-v="png">PNG</button></div>
+      </div></details>
       <details class="set" open><summary>놓는 모양<span class="now" id="n-dir"></span></summary><div class="in">
-        <div class="row" data-k="dir"><button class="word" data-v="row">옆으로</button><button class="word" data-v="col">아래로</button><button class="word" data-v="grid">바둑판</button></div>
+        <div class="row" data-k="dir"><button class="word" data-v="auto">알아서</button><button class="word" data-v="row">옆으로</button><button class="word" data-v="col">아래로</button><button class="word" data-v="grid">바둑판</button></div>
         <label class="sl" data-if="dir=grid"><span>한 줄에<output data-o="cols" data-u="장"></output></span><input type="range" data-k="cols" min="2" max="6"></label>
-        <div class="row" data-k="cell" aria-label="사진 비율"><button class="word" data-v="keep">원래 비율</button><button class="word" data-v="4:3">4:3</button><button class="word" data-v="1:1">정사각형</button><button class="word" data-v="3:4">3:4</button></div>
+        <label class="sl" id="jZoomBox"><span id="jZoomT"></span><input type="range" id="jZoom" min="100" max="400" step="5"></label>
+        <p class="hint">미리보기에서 사진을 끌면 보일 곳을 맞출 수 있어요.</p>
+        <div class="row" data-k="cell" data-if="!page" aria-label="사진 비율"><button class="word" data-v="keep">원래 비율</button><button class="word" data-v="4:3">4:3</button><button class="word" data-v="1:1">정사각형</button><button class="word" data-v="3:4">3:4</button></div>
       </div></details>
       <details class="set" open><summary>간격과 바탕</summary><div class="in">
         <label class="sl"><span>사이 간격</span><input type="range" data-k="gap" min="0" max="60" step="2"></label>
@@ -139,11 +155,7 @@
         <input class="field" type="text" data-k="title" maxlength="60" placeholder="맨 위 제목 (없어도 돼요)" aria-label="제목">
         <div class="capbox" id="caps"></div>
       </div></details>
-      <details class="set"><summary>전체 가로 크기<span class="now" id="n-wide"></span></summary><div class="in">
-        <div class="num"><input class="field" type="number" data-k="wide" min="300" max="6000" aria-label="전체 가로"><span>픽셀</span></div>
-        <div class="row" data-k="type"><button class="word" data-v="jpg">JPG</button><button class="word" data-v="png">PNG</button></div>
-      </div></details>
-      <div class="go"><button class="btn primary" id="saveJoin">모은 사진 저장</button></div><p class="hint">순서는 사진 아래 ‘앞으로, 뒤로’로 바꿔요.</p>
+      <div class="go"><button class="btn primary" id="saveJoin"></button><button class="btn" id="saveJ1">첫째 장만</button><button class="btn" id="saveJ2">둘째 장만</button></div><p class="hint" id="jHint"></p>
     </div>
   </div></div>
 
@@ -155,14 +167,14 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
-<script src="kit.js?v=1"></script>
+<script src="kit.js?v=2"></script>
 <script>
 (() => {
 const { $, esc, kb, toast, busy, canvas, pen, shrink, blob } = KIT, MAXPX = KIT.touch ? 16e6 : 5e7;
 document.querySelectorAll(".nine").forEach(n => { n.innerHTML = ["왼쪽 위", "가운데 위", "오른쪽 위", "왼쪽", "한가운데", "오른쪽", "왼쪽 아래", "가운데 아래", "오른쪽 아래"].map((t, i) => `<button type="button" data-v="${i}" aria-label="${t}"></button>`).join(""); });
 
 const S0 = { size: "long", long: 1600, w: 1200, h: 800, fit: "cover", pad: "white", pct: 50, type: "jpg", limit: "q", q: 80, kb: 500, ratio: "", rw: 5, rh: 7, bright: 0, contrast: 0, sat: 0, text: "", tpos: 8, tsize: 5, tcolor: "#ffffff", logo: false, lpos: 6, lsize: 14, alpha: 90, border: 0, bcolor: "#ffffff", naming: "tail", tail: "_수정", nm: "", start: 1, mark: false };
-const J0 = { dir: "row", cols: 2, cell: "4:3", gap: 16, round: 0, bg: "#ffffff", title: "", wide: 1600, type: "jpg" };
+const J0 = { sheets: 1, page: "", pw: 1200, ph: 800, fill: "cover", dir: "auto", cols: 2, cell: "4:3", gap: 16, round: 0, bg: "#ffffff", title: "", wide: 1600, type: "jpg" };
 const S = { ...S0 }, J = { ...J0 };
 let P = [], cur = null, showOrig = false, logo = null, tick = 0;
 
@@ -191,7 +203,7 @@ function list_() {
   $("#thumbs").innerHTML = P.map((p, i) => `<div class="cell"><button class="thumb" data-i="${i}" aria-current="${p === cur}" aria-label="${i + 1}번째 사진 ${esc(p.name)}"><img src="${p.th}" alt="" style="transform:${p.flip ? "scaleX(-1) " : ""}rotate(${p.rot}deg)"></button><button class="x" data-x="${i}" aria-label="${esc(p.name)} 빼기">✕</button></div>`).join("") + `<label class="more">사진<br>더 넣기<input type="file" accept="image/*,.heic,.heif" multiple></label>`;
   $("#thumbs .more input").onchange = e => { const f = [...e.target.files]; if (f.length) add(f); };
   $("#caps").innerHTML = P.map((p, i) => `<label><img src="${p.th}" alt=""><input class="field" data-cap="${i}" maxlength="40" value="${esc(p.cap)}" placeholder="${i + 1}번 사진 설명" aria-label="${i + 1}번 사진 설명"></label>`).join("");
-  $("#saveAll").textContent = P.length > 1 ? `${P.length}장 모두 저장` : "저장"; $("#saveOne").hidden = P.length < 2;
+  $("#saveAll").textContent = P.length > 1 ? `${P.length}장 모두 저장` : "저장"; $("#saveOne").hidden = P.length < 2; $("#gatherT").textContent = `사진 ${P.length}장을 모아서`; $("#gather").hidden = P.length < 2 || KIT.tab === "join";
   const i = P.indexOf(cur); $("#under [data-a=up]").disabled = i < 1; $("#under [data-a=dn]").disabled = i > P.length - 2;
 }
 $("#thumbs").addEventListener("click", e => {
@@ -208,6 +220,7 @@ $("#under").addEventListener("click", e => {
   if (a === "o") { showOrig = !showOrig; $("#orig").setAttribute("aria-pressed", showOrig); }
   list_(); draw();
 });
+$("#gather").addEventListener("click", e => { const n = e.target.closest("[data-n]")?.dataset.n; if (!n) return; J.sheets = +n; if (S.size === "exact" && S.w === 682 && S.h === 480) J.page = "album"; jSync(); document.querySelector("[data-tab=join]").click(); $("#stage").scrollIntoView({ block: "nearest" }); });
 KIT.drop($("#drop"), $("#file"), add, () => true);
 
 /* ── 바꾸기 계산 ── */
@@ -273,10 +286,13 @@ const cv = $("#cv"); let timer;
 function show(o) { cv.width = o.width; cv.height = o.height; cv.getContext("2d").drawImage(o, 0, 0); }
 async function draw() {
   if (!cur) return; const my = ++tick, p = cur; clearTimeout(timer); label();
-  if (KIT.tab === "join") { $("#stage").classList.remove("crop"); const o = await joined(Math.min(1, 1300 / J.wide)); if (my !== tick) return; show(o); $("#size").innerHTML = `<span>사진 ${P.length}장을 한 장으로</span><b>${J.wide}×${Math.round(o.height * J.wide / o.width)}</b>`; return; }
+  $("#orig").hidden = KIT.tab === "join"; $("#gather").hidden = P.length < 2 || KIT.tab === "join"; $("#stage").classList.toggle("many", KIT.tab === "join" && sheets().length > 1);
+  if (KIT.tab === "join") { $("#stage").classList.add("crop"); const o = await desk(); if (my !== tick) return; show(o); const z = o.sizes, one = new Set(z).size === 1;
+    $("#size").innerHTML = `<span>사진 ${P.length}장을 ${z.length === 1 ? "한" : z.length === 2 ? "두" : z.length} 장에</span><b>${one ? z[0] : z.join(", ")}</b>`; return; }
   const b = await bmpOf(p); if (my !== tick) return; const t = plan(p), [W, H] = seen(p); $("#zoom").value = p.zoom * 100; $("#zoomO").textContent = Math.round(p.zoom * 100) + "%";
   $("#stage").classList.toggle("crop", !showOrig && (t.c.w < W - 1 || t.c.h < H - 1));
   if (showOrig) { const k = Math.min(1, 1300 / Math.max(W, H)); show(cut(b, p, { x: 0, y: 0, w: W, h: H }, W * k, H * k)); $("#size").innerHTML = `<span>원래 사진</span><b>${W}×${H}</b><b>${kb(p.size)}</b>`; return; }
+  $("#cutHint").hidden = !(t.c.w * t.c.h * p.zoom * p.zoom < W * H * .72);
   show(paint(b, p, Math.min(1, 1300 / Math.max(t.W, t.H)))); $("#size").innerHTML = `<span>${kb(p.size)}에서</span><b>계산하는 중</b>`;
   timer = setTimeout(async () => { const r = await encode(paint(b, p), p).catch(e => (toast(e.message), null)); if (my !== tick || !r) return; const d = Math.round((1 - r.b.size / p.size) * 100);
     $("#size").innerHTML = `<span>${p.w}×${p.h}, ${kb(p.size)}에서</span><b>${r.w || t.W}×${r.h || t.H}, ${kb(r.b.size)}</b>${d > 0 ? `<span class="cut">${d}% 가벼워져요</span>` : d < 0 ? `<span>원본보다 커져요${r.t === "png" ? ". 사진은 JPG가 훨씬 가벼워요" : ""}</span>` : ""}`; }, 260);
@@ -289,16 +305,19 @@ function label() {
   n("crop", S.size === "exact" ? (S.fit === "cover" ? "크기에 맞춰" : "안 자름") : S.ratio === "my" ? `${S.rw}:${S.rh}` : { "": "안 자름", "1:1": "정사각형", "3.5:4.5": "증명사진", "210:297": "A4 세로", "297:210": "A4 가로" }[S.ratio] ?? S.ratio);
   n("tone", S.bright || S.contrast || S.sat ? "바꿈" : "그대로"); n("mark", [S.text && "글자", S.logo && "로고"].filter(Boolean).join(", ") || "없음"); n("border", S.border ? "있음" : "없음");
   n("name", nameOf(cur, P.indexOf(cur)));
-  n("dir", { row: "옆으로", col: "아래로", grid: `한 줄에 ${J.cols}장` }[J.dir]); n("cap", J.title || P.some(p => p.cap) ? "있음" : "없음"); n("wide", J.wide + "픽셀");
+  n("dir", { auto: "알아서", row: "옆으로", col: "아래로", grid: `한 줄에 ${J.cols}장` }[J.dir]); { const g = pageOf(), k = sheets().length; n("page", g ? `${g[0]}×${g[1]}` : `가로 ${J.wide}`); $("#jZoom").value = cur.zoom * 100; $("#jZoomT").textContent = P.length > 1 ? `${P.indexOf(cur) + 1}번 사진 확대` : "사진 확대";
+    $("#saveJoin").textContent = k > 1 ? `${k}장 모두 저장` : "모은 사진 저장"; $("#saveJ1").hidden = $("#saveJ2").hidden = k !== 2; $("#jHint").textContent = "순서는 사진 아래 ‘앞으로, 뒤로’로 바꿔요." + (k > 1 && !KIT.touch ? " 모두 저장하면 압축 파일 하나로 묶여요." : ""); } n("cap", J.title || P.some(p => p.cap) ? "있음" : "없음");
 }
 let raf; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
 
 /* 끌어서 남길 곳 맞추기 */
 let g0 = null;
-cv.addEventListener("pointerdown", e => { if (!$("#stage").classList.contains("crop")) return; g0 = { x: e.clientX, y: e.clientY, fx: cur.fx, fy: cur.fy }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener("pointermove", e => { if (!g0) return; const t = plan(cur), [W, H] = seen(cur), r = cv.getBoundingClientRect(), k = t.c.w / r.width, lim = v => Math.min(1, Math.max(0, v)); if (W - t.c.w > 1) cur.fx = lim(g0.fx - (e.clientX - g0.x) * k / (W - t.c.w)); if (H - t.c.h > 1) cur.fy = lim(g0.fy - (e.clientY - g0.y) * k / (H - t.c.h)); later(); });
-["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, () => { g0 = null; }));
-$("#zoom").addEventListener("input", e => { cur.zoom = e.target.value / 100; later(); });
+cv.addEventListener("pointerdown", e => { if (!$("#stage").classList.contains("crop")) return;
+  if (KIT.tab === "join") { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height, h = HIT.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h); if (!h) return; cur = h.p; list_(); g0 = { x: e.clientX, y: e.clientY, fx: cur.fx, fy: cur.fy, h, k: cv.width / r.width }; cv.setPointerCapture(e.pointerId); return later(); }
+  g0 = { x: e.clientX, y: e.clientY, fx: cur.fx, fy: cur.fy }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!g0) return; const [W, H] = seen(cur), t = g0.h ? { c: cropBox(cur, g0.h.r) } : plan(cur), k = g0.h ? t.c.w * g0.k / g0.h.w : t.c.w / cv.getBoundingClientRect().width, lim = v => Math.min(1, Math.max(0, v)); if (W - t.c.w > 1) cur.fx = lim(g0.fx - (e.clientX - g0.x) * k / (W - t.c.w)); if (H - t.c.h > 1) cur.fy = lim(g0.fy - (e.clientY - g0.y) * k / (H - t.c.h)); later(); });
+["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, () => { const h = g0?.h; g0 = null; if (h) later(); }));
+["#zoom", "#jZoom"].forEach(z => $(z).addEventListener("input", e => { cur.zoom = e.target.value / 100; later(); }));
 
 /* ── 설정 ── */
 const LOGO = "img/emblem.png"; const loadLogo = async src => { const i = new Image(); i.src = src; await i.decode(); logo = i; later(); };
@@ -307,9 +326,9 @@ const jSync = KIT.bind($("#join"), J, () => { jp.off(); later(); });
 const only = o => { const r = {}; for (const k in S) if (k !== "mark" && S[k] !== S0[k]) r[k] = S[k]; return r; };
 const fill = (T, D, v) => { for (const k in D) T[k] = typeof v[k] === typeof D[k] ? v[k] : D[k]; };
 const ep = KIT.presets($("#eSet"), { key: "photo", get: only, set: v => { fill(S, S0, v); S.mark = !!(S.text || S.logo); if (S.logo && !logo) loadLogo(LOGO); eSync(); later(); }, builtin: [
-  { name: "카톡, 문자", set: { long: 1600, q: 78 } }, { name: "홈페이지", set: { long: 1200, limit: "kb", kb: 500 } }, { name: "보고서", set: { long: 1000, limit: "kb", kb: 300 } }, { name: "인쇄물", set: { size: "keep", q: 92 } }, { name: "증명사진", set: { size: "exact", w: 413, h: 531, q: 92 } }] });
-const jp = KIT.presets($("#jSet"), { key: "join", get: () => ({ ...J }), set: v => { fill(J, J0, v); if (v.pair) { ["전", "후"].forEach((t, i) => { if (P[i] && !P[i].cap) P[i].cap = t; }); list_(); } jSync(); later(); }, builtin: [
-  { name: "전후 비교", set: { dir: "row", pair: true } }, { name: "4장 모음", set: { dir: "grid", cols: 2 } }, { name: "여러 장 모음", set: { dir: "grid", cols: 3, cell: "1:1", gap: 10 } }, { name: "길게 잇기", set: { dir: "col", cell: "keep", gap: 0, wide: 1000 } }] });
+  { name: "서복지관 사진첩", set: { size: "exact", w: 682, h: 480, q: 90 } }, { name: "카톡, 문자", set: { long: 1600, q: 78 } }, { name: "홈페이지", set: { long: 1200, limit: "kb", kb: 500 } }, { name: "보고서", set: { long: 1000, limit: "kb", kb: 300 } }, { name: "인쇄물", set: { size: "keep", q: 92 } }, { name: "증명사진", set: { size: "exact", w: 413, h: 531, q: 92 } }] });
+const jp = KIT.presets($("#jSet"), { key: "join", get: () => ({ ...J }), set: v => { fill(J, { ...J0, sheets: J.sheets }, v); if (v.pair) { ["전", "후"].forEach((t, i) => { if (P[i] && !P[i].cap) P[i].cap = t; }); list_(); } jSync(); later(); }, builtin: [
+  { name: "서복지관 사진첩", set: { page: "album", gap: 10 } }, { name: "A4 인쇄", set: { page: "a4p", gap: 24 } }, { name: "전후 비교", set: { dir: "row", pair: true } }, { name: "4장 모음", set: { dir: "grid", cols: 2 } }, { name: "여러 장 모음", set: { dir: "grid", cols: 3, cell: "1:1", gap: 10 } }, { name: "길게 잇기", set: { dir: "col", cell: "keep", gap: 0, wide: 1000 } }] });
 $("#tone0").onclick = () => { S.bright = S.contrast = S.sat = 0; eSync(); later(); };
 $("#logoFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { await loadLogo(URL.createObjectURL(f)); } catch { toast("이 그림은 열 수 없어요"); } };
 KIT.tabs(["edit", "join"], later);
@@ -322,29 +341,82 @@ async function make(l) { const out = []; let was = 0, now = 0; for (const [k, p]
 $("#saveAll").onclick = () => P.length > 1 ? KIT.save({ name: `${S.naming === "new" && S.nm.trim() ? S.nm.trim() : "사진_" + KIT.today()}_${P.length}장.zip`, ext: "zip", make: () => make(P) }) : $("#saveOne").onclick();
 $("#saveOne").onclick = () => KIT.save({ name: nameOf(cur, P.indexOf(cur)), ext: outType(cur), make: () => make([cur]) });
 
-/* ── 한 장으로 모으기 ── */
-async function joined(k = 1) {
-  const W = J.wide * k, gap = J.gap * k * J.wide / 1200, n = J.dir === "row" ? P.length : J.dir === "col" ? 1 : J.cols, fix = J.cell === "keep" ? 0 : num(J.cell), rows = []; for (let i = 0; i < P.length; i += n) rows.push(P.slice(i, i + n));
-  const fs = Math.max(W / Math.max(n, 2) * .052, W * .016), F = z => `700 ${z}px "LINE Seed Sans KR","Malgun Gothic",sans-serif`, tz = W * .036, light = parseInt(J.bg.slice(1, 3), 16) * .3 + parseInt(J.bg.slice(3, 5), 16) * .59 + parseInt(J.bg.slice(5, 7), 16) * .11 > 140;
-  let y = J.title ? tz * 2.1 : gap; const put = [];
-  let last = 0;
-  rows.forEach((r, ri) => { const ra = r.map(p => { const [a, b] = seen(p); return fix || a / b; }), inner = W - gap * 2; let h;
-    if (fix) h = (inner - gap * (n - 1)) / n / fix; else { h = (inner - gap * (r.length - 1)) / ra.reduce((a, b) => a + b, 0); if (r.length < n && last) h = Math.min(h, last); } last = h;
-    const tw = ra.reduce((a, b) => a + b * h, 0) + gap * (r.length - 1); let x = (W - tw) / 2; r.forEach((p, i) => { put.push({ p, x, y, w: ra[i] * h, h }); x += ra[i] * h + gap; });
-    y += h + (r.some(p => p.cap) ? fs * 1.9 : 0) + gap; });
-  const lim = Math.min(1, 16000 / y, Math.sqrt(MAXPX / (W * y))), o = canvas(W * lim, y * lim), g = pen(o); g.fillStyle = J.bg; g.fillRect(0, 0, o.width, o.height); g.scale(lim, lim); const ink = light ? "#1b3319" : "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle";
-  const words = J.title + P.map(p => p.cap).join(""); if (words) await document.fonts.load('700 20px "LINE Seed Sans KR"', words).catch(() => {});
-  const fit = (t, z, x, yy, max) => { g.font = F(z); const w = g.measureText(t).width; if (w > max) g.font = F(z * max / w); g.fillStyle = ink; g.fillText(t, x, yy); };
-  if (J.title) fit(J.title, tz, W / 2, tz * 1.1, W * .94);
-  for (const q of put) { const c = cropBox(q.p, q.w / q.h), img = cut(await bmpOf(q.p), q.p, c, q.w * lim, q.h * lim); g.save(); if (J.round) { g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, Math.min(q.w, q.h) * J.round / 100); g.clip(); } g.drawImage(img, q.x, q.y, q.w, q.h); g.restore(); if (q.p.cap) fit(q.p.cap, fs, q.x + q.w / 2, q.y + q.h + fs * 1.05, q.w); }
+/* ── 여러 장 모으기: 사진을 한 장, 두 장(또는 그 이상)에 나눠 담는다 ── */
+const PAGE = { album: [682, 480], a4p: [1654, 2339], a4l: [2339, 1654] };
+const pageOf = () => J.page === "my" ? [J.pw, J.ph] : PAGE[J.page];
+/* n을 k로 고르게 나눈다. 앞이 많게: 5장을 두 장에 → 3, 2 */
+const even = (n, k) => Array.from({ length: k }, (_, i) => Math.floor((n + k - 1 - i) / k));
+function sheets() { let i = 0; return even(P.length, Math.max(1, Math.min(J.sheets, P.length))).map(c => P.slice(i, i += c)); }
+/* 크기가 정해진 종이를 빈틈없이 나누는 법: 줄로도 칸으로도 나눠 보고 사진이 가장 덜 잘리는 것을 고른다 */
+function split(L, W, H, gap) {
+  const n = L.length, R = L.map(p => { const [a, b] = seen(p); return a / b; });
+  const lay = (cnt, tall) => { const A = tall ? W : H, B = tall ? H : W, t = (A - gap * (cnt.length - 1)) / cnt.length, o = []; cnt.forEach((m, r) => { const s = (B - gap * (m - 1)) / m; for (let i = 0; i < m; i++) { const u = r * (t + gap), v = i * (s + gap); o.push(tall ? { x: u, y: v, w: t, h: s } : { x: v, y: u, w: s, h: t }); } }); return o; };
+  if (J.dir === "row") return lay([n]); if (J.dir === "col") return lay(Array(n).fill(1));
+  if (J.dir === "grid") { const c = []; for (let i = 0; i < n; i += J.cols) c.push(Math.min(J.cols, n - i)); return lay(c); }
+  let best, low = Infinity;
+  for (let k = 1; k <= n; k++) for (const tall of [false, true]) { const o = lay(even(n, k).reverse(), tall), z = o.map(q => q.w * q.h), v = o.reduce((s, q, i) => s + Math.abs(Math.log(q.w / q.h / R[i])), 0) / n + .2 * Math.log(Math.max(...z) / Math.min(...z)); if (v < low - 1e-6) { low = v; best = o; } }
+  return best;
+}
+const autoCols = n => n < 4 ? n : n === 4 ? 2 : n < 7 || n === 9 ? 3 : n < 13 ? 4 : 5;
+/* 한 장의 설계도: 저장할 크기 기준의 자리 */
+function layout(L) {
+  const pg = pageOf(), W = pg ? pg[0] : J.wide, gap = J.gap * W / 1200, caps = L.some(p => p.cap), put = [];
+  const tz = pg ? Math.min(W * .036, pg[1] * .06) : W * .036, top = J.title ? tz * 2.1 : gap; let fs, H;
+  if (pg) {
+    H = pg[1]; fs = Math.min(W * .026, H * .042); const cap = caps ? fs * 1.8 : 0;
+    split(L, Math.max(8, W - gap * 2), Math.max(8, H - top - gap), gap).forEach((b, i) => { const p = L[i]; let x = gap + b.x, y = top + b.y, w = b.w, h = Math.max(4, b.h - cap), r = w / h;
+      if (J.fill === "pad") { const [a, c] = seen(p), k = Math.min(w / a, h / c); r = a / c; x += (w - a * k) / 2; y += (h - c * k) / 2; w = a * k; h = c * k; } put.push({ p, x, y, w, h, r, cw: b.w }); });
+  } else {
+    const n = J.dir === "row" ? L.length : J.dir === "col" ? 1 : J.dir === "grid" ? J.cols : autoCols(L.length), fix = J.cell === "keep" ? 0 : num(J.cell), rows = []; for (let i = 0; i < L.length; i += n) rows.push(L.slice(i, i + n));
+    fs = Math.max(W / Math.max(n, 2) * .052, W * .016); let y = top, last = 0;
+    rows.forEach(r => { const ra = r.map(p => { const [a, b] = seen(p); return fix || a / b; }), inner = W - gap * 2; let h;
+      if (fix) h = (inner - gap * (n - 1)) / n / fix; else { h = (inner - gap * (r.length - 1)) / ra.reduce((a, b) => a + b, 0); if (r.length < n && last) h = Math.min(h, last); } last = h;
+      const tw = ra.reduce((a, b) => a + b * h, 0) + gap * (r.length - 1); let x = (W - tw) / 2; r.forEach((p, i) => { put.push({ p, x, y, w: ra[i] * h, h, r: ra[i], cw: ra[i] * h }); x += ra[i] * h + gap; });
+      y += h + (r.some(p => p.cap) ? fs * 1.9 : 0) + gap; });
+    H = y;
+  }
+  return { W, H, put, fs, tz };
+}
+/* 미리보기는 작게 줄여 둔 사진으로 그려서 끌 때 바로 따라온다 */
+async function lite(p) { if (!p.pv) { const b = await bmpOf(p), k = Math.min(1, (KIT.touch || P.length > 12 ? 640 : 1000) / Math.max(b.width, b.height)); p.pv = shrink(b, 0, 0, b.width, b.height, b.width * k, b.height * k); } return p.pv; }
+async function sheet(l, k, small) {
+  const lim = Math.min(k, 16000 / l.H, Math.sqrt(MAXPX / (l.W * l.H))), o = canvas(l.W * lim, l.H * lim), g = pen(o); g.fillStyle = J.bg; g.fillRect(0, 0, o.width, o.height); g.scale(o.width / l.W, o.height / l.H);
+  const light = parseInt(J.bg.slice(1, 3), 16) * .3 + parseInt(J.bg.slice(3, 5), 16) * .59 + parseInt(J.bg.slice(5, 7), 16) * .11 > 140; g.textAlign = "center"; g.textBaseline = "middle";
+  const words = J.title + l.put.map(q => q.p.cap).join(""); if (words) await document.fonts.load('700 20px "LINE Seed Sans KR"', words).catch(() => {});
+  const F = z => `700 ${z}px "LINE Seed Sans KR","Malgun Gothic",sans-serif`, fit = (t, z, x, y, max) => { g.font = F(z); const w = g.measureText(t).width; if (w > max) g.font = F(z * max / w); g.fillStyle = light ? "#1b3319" : "#ffffff"; g.fillText(t, x, y); };
+  if (J.title) fit(J.title, l.tz, l.W / 2, l.tz * 1.1, l.W * .94);
+  for (const q of l.put) {
+    const b = await (small ? lite : bmpOf)(q.p), p = Object.assign(Object.create(q.p), { w: b.width, h: b.height }), img = cut(b, p, cropBox(p, q.r), q.w * lim, q.h * lim);
+    g.save(); if (J.round) { g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, Math.min(q.w, q.h) * J.round / 100); g.clip(); } g.drawImage(img, q.x, q.y, q.w, q.h); g.restore(); if (q.p.cap) fit(q.p.cap, l.fs, q.x + q.w / 2, q.y + q.h + l.fs * 1.02, q.cw);
+  }
   return o;
 }
-$("#saveJoin").onclick = () => KIT.save({ name: `${J.title.trim() || "사진모음_" + KIT.today()}.${J.type}`, ext: J.type, msg: "한 장으로 모으는 중이에요", make: async () => { const o = await joined(1), b = await blob(o, J.type === "png" ? "image/png" : "image/jpeg", .9); return { files: [{ name: KIT.safe(`${J.title.trim() || "사진모음_" + KIT.today()}.${J.type}`), blob: b }], info: `${o.width}×${o.height}, ${kb(b.size)}` }; } });
+/* 미리보기 책상: 두 장 이상이면 나란히 늘어놓는다. HIT 는 끌어서 맞출 사진 자리 */
+let HIT = [];
+async function desk() {
+  const l = sheets().map(layout), n = l.length, W = Math.max(...l.map(x => x.W)), H = Math.max(...l.map(x => x.H)), box = $("#stage"), aw = Math.max(200, box.clientWidth - 36), ah = innerWidth > 960 ? Math.max(220, Math.min(innerHeight * .6, innerHeight - 392)) : innerHeight * .48, G = W * .05, T = n > 1 ? W * .06 : 0;
+  let c = 1, s = 0; for (let i = 1; i <= n; i++) { const r = Math.ceil(n / i), v = Math.min(aw / (W * i + G * (i - 1)), ah / ((H + T) * r + G * (r - 1))); if (v > s * 1.02) { s = v; c = i; } }
+  const R = Math.ceil(n / c), TW = W * c + G * (c - 1), TH = (H + T) * R + G * (R - 1), k = Math.min(1, 1300 / TW, 2600 / TH), o = canvas(TW * k, TH * k), g = pen(o), hit = [], ink = getComputedStyle(document.body).color;
+  for (const [i, x] of l.entries()) {
+    const X = (i % c) * (W + G) * k, Y = ((i / c | 0) * (H + T + G) + T) * k, m = await sheet(x, k, true); g.drawImage(m, X, Y);
+    if (n > 1) { g.strokeStyle = ink; g.lineWidth = Math.max(1.5, 2 * TW * k / aw); g.strokeRect(X + 1, Y + 1, m.width - 2, m.height - 2); g.fillStyle = ink; g.font = `700 ${T * k * .62}px "LINE Seed Sans KR","Malgun Gothic",sans-serif`; g.textBaseline = "middle"; g.fillText(`${i + 1}장째`, X, Y - T * k * .5); }
+    x.put.forEach(q => hit.push({ p: q.p, r: q.r, x: X + q.x * k, y: Y + q.y * k, w: q.w * k, h: q.h * k }));
+  }
+  if (g0?.h) { const h = hit.find(h => h.p === cur); if (h) { g.strokeStyle = "#cb410b"; g.lineWidth = 4 * TW * k / aw; g.strokeRect(h.x, h.y, h.w, h.h); } }
+  HIT = hit; o.sizes = l.map(x => `${x.W}×${Math.round(x.H)}`); return o;
+}
+async function saveSheets(only) {
+  const all = sheets(), n = all.length, base = J.title.trim() || "사진모음_" + KIT.today(), one = only !== undefined || n === 1, nm = i => KIT.safe(`${base}${n > 1 ? `_${i + 1}장째` : ""}.${J.type}`);
+  return KIT.save({ name: one ? nm(only || 0) : `${base}_${n}장.zip`, ext: one ? J.type : "zip", msg: "사진을 모으는 중이에요", make: async () => {
+    const files = []; let dim = ""; for (const [i, L] of all.entries()) { if (only !== undefined && i !== only) continue; busy(true, n > 1 ? `모으는 중이에요 ${i + 1}/${n}` : "사진을 모으는 중이에요"); const o = await sheet(layout(L), 1), b = await blob(o, J.type === "png" ? "image/png" : "image/jpeg", .92); dim = `${o.width}×${o.height}, ${kb(b.size)}`; files.push({ name: nm(i), blob: b }); await KIT.rest(); }
+    return { files, info: files.length > 1 ? `${files.length}장` : dim }; } });
+}
+$("#saveJoin").onclick = () => saveSheets(); $("#saveJ1").onclick = () => saveSheets(0); $("#saveJ2").onclick = () => saveSheets(1);
 })();
 </script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
-<script src="tools.js?v=3" defer></script>
-<script src="tool.js?v=2" defer></script>
+<script src="tools.js?v=4" defer></script>
+<script src="tool.js?v=3" defer></script>
 </body>
 </html>
