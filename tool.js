@@ -17,9 +17,16 @@
     bar.firstElementChild.insertAdjacentHTML("beforeend", `<span class="th-now" aria-hidden="true">${esc(head.querySelector("h1").textContent)}</span>`);
     const at = () => bar.classList.toggle("top", scrollY < 8); at(); addEventListener("scroll", at, { passive: true });
   }
-  /* 빈자리에 서는 친구: 디아(사진), 코니(문서), 루(꼼꼼한 정리) */
-  const pal = { "photo-tool": "dia-photo", "pdf-tool": "koni-paper", "mask-tool": "ru-shh", "roster-clean": "ru-desk" }[head.dataset.tool];
-  if (pal) document.documentElement.style.setProperty("--pal", `url("${new URL(`img/${pal}.webp`, location.href)}")`);
+  /* 도구마다 세 친구: 왼쪽 친구 그림, 위에서 안내하는 친구의 말. 그림은 img/host-, img/duo- 뒤에 도구 이름 */
+  const PALS = { "photo-tool": ["dia-photo", "큰 사진도 가볍게 줄여 줄게요!"], "pdf-tool": ["koni-paper", "PDF 고칠 땐 여기로 와요!"], "mask-tool": ["ru-shh", "이름도 얼굴도 쏙 가려요!"], "roster-clean": ["ru-desk", "빈 줄은 제가 다 찾을게요!"], "photo-stamp": [null, "사진에 날짜 콕! 찍어 줄게요"] }[head.dataset.tool];
+  if (PALS) {
+    const put = (k, f) => document.documentElement.style.setProperty(k, `url("${new URL(`img/${f}.webp`, location.href)}")`), id = head.dataset.tool;
+    put("--host", `host-${id}`); if (PALS[0]) { put("--pal", PALS[0]); put("--pal2", `duo-${id}`); }
+    head.querySelector(".wrap").insertAdjacentHTML("beforeend", `<div class="th-pal" aria-hidden="true"><b>${PALS[1]}</b><i></i></div>`);
+    /* 저장이 끝났다는 쪽지가 뜨면 엄지를 든다 */
+    const box = head.querySelector(".th-pal"), say = document.querySelector("#toast,#say"); let id2;
+    if (say) new MutationObserver(() => { if (!say.classList.contains("yay") || box.classList.contains("yay")) return; box.classList.add("yay"); box.firstChild.textContent = "저장 끝! 수고했어요!"; clearTimeout(id2); id2 = setTimeout(() => { box.classList.remove("yay"); box.firstChild.textContent = PALS[1]; }, 5200); }).observe(say, { attributes: true, attributeFilter: ["class"] });
+  }
 
   /* 카카오톡 안에서 열면 만든 파일이 저장되지 않는다. 맨 위에서 크롬이나 사파리로 옮겨 가게 한다 */
   if (/KAKAOTALK/i.test(navigator.userAgent) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
@@ -30,7 +37,7 @@
 
   const others = tools.filter(t => t !== me && t.status === "on" && t.links.length).slice(0, 4);
   const link = t => { const l = t.links.find(l => l.primary) || t.links[0], out = /^https?:/.test(l.href); return `<a href="${esc(l.href)}"${out ? ' target="_blank" rel="noopener"' : ""}>${esc(t.task)}${out ? '<span class="sr"> (새 창)</span>' : ""}</a>`; };
-  const foot = document.createElement("footer"); foot.className = "tf"; if (me) foot.style.setProperty("--pal2", `url("${new URL(`img/pal-${me.id}.webp`, location.href)}")`); /* 아래 빈자리에 서는 또 다른 친구 */
+  const foot = document.createElement("footer"); foot.className = "tf";
   foot.innerHTML = `<div class="wrap">${others.length ? `<h2>다른 도구</h2><ul>${others.map(t => `<li>${pic(t)}${link(t)}</li>`).join("")}</ul>` : ""}<div class="foot"><a class="btn" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로, 전체 도구 보기</a><a href="idea.html?broken=${encodeURIComponent(me ? me.name : document.title)}">고장 신고</a><span>사단법인 동부디아코니아 춘천남부노인복지관</span></div></div>`;
   document.body.append(foot);
 })();

@@ -5,19 +5,20 @@
   /* 배경이 지나간 거리. 1분, 2분이 지나면 한 단계씩 빨리 달린다 */
   const way = t => WALK * t + 14 * Math.max(0, t - 60) + 14 * Math.max(0, t - 120);
   /* 떨어지는 것. r: 반지름, f: 떨어지는 빠르기(저마다 달라서 나중에 나온 것이 앞지르기도 한다). urgent: 위에서 깜빡인 뒤 쏜살같이 */
-  const KIND = { paper: { r: 15, f: 1 }, stack: { r: 16, f: .84 }, phone: { r: 13, f: 1.1 }, clock: { r: 14, f: 1 }, meet: { r: 15, f: .92 }, msg: { r: 14, f: 1.16 }, urgent: { r: 14, f: 1.8 }, say: { h: 26, f: .95 }, drink: { r: 17 }, bread: { r: 17 } };
+  const KIND = { paper: { r: 15, f: 1 }, stack: { r: 16, f: .84 }, phone: { r: 13, f: 1.1 }, clock: { r: 14, f: 1 }, meet: { r: 15, f: .92 }, msg: { r: 14, f: 1.16 }, urgent: { r: 14, f: 1.8 }, call: { r: 14, f: 1.8 }, say: { h: 26, f: .95 }, drink: { r: 17 }, bread: { r: 17 } };
   const HOLD = .6, TOPV = 780; /* 긴급이 떨어지기 전 깜빡이는 시간, 아무리 빨라도 여기까지 */
   /* 떨어지는 말풍선. MUST는 두 배로 자주 나온다. LONG은 길어서 한 번에 하나만, 띄엄띄엄 나온다 */
   const MUST = ["결재 가져와~", "줄 서!", "경로식당 몇 시예요?", "따르르르르르릉"],
     LONG = ["왜 당구장 아무나 이용 못 하냐고!!!", "탁구장 평수를 1,000평으로 넓혀 달라고~", "따르르르르르르르르르르르르르르르릉", "퇴근하는데 미안한데 하나만 물어볼게~", "이건 진짜 최종이고 그건 진짜 진짜 최종!", "메일 보냈고 톡도 남겼고 전화도 했어~"],
     TALK = ["잠깐만~", "이것만 좀!", "하나만 더!", "급해, 급해!", "5분이면 돼!", "금방 끝나~", "아 참, 그거!", "복사 좀!", "회의하자~", "어디 가~?", "가방 왜 싸?", "야식 시킬까?", "파일 날아갔어!", "엑셀 멈췄어!", "저장 안 했어…", "비번 뭐였지?", "프린터 또 걸렸어!", "와이파이 안 돼!", "내 텀블러 봤어?", "간식 누가 먹었어?", "수정 한 번만 더!", "최종_진짜_최종", "폰트만 바꿔 줘~", "로고 좀 더 크게!", "그냥 간단하게~", "아까 그거 말고!", "어제까지였대!", "메일 봤어?", "사진 100장만 골라 줘~", "PPT 한 장만~", "말로 하면 5분인데~", "월요일에 볼까?"],
-    MORE = { late: ["야근 콜?", "저녁 먹고 하자!", "불 켜 놔~", "막차 언제야?", "컵라면 물 끓는다~"], chief: ["관장실로!", "들어와!", "얼른!", "지금 당장!", "거기 서!"], aroma: ["한 잔만~", "시럽 넣을까?", "쿠폰 다 찼어!", "신메뉴 나왔대~", "사이즈 업?"], car: ["빵빵!!", "타~ 태워 줄게!", "어디까지 가?", "벌써 퇴근해?", "같은 방향이지?"], chat: ["ㅋㅋㅋㅋㅋㅋ", "넵!", "넵넵!", "모두 확인!", "읽었으면 답 좀!", "사진 24장", "투표 올렸어~"] };
+    MORE = { late: ["야근 콜?", "저녁 먹고 하자!", "불 켜 놔~", "막차 언제야?", "컵라면 물 끓는다~"], call: ["잠깐 와 볼래?", "3분이면 돼!", "지금 통화돼?", "회의실로!", "전화 왜 안 받아~?", "자료 어디 있어?"], chief: ["관장실로!", "들어와!", "얼른!", "지금 당장!", "거기 서!"], aroma: ["한 잔만~", "시럽 넣을까?", "쿠폰 다 찼어!", "신메뉴 나왔대~", "사이즈 업?"], car: ["빵빵!!", "타~ 태워 줄게!", "어디까지 가?", "벌써 퇴근해?", "같은 방향이지?"], chat: ["ㅋㅋㅋㅋㅋㅋ", "넵!", "넵넵!", "모두 확인!", "읽었으면 답 좀!", "사진 24장", "투표 올렸어~"] };
   /* 말풍선 폭: 글자 크기 15에 맞춘 어림값(한글 14.6, 숫자·영문 9, 띄어쓰기·부호 5.5) */
   const wideOf = s => Math.min(300, Math.round(24 + [...s].reduce((n, c) => n + (/[가-힣ㅋ]/.test(c) ? 14.6 : /[0-9A-Za-z_~…]/.test(c) ? 9 : 5.5), 0)));
-  /* 경보. 속도 1~5단계: v는 떨어지는 빠르기, g는 나오는 사이. 3단계가 예전 야근 경보다. 5단계는 관장님 호통에서만 */
+  /* 경보. 속도 1~5단계: v는 떨어지는 빠르기, g는 나오는 사이. 3단계가 예전 야근 경보다. 5단계는 관장님 호통과 과장님 호출에서만 */
   const LV = [null, { v: .82, g: .76, name: "어슬렁" }, { v: .92, g: .69, name: "총총총" }, { v: 1, g: .62, name: "후다닥" }, { v: 1.17, g: .6, name: "우다다다" }, { v: 1.42, g: .56, name: "초고속" }];
-  const LAST = { late: 6, chief: 5, aroma: 6, car: 5, chat: 6 }, MIX = { late: null, chief: ["say", "say", "paper", "meet", "urgent"], aroma: ["say", "say", "paper", "clock"], car: ["say", "say", "phone", "paper", "stack"], chat: ["msg", "msg", "say", "say", "phone"] };
+  const LAST = { late: 6, chief: 5, call: 7, aroma: 6, car: 5, chat: 6 }, MIX = { late: null, chief: ["say", "say", "paper", "meet", "urgent"], call: ["say", "say", "phone", "meet", "msg"], aroma: ["say", "say", "paper", "clock"], car: ["say", "say", "phone", "paper", "stack"], chat: ["msg", "msg", "say", "say", "phone"] };
   /* 경보가 끝나고 다음 경보까지 쉬는 시간: 갈수록 짧아진다 */
+  const DIAL = 1.05; /* 과장님 호출: 서 있는 자리로 전화가 이만큼(초)마다 하나씩 */
   const rest = t => Math.max(5.5, 15 - .07 * t), RIDE = 3.4;
   /* 방향키: 짧게 누르면 조금, 길게 누르면 점점 빨라진다(처음 빠르기, 1초에 붙는 빠르기, 끝) */
   const KEY = [105, 900, 440];
@@ -30,7 +31,11 @@
     { t: 60, id: "front", name: "복지관 앞", bad: ["paper", "stack", "clock", "say", "say", "msg"] },
     { t: 76, id: "street", name: "방송길 상가거리", bad: ["paper", "phone", "clock", "say", "say", "msg", "meet"] },
     { t: 120, id: "night", name: "밤이 된 거리", bad: ["paper", "phone", "clock", "say", "say", "msg", "stack"] },
-    { t: 180, id: "far", name: "우리 동네", bad: ["paper", "phone", "clock", "say", "say", "msg", "meet"] }
+    { t: 132, id: "far", name: "우리 동네", bad: ["paper", "phone", "clock", "say", "say", "msg", "meet"] },
+    /* 여기부터는 상상 구간. gift: 도착하면 받는 생명, talk: 이곳에서만 나오는 말풍선 */
+    { t: 145, id: "space", name: "우주", gift: 1, bad: ["paper", "phone", "clock", "say", "say", "msg", "stack"], talk: ["화성 갈 사람~?", "지구 언제 와?", "무중력 회의하자~", "와이파이 별에서 잡혀?", "외계인 민원이요!", "산소 아껴 써~", "로켓 자리 하나 남아~"] },
+    { t: 163, id: "sky", name: "하늘나라", gift: 1, bad: ["paper", "msg", "say", "say", "clock"], talk: ["여기도 결재 있어?", "구름 청소 누가 해?", "날개 신청서 냈어?", "하프 교실 몇 시야?", "천사 회의 있대~", "나팔 소리 좀 줄여~"] },
+    { t: 181, id: "god", name: "하늘 끝", gift: 3, bad: ["paper", "msg", "say", "say", "clock"], talk: ["조금만 더!", "이제 진짜 다 왔어~", "참 잘했어요!", "푹 쉬어~", "내일은 늦게 와~"] }
   ];
   /* 버틴 시간에 따라: 떨어지는 빠르기, 나오는 사이(폭 360에 하나), 서 있는 쪽으로 오는 정도, 흔들리는 폭 */
   const step = (t, a) => Math.max(0, Math.min(1, (t - a) / 3)); /* 1분, 2분에 한 단계씩 */
@@ -55,22 +60,22 @@
     get car() { const a = this.alarm, q = a && a.type === "car" ? (this.t - a.from - .7) / RIDE : -1; return q >= 0 && q < 1 ? { who: a.who, q } : null; }
     get edge() { const a = this.alarm; return a && a.type === "aroma" ? a.side : 0; }
     /* 말풍선 고르기: 한 바퀴 다 나오기 전에는 되풀이하지 않는다. 경보 중에는 그 경보의 말도 섞는다 */
-    talk() { const a = this.alarm, r = this.rnd; if (a && r() < .6) { const L = MORE[a.type]; return L[Math.floor(r() * L.length)]; } if (!this.bag.length) { this.bag = [...TALK, ...MUST, ...MUST]; for (let i = this.bag.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [this.bag[i], this.bag[k]] = [this.bag[k], this.bag[i]]; } } return this.bag.pop(); }
+    talk() { const a = this.alarm, r = this.rnd; if (a && r() < .6) { const L = MORE[a.type]; return L[Math.floor(r() * L.length)]; } const S = this.stage.talk; if (S && r() < .5) return S[Math.floor(r() * S.length)]; if (!this.bag.length) { this.bag = [...TALK, ...MUST, ...MUST]; for (let i = this.bag.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [this.bag[i], this.bag[k]] = [this.bag[k], this.bag[i]]; } } return this.bag.pop(); }
     spawn(kind, text) {
       const k = KIND[kind], W = this.W, r = this.rnd, good = kind === "drink" || kind === "bread", t = this.t, long = !!text, s = text || (kind === "say" ? this.talk() : ""), w = s ? wideOf(s) : 0, half = k.r || w / 2;
-      let x = half + 4 + r() * Math.max(0, W - 2 * half - 8); if (!good && !long && r() < aim(t) * 400 / W) x = Math.max(half + 4, Math.min(W - half - 4, this.px + (r() - .5) * 50)); /* 가만히 있으면 맞는다 */
+      let x = half + 4 + r() * Math.max(0, W - 2 * half - 8); if (kind === "call") x = Math.max(half + 4, Math.min(W - half - 4, this.px)); else if (!good && !long && r() < aim(t) * 400 / W) x = Math.max(half + 4, Math.min(W - half - 4, this.px + (r() - .5) * 50)); /* 가만히 있으면 맞는다 */
       if (long) { const free = Math.max(0, W - w - 96) * r() + 4; x = r() < .5 ? half + free : W - half - free; } /* 긴 말풍선은 한쪽에 지나갈 틈(96)을 꼭 남긴다 */
-      const it = { id: ++this.id, kind, good, x, y: TOP - 26, v: good ? Math.min(250, 150 + t * .8) : Math.min(TOPV, fall(t) * k.f * (long ? .76 : .76 + r() * .5)), r: k.r || 0, w, h: s ? k.h : 0, text: s, long, hold: kind === "urgent" ? HOLD : 0, best: 99, done: false, rot: (r() - .5) * .5, spin: (r() - .5) * 1.4, skin: Math.floor(r() * 2) }, z = swing(t);
+      const it = { id: ++this.id, kind, good, x, y: TOP - 26, v: good ? Math.min(250, 150 + t * .8) : Math.min(TOPV, fall(t) * k.f * (long ? .76 : .76 + r() * .5)), r: k.r || 0, w, h: s ? k.h : 0, text: s, long, hold: kind === "urgent" || kind === "call" ? HOLD : 0, best: 99, done: false, rot: (r() - .5) * .5, spin: (r() - .5) * 1.4, skin: Math.floor(r() * 2) }, z = swing(t);
       if (it.hold) { it.y = TOP + 12; it.rot = it.spin = 0; }
       if (z && !good && (kind === "paper" || kind === "msg" || t > 90 && kind === "stack") && r() < .7) { it.sway = z * (.7 + r() * .3); it.mid = Math.max(half + 4 + it.sway, Math.min(W - half - 4 - it.sway, x)); it.at = r() * Math.PI * 2; it.x = it.mid + it.sway * Math.sin(it.at); }
       this.items.push(it);
     }
-    /* 다음 경보: 건물 안은 야근 경보, 카페는 커피 향기, 퇴근문 앞은 관장님 호통, 건물 앞은 부장님 차. 거리에서는 섞어서 */
+    /* 다음 경보: 건물 안은 야근 경보, 카페는 커피 향기, 퇴근문 앞은 관장님 호통, 건물 앞은 부장님 차, 상가거리에 들어서면 과장님 호출. 그 뒤로는 섞어서 */
     pick() {
-      const id = this.stage.id, d = this.did; if (id === "office" || id === "stairs") return "late"; if (id === "cafe") return d.aroma ? "late" : "aroma"; if (id === "lobby") return d.chief ? "late" : "chief"; if (id === "front") return "car"; if (this.cars < 2 && this.t > 95) return "car";
-      const L = ["chat", "chat", "car", "car", "aroma", "chief"].filter(k => k !== this.prev); return L[Math.floor(this.rnd() * L.length)];
+      const id = this.stage.id, d = this.did; if (id === "office" || id === "stairs") return "late"; if (id === "cafe") return d.aroma ? "late" : "aroma"; if (id === "lobby") return d.chief ? "late" : "chief"; if (id === "front") return "car"; if (id === "sky" || id === "god") return this.rnd() < .5 ? "chat" : "aroma"; if (!d.call) return "call"; if (this.cars < 2 && this.t > 95) return "car";
+      const L = ["chat", "chat", "car", "car", "aroma", "chief", "call"].filter(k => k !== this.prev); return L[Math.floor(this.rnd() * L.length)];
     }
-    warn(type = this.pick(), lv) { const r = this.rnd, a = { type, lv: type === "chief" ? 5 : lv || 1 + Math.floor(r() * 4), from: this.t, till: this.t + LAST[type], side: r() < .5 ? -1 : 1, who: 0 }; if (type === "car") a.who = this.cars++ % 2 ? 0 : 1; this.did[type] = true; this.prev = type; this.alarm = a; this.events.push({ k: "alarm", ...a }); }
+    warn(type = this.pick(), lv) { const r = this.rnd, a = { type, lv: type === "chief" || type === "call" ? 5 : lv || 1 + Math.floor(r() * 4), from: this.t, till: this.t + LAST[type], side: r() < .5 ? -1 : 1, who: 0 }; if (type === "car") a.who = this.cars++ % 2 ? 0 : 1; if (type === "call") a.dial = this.t + 1; this.did[type] = true; this.prev = type; this.alarm = a; this.events.push({ k: "alarm", ...a }); }
     calm(caught = false) { const a = this.alarm; this.alarm = null; this.ring = this.t + rest(this.t) * (.9 + this.rnd() * .2); this.events.push({ k: "calm", type: a.type, caught }); }
     /* 맞았다: 생명이 있으면 하나 쓰고 잠깐 안 맞는다. 없으면 끝 */
     lose(it) { if (this.t < this.safe) return; if (this.cup > 0) { this.cup--; this.safe = this.t + SAFE; this.events.push({ k: "save", x: this.px, y: GROUND - 72, left: this.cup, by: it.kind }); } else { this.over = true; this.hit = it; } }
@@ -81,16 +86,17 @@
       g.off += ((on ? a.side * (40 + 15 * a.lv) : 0) - g.off) * Math.min(1, DT * 2.4);
       let mv = 0; if (dir) { g.speed = g.dir === dir ? Math.min(KEY[2], g.speed + KEY[1] * DT) : KEY[0]; mv = dir * g.speed * DT; } else if (Number.isFinite(want)) { const m = SPEED * DT; mv = Math.max(-m, Math.min(m, want + g.off - g.px)); } if (on && (dir || !Number.isFinite(want))) mv += a.side * (30 + 14 * a.lv) * on * DT; g.dir = dir;
       const to = Math.max(EDGE, Math.min(g.W - EDGE, g.px + mv)); g.vx = (to - g.px) / DT; g.px = to;
-      if (g.at + 1 < STAGE.length && g.t >= STAGE[g.at + 1].t) { g.at++; g.events.push({ k: "stage", at: g.at }); }
+      if (g.at + 1 < STAGE.length && g.t >= STAGE[g.at + 1].t) { g.at++; const s = g.stage; if (s.gift) { g.cup += s.gift; g.items = g.items.filter(i => i.good); g.next = g.t + (s.gift > 1 ? 4 : 1.6); } /* 새 세상에 닿으면 생명을 받고 잠깐 숨을 돌린다 */ g.events.push({ k: "stage", at: g.at }); }
       if (a && g.t >= a.till) g.calm(); else if (!a && g.t >= g.ring) g.warn();
       if (on && g.t - a.from > 1.4 && (a.side < 0 ? g.px < SUCK : g.px > g.W - SUCK) && g.t >= g.safe) { g.lose({ kind: "aroma" }); if (g.over) return; if (g.alarm) g.calm(true); }
       const L = g.alarm ? LV[g.alarm.lv] : null; g.boost += ((L ? L.v : 1) - g.boost) * Math.min(1, DT * 4);
       if (g.t >= g.next) {
         const M = g.alarm && MIX[g.alarm.type] || g.stage.bad, tight = L && g.alarm.lv > 3; let k = M[Math.floor(g.rnd() * M.length)]; if (g.t > 9 && g.rnd() < Math.min(.13, .05 + g.t * .0007)) k = "urgent"; let wait = 1;
         if (g.t >= g.long && !tight && g.edge === 0 && !g.items.some(i => i.long)) { g.spawn("say", LONG[Math.floor(g.rnd() * LONG.length)]); g.long = g.t + Math.max(11, 19 - g.t * .05) * (.85 + g.rnd() * .3); wait = 1.7; } else g.spawn(k);
-        g.next = g.t + gapOf(g.t) * (360 / g.W) * (.8 + g.rnd() * .4) * (L ? L.g * (g.alarm.type === "aroma" ? 1.3 : 1) : 1) * wait;
+        g.next = g.t + gapOf(g.t) * (360 / g.W) * (.8 + g.rnd() * .4) * (L ? L.g * (g.alarm.type === "aroma" ? 1.3 : 1) : 1) * wait * (g.at > 8 ? 1 + .35 * Math.max(0, 1 - Math.max(0, g.t - 200) / 60) : g.at > 7 ? 1.2 : 1); /* 우주부터는 조금 한산하고, 하늘 끝에서 오래 버티면 다시 붐빈다 */
       }
-      if (g.t >= g.brew) { g.spawn(g.rnd() < .5 ? "drink" : "bread"); g.brew = g.t + 12 + g.rnd() * 5; }
+      if (a && a === g.alarm && a.type === "call" && g.t >= a.dial && g.t < a.till - .4) { g.spawn("call"); a.dial += DIAL; }
+      if (g.t >= g.brew) { g.spawn(g.rnd() < .5 ? "drink" : "bread"); g.brew = g.t + (g.at > 8 ? 8 : 12) + g.rnd() * 5; }
       for (const it of g.items) {
         if (it.hold > 0) { it.hold -= DT; continue; }
         it.y += it.v * (it.good ? 1 : Math.min(g.boost, Math.max(1, TOPV / it.v))) * DT; if (it.sway) { it.at += 3.2 * DT; it.x = it.mid + it.sway * Math.sin(it.at); it.rot = .45 * Math.cos(it.at); } else if (it.kind !== "urgent") it.rot += it.spin * DT; if (it.done) continue;
@@ -107,5 +113,5 @@
   }
   /* 화면에 맞는 폭: 휴대폰은 400, 넓은 화면은 640까지 */
   const wide = (w, h) => Math.round(Math.max(400, Math.min(640, w / h * H * (w > h * 1.2 ? .8 : 1))));
-  root.DODGE = { H, DT, MAX, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS: [TALK, MUST, LONG, ...Object.values(MORE)].flat(), way, fall, gapOf, rest, wide, wideOf, gapTo, Game };
+  root.DODGE = { H, DT, MAX, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS: [TALK, MUST, LONG, ...Object.values(MORE), ...STAGE.map(s => s.talk || [])].flat(), way, fall, gapOf, rest, wide, wideOf, gapTo, Game };
 })(typeof window !== "undefined" ? window : globalThis);

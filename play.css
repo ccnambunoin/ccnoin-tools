@@ -10,6 +10,9 @@ body.g-spot,.g-spot{--sky:#7ed3c3;--ray:#9be0d3;--hot:#d6341f;--mat:#d8a96f}
 body.g-doze,.g-doze{--sky:#b7a5ee;--ray:#c9bbf5;--hot:#5a35b5;--mat:#efe9ff}
 body.g-pass,.g-pass{--sky:#8cc8f7;--ray:#a8d6fa;--hot:#d6341f;--mat:#e2f1fd}
 body.g-lunch,.g-lunch{--sky:#ffa9b8;--ray:#ffbfca;--hot:#c22b48;--mat:#ffe9ed}
+body.g-bung,.g-bung{--sky:#f0b458;--ray:#f6c87e;--hot:#b23a12;--mat:#fdebc8}
+body.g-bus,.g-bus{--sky:#8fc7a3;--ray:#a9d6b8;--hot:#1f6e43;--mat:#d9e6dd}
+body.g-bite,.g-bite{--sky:#f59ac0;--ray:#f8b4d0;--hot:#a3245f;--mat:#fde6ef}
 html:has(body.game){overflow:hidden;height:100%}
 :root{--vh:100vh}@supports (height:100dvh){:root{--vh:100dvh}} /* 새 단위를 모르는 브라우저에서도 크기를 셈할 수 있게 */
 body.game{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:auto 12px minmax(0,1fr) auto/minmax(0,1fr);overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -123,7 +126,7 @@ body.game{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:
 @media (max-width:359px){.gh button{white-space:nowrap}.mas .fc{--s:62px}.tip{padding:4px 11px;font-size:1rem}}
 /* 넓은 화면의 시작 화면: 왼쪽에 그 게임의 장면 그림 */
 .cover .art{display:none}
-@media (min-width:960px) and (min-height:600px){.cover.first .in{max-width:1080px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:56px}.cover.first .in>*{grid-column:2}.cover.first .in>.art{grid-column:1;grid-row:1/12;align-self:center;display:block;border:5px solid var(--ln);border-radius:30px;overflow:hidden;transform:rotate(-2deg);box-shadow:0 9px 0 var(--ln)}.cover .art svg{display:block}.cover .art>svg{width:100%;height:auto}}
+@media (min-width:960px) and (min-height:600px){.cover.first .in{max-width:1080px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:56px}.cover.first .in>*{grid-column:2}.cover.first .in>.art{grid-column:1;grid-row:1/12;align-self:center;display:grid;justify-items:center;gap:26px}.cover .shot{width:min(100%,calc((100vh - 312px)*1.478));border:5px solid var(--ln);border-radius:30px;overflow:hidden;transform:rotate(-2deg);box-shadow:0 9px 0 var(--ln)}.cover .art svg{display:block}.cover .shot>svg{width:100%;height:auto}.cover .rk5{width:100%;max-width:400px}.cover .rk5 .side-rk{max-width:none;margin:0}}
 /* 틀린그림찾기 */
 .spot{display:grid;gap:8px;justify-content:center;align-content:center;width:100%;height:100%;padding:6px 0}
 .spot.row{grid-template-columns:auto auto;gap:12px}
@@ -147,11 +150,25 @@ body.game{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:
 @media (prefers-reduced-motion:reduce){.game *,.game *::before,.game *::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
   .yes,.nope,.pop,.boss{animation:none!important}}
 
-/* 순위 칸: 게임 화면 왼쪽 위, 끝 화면 왼쪽 */
-.side-rk{position:absolute;top:18px;z-index:2;padding:9px 14px 12px;pointer-events:none;background:var(--page);color:var(--ink);border:3px solid var(--ln);border-radius:20px;text-align:left;font-size:1.125rem;line-height:1.25}
-.side-rk[hidden]{display:none}.side-rk h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;margin:0 0 6px;font:400 1.375rem/1.25 var(--title);color:var(--hot)}.side-rk h2 small{font:1rem/1 "Jua","Malgun Gothic",sans-serif;color:var(--soft)}
-.side-rk ol{margin:0;padding:0;list-style:none}.side-rk li{display:flex;align-items:center;gap:8px;min-height:31px;margin:0 -8px;padding:0 8px;border-radius:10px}.side-rk li.me{background:#ffe14d}.side-rk i{flex:none;width:1.1em;font-style:normal;color:var(--hot);text-align:center}.side-rk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.side-rk strong{font-weight:400;font-variant-numeric:tabular-nums}
-.side-rk p{margin:4px 0!important;font-size:1.0625rem!important}.side-rk .my{display:flex;justify-content:space-between;margin:7px 0 0!important;padding-top:7px;border-top:2.5px solid var(--rule)}
-.side-rk.thin{top:10px;padding:7px 9px 8px;border-radius:16px;font-size:1rem}.side-rk.thin h2{font-size:1.0625rem;gap:0}.side-rk.thin h2 small{font-size:.9375rem}.side-rk.thin:not(.own) li{flex-wrap:wrap;gap:0 4px;margin:0 -4px;padding:3px 4px}.side-rk.thin:not(.own) li strong{width:100%;text-align:right}.side-rk.own.thin li{gap:4px;margin:0 -4px;padding:3px 4px}.side-rk.thin .my{display:block;font-size:1rem!important}
-.cover .side-rk{display:none}@media (min-width:1100px) and (min-height:560px){.cover .side-rk{display:block;position:fixed;top:26px;left:calc(25% - 115px);width:250px;translate:-50% 0}}
+/* 순위 칸: 게임 화면 왼쪽 위, 시작 화면의 그림 아래, 끝 화면 왼쪽. 좁은 화면에서는 덮개 화면 맨 아래. --rh: 한 줄 높이 */
+.side-rk{padding:9px 14px 11px;background:var(--page);color:var(--ink);border:3px solid var(--ln);border-radius:20px;text-align:left;font-size:1.125rem;line-height:1.25}
+.stage>.side-rk{position:absolute;z-index:2;pointer-events:none}
+.side-rk[hidden],.rkl[hidden]{display:none}.side-rk h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;margin:0 0 4px;font:400 1.3125rem/1.25 var(--title);color:var(--hot)}.side-rk h2 small{font:1rem/1 "Jua","Malgun Gothic",sans-serif;color:var(--soft)}
+.side-rk ol{margin:0;padding:0;list-style:none}.side-rk li{display:flex;align-items:center;gap:8px;min-height:var(--rh,31px);margin:0 -8px;padding:0 8px;border-radius:10px}.side-rk li.me{background:#ffe14d}.side-rk i{flex:none;width:1.3em;height:1.3em;display:grid;place-items:center;border-radius:50%;font-style:normal;font-size:1rem;color:var(--hot)}
+.side-rk li:nth-child(1) i{background:#ffd23f;color:var(--ink);box-shadow:0 0 0 2px var(--ln)}.side-rk li:nth-child(2) i{background:#dfe6ea;color:var(--ink);box-shadow:0 0 0 2px var(--ln)}.side-rk li:nth-child(3) i{background:#f0b27a;color:var(--ink);box-shadow:0 0 0 2px var(--ln)}
+.side-rk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.side-rk strong{font-weight:400;font-variant-numeric:tabular-nums}.side-rk .emp b{align-self:flex-end;height:0;margin-bottom:8px;overflow:visible;border-bottom:2.5px dotted var(--edge);opacity:.75}
+.side-rk p{margin:3px 0 0!important;font-size:1rem!important}.side-rk .nt{color:var(--soft);text-align:center}.side-rk .my{display:flex;justify-content:space-between;margin:6px 0 0!important;padding-top:6px;border-top:2.5px solid var(--rule);font-size:1.0625rem!important}
+.side-rk.thin{padding:7px 9px 8px;border-radius:16px;font-size:1rem}.side-rk.thin h2{font-size:1.0625rem;gap:0}.side-rk.thin h2 small,.side-rk.thin li strong{display:none}.side-rk.thin li{gap:6px;margin:0 -4px;padding:0 4px}.side-rk.thin .my{display:block;font-size:1rem!important}
+.cover .side-rk{order:10;width:100%;max-width:330px;justify-self:center;margin-top:4px}
+@media (min-width:1100px) and (min-height:560px){.cover .in>.side-rk{position:fixed;top:26px;left:calc(25% - 115px);width:250px;margin:0;translate:-50% 0}}
+
+/* 옆자리가 없는 화면: 위쪽 띠 밑에 한 줄 */
+.rkl{display:flex;justify-content:center;max-width:860px;margin:auto;padding:0 10px 5px;font-size:1rem;line-height:1.25}
+.rkl span{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;height:24px;padding:0 7px;background:var(--page);border:solid var(--ln);border-width:2px 0 2px 2px}.rkl span:first-child{border-radius:12px 0 0 12px}.rkl span:last-child{border-right-width:2px;border-radius:0 12px 12px 0}
+.rkl i{flex:none;font-style:normal;color:var(--hot)}.rkl b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.rkl .emp b{flex:0 1 44px;height:0;border-bottom:2.5px dotted var(--edge);translate:0 5px;overflow:visible}.rkl .me{background:#ffe14d}.rkl .sr{border:0;padding:0;background:none}
+@media (max-width:599px){.rkl>span:nth-child(n+4){display:none}.rkl>span:nth-child(3){border-right-width:2px;border-radius:0 12px 12px 0}}
+/* 제목 오른쪽 아래: 이번 주 1등 이름표 */
+.ttl{justify-self:center;display:grid;max-width:100%}.cover .king{position:relative;justify-self:end;display:flex;align-items:baseline;gap:6px;max-width:100%;margin:5px -8px 0 34px;padding:4px 14px 4px 32px;background:linear-gradient(#fff0a8,#ffd23f 62%);border:3px solid var(--ln);border-radius:16px;box-shadow:0 3px 0 var(--ln);color:var(--ink);font-size:1rem;line-height:1.3}
+.king svg{position:absolute;left:-12px;top:-7px;width:38px;height:auto;transform:rotate(-13deg)}.king span{flex:none}.king b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 1.25rem/1.25 var(--title)}.king em{flex:none;font-style:normal;font-variant-numeric:tabular-nums}
+.cover .king.free{margin-left:0;padding:3px 14px;background:var(--page);border-style:dashed;border-width:2.5px;box-shadow:none;white-space:nowrap}.cover .king.off{display:none}
 .stage.ranked .wall.l{display:none}

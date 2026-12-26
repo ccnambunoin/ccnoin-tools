@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>내기 한판 | 업무도구함</title>
+<meta name="theme-color" content="#ee5d4b">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<meta name="robots" content="noindex">
+<!-- 밖으로 나가는 길이 없는 화면: 적은 이름은 이 기기에만 남는다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="tool.css?v=7">
+<link rel="stylesheet" href="play-font.css?v=1">
+<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="pick.css?v=1">
+</head>
+<body class="look g-pick">
+<div id="home">
+  <header class="hi"><div class="wrap">
+    <nav aria-label="다른 화면"><a class="btn" href="index.html">업무도구함으로</a><button class="btn snd" type="button" data-snd></button></nav>
+    <div class="ttl"><i class="fc" id="hey" aria-hidden="true"></i><div><h1 class="pt">내기 한판</h1><p id="tip">오늘은 누가 쏠까?</p></div></div>
+  </div></header>
+  <main class="wrap">
+    <div class="set">
+      <section class="card" aria-labelledby="h1"><div class="top"><h2 id="h1">몇 명?</h2><div class="step" id="cnt"><button type="button" data-n="-1" aria-label="한 명 빼기">−</button><b id="n" aria-live="polite"></b><button type="button" data-n="1" aria-label="한 명 더하기">+</button></div></div>
+        <ol class="who" id="who"></ol><p class="fine">별명 적어도 되고, 비워 두면 번호로 불러요. 이 기기에만 남아요.<button type="button" id="clear">싹 비우기</button></p><p class="fine warn" id="full" aria-live="polite"></p></section>
+      <section class="card" aria-labelledby="h2"><h2 id="h2">뭐 걸까?</h2><ul class="pay" id="pay"></ul><div class="quick" id="quick" aria-label="골라 넣기"></div><p class="fine" id="rest"></p></section>
+      <section class="card old" id="old" hidden aria-labelledby="h3"><div class="top"><h2 id="h3">지난 내기</h2><button type="button" id="wipe">지우기</button></div><ul id="log"></ul></section>
+    </div>
+    <section class="how" aria-labelledby="h4"><h2 id="h4">뭘로 정할까?</h2><div class="modes" id="modes"></div></section>
+  </main>
+  <button class="btn down" type="button" id="down" hidden>다 적었으면 게임 고르기</button>
+</div>
+<div id="play" hidden>
+  <header class="gb"><button class="btn" type="button" id="back">다른 방법</button><h2 id="name"></h2><button class="btn snd" type="button" data-snd></button></header>
+  <p class="turn" id="turn" aria-live="polite"></p>
+  <div class="pit" id="pit"></div>
+  <div class="foot" id="foot"></div>
+</div>
+<script src="play-sound.js?v=3"></script>
+<script src="play.js?v=5"></script>
+<script src="pick-core.js?v=1"></script>
+<script src="pick.js?v=1"></script>
+</body>
+</html>

@@ -1,27 +1,73 @@
-/* 도시락 탑 쌓기: 화면과 상관없는 규칙. 좌우로 오가는 도시락을 눌러 떨어뜨리고, 밖으로 나온 만큼 잘려 나간다 */
+/* 도시락 탑 쌓기: 화면과 상관없는 규칙. 좌우로 오가는 도시락을 눌러 떨어뜨리고, 밖으로 나온 만큼 잘려 나간다.
+   연달아 딱 맞추면 찰떡 타임(대충 놓아도 착 붙는다). 가끔 반가운 도시락(황금, 왕, 1+1)과 까다로운 일(바람, 국물)이 하나씩 온다 */
 (root => {
-  const W = 360, TIME = 60, HIGH = 28, SPAN = 215, DT = 1 / 120, MIN = 9; /* HIGH: 도시락 하나의 높이. SPAN: 가운데에서 좌우로 움직이는 폭(멀리서 다가와서 볼 시간이 넉넉하다). MIN: 이보다 좁게 걸치면 떨어진다 */
-  /* w: 처음 너비. v: 빠르기(처음, 한 층마다 더하기, 끝). tol: 이만큼 어긋나도 딱 맞음. life: 떨어뜨려도 봐주는 횟수. sway: 탑이 흔들리는 폭(끝) */
-  const LEVELS = { easy: { w: 170, v: [125, 1.6, 200], tol: 12, life: 2, sway: 0 }, normal: { w: 155, v: [150, 2.6, 270], tol: 8, life: 1, sway: 0 }, hard: { w: 150, v: [180, 3.4, 340], tol: 6, life: 0, sway: 8 } };
+  const W = 360, TIME = 60, HIGH = 36, SPAN = 215, NEAR = 145, DT = 1 / 120, MIN = 9, FEVER = 6, RUSH = 10; /* HIGH: 도시락 하나의 높이. SPAN: 가운데에서 좌우로 움직이는 폭(멀리서 다가와서 볼 시간이 넉넉하다). NEAR: 찰떡 타임에는 가까이에서 바로바로 온다. MIN: 이보다 좁게 걸치면 떨어진다. RUSH: 마지막 이만큼은 점수 두 배 */
+  /* w: 처음 너비. v: 빠르기(처음, 한 층마다 더하기, 끝). tol: 이만큼 어긋나도 딱 맞음. soft: 처음 세 층은 이만큼 더 봐준다. life: 떨어뜨려도 봐주는 횟수. sway: 탑이 흔들리는 폭(끝).
+     grow: 딱 맞출 때마다 넓어지는 만큼, 세 번째마다 더. need: 찰떡 타임까지 연달아 몇 번(할 때마다 늘어난다). pt: 그냥 놓기, 딱 맞추기(연속 1, 2, 3번째부터). king: 왕 도시락이 더해 주는 너비와 적어도 이만큼(처음 너비의 몇 배), gold: 황금 도시락이 더해 주는 너비, end: 끝까지 버티면 층마다 주는 덤, trick: 까다로운 일이 오는지, help: 좁아지거나 떨어뜨리면 왕 도시락이 온다 */
+  const LEVELS = {
+    easy: { w: 172, v: [122, 1.5, 195], tol: 12, soft: 1.5, life: 3, sway: 0, grow: [6, 10], king: [52, .62], gold: 48, need: [3, 4, 5, 6], pt: [11, 13, 14, 15], end: 0, trick: false, help: true },
+    normal: { w: 160, v: [150, 2.6, 270], tol: 8, soft: 1.6, life: 2, sway: 0, grow: [2, 8], king: [32, .3], gold: 42, need: [3, 5, 6, 7], pt: [11, 12, 13, 14], end: 0, trick: true, help: true },
+    hard: { w: 150, v: [180, 3.4, 340], tol: 6, soft: 1.3, life: 1, sway: 8, grow: [0, 8], king: [12, 0], gold: 16, need: [4, 7, 9, 9], pt: [6, 7, 9, 12], end: 2, trick: true, help: false }
+  };
+  /* 몇 층부터 어디인지. name: 지나갈 때, shop: 끝 화면의 식당 이름 */
+  const PLACES = [[0, "구내식당", "구내식당 1호점"], [5, "사무실 창문", "창가 자리 식당"], [11, "옥상", "옥상 비둘기 식당"], [18, "구름", "구름 위 식당"], [27, "비행기 길", "비행기 옆 식당"], [37, "달", "달 전망 식당"], [48, "우주정거장", "우주정거장 구내식당"], [60, "외계인 동네", "외계인 단골 식당"]].map(([f, name, shop]) => ({ f, name, shop })), BONUS = 20;
+  const placeOf = n => { let i = PLACES.length - 1; while (i && n < PLACES[i].f) i--; return i; };
   class Game {
-    constructor(seed, level = "normal") { this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.n = 0; this.t = 0; this.acc = 0; this.score = 0; this.floor = 0; this.streak = 0; this.best = 0; this.exact = 0; this.life = this.lv.life; this.over = false; this.fell = false; this.boxes = [{ x: W / 2, w: this.lv.w, k: 0 }]; this.events = []; this.side = seed % 2 ? 1 : -1; this.deal(); }
+    constructor(seed, level = "normal") {
+      this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; let s = seed >>> 0 || 1; this.rnd = () => { s = s + 0x6D2B79F5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      this.n = 0; this.t = 0; this.acc = 0; this.score = 0; this.floor = 0; this.streak = 0; this.best = 0; this.exact = 0; this.life = this.lv.life; this.over = false; this.fell = false; this.events = []; this.boxes = [{ x: W / 2, w: this.lv.w, k: 0 }]; this.count = 1;
+      this.rice = 0; this.fevers = 0; this.fever = 0; this.hot = 0; /* rice: 모은 찰떡, fever: 남은 초, hot: 찰떡 타임에 쌓은 층(가장 많이) */ this.hotNow = 0; this.wind = null; this.help = false; this.turn = 0; this.trickAt = this.rnd() < .5 ? 1 : 0; this.last = ""; this.nextAt = 3; this.place = 0; this.rush = false; this.seen = {};
+      this.side = seed % 2 ? 1 : -1; this.deal();
+    }
     get top() { return this.boxes[this.boxes.length - 1]; }
     get speed() { const [a, b, c] = this.lv.v; return Math.min(c, a + b * this.floor); }
+    get need() { return this.lv.need[Math.min(this.fevers, this.lv.need.length - 1)]; }
+    /* 지금 도시락의 빠르기: 바람을 타면 빠르고, 거스르면 느리다 */
+    pace(c = this.cur) { return this.speed * (c.windy ? c.dir === this.wind?.dir ? 1.24 : .84 : 1); }
     /* 탑이 흔들리는 만큼(어려움): 여섯 층부터 조금씩 */
     get sway() { return this.lv.sway ? this.lv.sway * Math.min(1, Math.max(0, this.floor - 5) / 14) * Math.sin(this.t * 2.1) : 0; }
     get clear() { return this.over && !this.fell; }
-    deal() { this.side = -this.side; this.cur = { x: W / 2 + SPAN * this.side, w: this.top.w, dir: -this.side, k: this.boxes.length }; }
+    tell(k, d) { this.events.push({ k, ...d }); }
+    /* 다음에 올 특별한 것: 반가운 것과 까다로운 것이 번갈아 온다. 쉬움은 반가운 것만 */
+    pick() {
+      const w = this.top.w / this.lv.w, trick = this.lv.trick && this.turn % 2 === 1; this.turn++;
+      if (trick) return ++this.trickAt % 2 ? "wind" : "soup";
+      if (w < .42 && this.lv.help) return "king"; const L = ["gold", "twin", ...(w < .85 ? ["king"] : [])].filter(k => k !== this.last); return L[Math.floor(this.rnd() * L.length)];
+    }
+    deal() {
+      this.side = -this.side; let kind = "", windy = false; const hot = this.fever > 0, w = this.top.w;
+      if (this.help) { kind = "king"; this.help = false; }
+      else if (this.wind) { if (this.wind.warn) { this.wind.warn = false; this.tell("gust"); } windy = true; }
+      else if (!hot && this.floor >= this.nextAt && TIME - this.t > 5) { const k = this.pick(); this.last = k; if (k === "wind") { this.wind = { dir: this.rnd() < .5 ? 1 : -1, n: 3, warn: true, ok: true }; this.tell("wind", { dir: this.wind.dir }); } else kind = k; }
+      if (kind) { this.tell(kind, { first: !this.seen[kind] }); this.seen[kind] = (this.seen[kind] || 0) + 1; this.nextAt = this.floor + 4 + Math.floor(this.rnd() * 3); }
+      const span = hot ? NEAR : SPAN, mid = this.top.x, b = mid + span * this.side; this.cur = { x: b, b, mid, span, /* 탑이 옆으로 쏠려도 양쪽에서 똑같은 거리를 온다 */ w: kind === "king" ? Math.min(this.lv.w, Math.max(w + this.lv.king[0], this.lv.w * this.lv.king[1])) : w, dir: -this.side, k: this.count++, kind, windy, at: this.t };
+    }
     step() {
-      if (this.over) return; this.t = ++this.n / 120; const c = this.cur; c.x += c.dir * this.speed * DT; if (c.x > W / 2 + SPAN) { c.x = 2 * (W / 2 + SPAN) - c.x; c.dir = -1; } else if (c.x < W / 2 - SPAN) { c.x = 2 * (W / 2 - SPAN) - c.x; c.dir = 1; }
-      if (this.t >= TIME) { this.over = true; this.score += 5 * this.floor; /* 끝까지 버틴 덤은 쌓은 층만큼 */ this.events.push({ k: "go" }); }
+      if (this.over) return; this.t = ++this.n / 120; const c = this.cur, R = c.mid + c.span, L = c.mid - c.span; c.b += c.dir * this.pace(c) * DT; if (c.b > R) { c.b = 2 * R - c.b; c.dir = -1; } else if (c.b < L) { c.b = 2 * L - c.b; c.dir = 1; }
+      c.x = c.b + (c.kind === "soup" ? (this.lv.sway ? 11 : 8) * Math.sin((this.t - c.at) * 7) : c.windy && this.lv.sway ? 4 * Math.sin(this.t * 6) : 0); /* 국물은 출렁출렁 */
+      if (this.fever > 0 && (this.fever -= DT) <= 0) { this.fever = 0; this.rice = 0; this.nextAt = Math.max(this.nextAt, this.floor + 2); this.tell("cool", { n: this.hotNow }); }
+      if (!this.rush && this.t >= TIME - RUSH) { this.rush = true; this.tell("rush"); }
+      if (this.t >= TIME) { this.over = true; this.plus = this.lv.end * this.floor; this.score += this.plus; /* 끝까지 버틴 덤은 쌓은 층만큼 */ this.tell("go", { got: this.plus }); }
     }
     run(sec) { this.acc += Math.min(.1, Math.max(0, sec)); while (this.acc >= DT && !this.over) { this.step(); this.acc -= DT; } }
+    /* 한 층(1+1 은 두 층) 올리기 */
+    put(x, w, c) { const n = c.kind === "twin" ? 2 : 1; for (let i = 0; i < n; i++) { this.boxes.push({ x, w, k: c.k + i * 7, kind: c.kind, hot: this.fever > 0 }); this.floor++; } if (this.fever > 0) { this.hotNow += n; this.hot = Math.max(this.hot, this.hotNow); } const p = placeOf(this.floor); if (p > this.place) { this.place = p; const got = BONUS * (this.rush ? 2 : 1); this.score += got; this.tell("place", { i: p, got }); } return n; }
+    gust(ok) { const w = this.wind; if (!w || w.warn) return; w.ok = w.ok && ok; if (ok && --w.n > 0) return; this.wind = null; this.nextAt = this.floor + 4 + Math.floor(this.rnd() * 3); const got = w.ok ? this.rush ? 50 : 25 : 0; this.score += got; this.tell("calm", { got }); }
     drop() {
-      if (this.over) return null; const c = this.cur, top = this.top, d = c.x - (top.x + this.sway), a = Math.abs(d), left = c.w - a;
-      if (a <= this.lv.tol) { this.streak++; this.exact++; this.best = Math.max(this.best, this.streak); this.floor++; const got = 10 + 5 * Math.min(this.streak, 3); this.score += got; const w = this.streak % 3 === 0 ? Math.min(this.lv.w, c.w + 12) : c.w; this.boxes.push({ x: top.x, w, k: c.k }); this.deal(); return { k: "exact", got, streak: this.streak, wide: w > c.w }; }
-      this.streak = 0; if (left < MIN) { if (this.life > 0) { this.life--; this.deal(); return { k: "save", d }; } this.over = this.fell = true; return { k: "fall", d }; }
-      this.floor++; this.score += 10; const cut = { x: top.x + d + Math.sign(d) * left / 2, w: a, side: Math.sign(d) }; this.boxes.push({ x: top.x + d / 2, w: left, k: c.k }); this.deal(); return { k: "cut", got: 10, cut, left };
+      if (this.over || this.t - this.cur.at < .15) return null; /* 방금 나온 도시락은 연타에 떨어지지 않는다 */
+      const c = this.cur, top = this.top, lv = this.lv, d = c.x - (top.x + this.sway), a = Math.abs(d), more = (c.w - top.w) / 2, left = (c.w + top.w) / 2 - a, hot = this.fever > 0, kind = c.kind, X = this.rush ? 2 : 1;
+      let tol = lv.tol * (this.floor < 3 ? lv.soft : 1) * (kind === "gold" ? 1.3 : kind === "soup" ? 1.5 : 1); if (hot) tol = Math.max(tol, Math.min(lv.tol * 2.8, c.w * .6)); if (kind === "king") tol = more + lv.tol * 1.5;
+      if (a <= tol) {
+        this.streak++; this.exact++; this.best = Math.max(this.best, this.streak); const wide = lv.grow[0] + (this.streak % 3 ? 0 : lv.grow[1]) + (kind === "gold" ? lv.gold : 0), w = Math.min(lv.w, c.w + wide), n = kind === "twin" ? 2 : 1, got = (lv.pt[Math.min(this.streak, 3)] * n + (hot ? 3 : 0) + (kind === "gold" ? 30 : kind === "soup" ? 20 : 0)) * X;
+        this.score += got; this.put(top.x, w, c); this.gust(true); let start = false; if (!hot && ++this.rice >= this.need) { start = true; this.fevers++; this.fever = FEVER; this.hotNow = 0; this.wind = null; this.tell("fever"); }
+        this.deal(); return { k: "exact", got, streak: this.streak, wide: w > top.w, near: a > lv.tol, kind, n, fever: hot, start, from: top.w };
+      }
+      this.streak = 0; this.rice = 0;
+      if (left < MIN) { this.gust(false); if (this.life > 0) { this.life--; this.help = lv.help; this.deal(); return { k: "save", d, kind, n: kind === "twin" ? 2 : 1 }; } this.over = this.fell = true; return { k: "fall", d, kind }; }
+      const got = lv.pt[0] * (kind === "twin" ? 2 : 1) * X, s = Math.sign(d), x = top.x + (d - s * more) / 2, cut = { x: x + s * (left / 2 + (c.w - left) / 2), w: c.w - left, side: s }; this.score += got; const n = this.put(x, left, c); this.gust(true);
+      if (lv.help && left < lv.w * .3 && this.floor >= (this.helpAt || 0)) { this.help = true; this.helpAt = this.floor + 9; } /* 너무 좁아지면 왕 도시락이 구하러 온다 */
+      this.deal(); return { k: "cut", got, cut, left, kind, n, fever: hot };
     }
   }
-  root.LUNCH = { W, TIME, HIGH, SPAN, MIN, LEVELS, Game };
+  root.LUNCH = { W, TIME, HIGH, SPAN, NEAR, MIN, FEVER, RUSH, LEVELS, PLACES, placeOf, Game };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -203,11 +203,8 @@ body:not(.many) .top .wrap{min-height:146px}
 .here>.pic{outline:3px solid var(--work);outline-offset:3px}
 
 .none{padding:6px 0 30px;max-width:34em}
-/* 디아·코니·루: 찾는 도구가 없을 때(루), 개인정보 쪽지(자물쇠 든 루), 맨 아래(셋) */
+/* 홈에는 캐릭터를 늘어놓지 않는다: 게임 칸의 셋과, 찾는 도구가 없을 때 나오는 루만 */
 .none.ru{min-height:132px;padding-left:112px;background:url(img/ru.webp) 0 0/auto 118px no-repeat}
-.note{position:relative}.note::after{content:"";position:absolute;right:14px;bottom:12px;width:66px;height:76px;background:url(img/ru-lock.webp) center bottom/contain no-repeat;pointer-events:none}
-@media (max-width:22em){.note::after{width:46px;height:54px;right:8px;bottom:8px}}
-.pals{display:flex;align-items:flex-end;gap:4px;margin:0 0 0 auto;height:84px}.pals img{display:block;height:84px;width:auto}
 .none b{display:block;font-size:1.25rem;margin-bottom:4px}
 .none .ask{padding:0;color:var(--brand);text-decoration:underline;text-underline-offset:5px}
 
@@ -349,13 +346,6 @@ dialog::backdrop{background:rgb(20 34 16/.6)}
 @keyframes hopshade{0%,100%{transform:none}50%{transform:scaleX(.62)}}
 @media (prefers-reduced-motion:reduce){.trio i.hop em{background-position-x:calc(var(--b)*12.5%)}}
 
-/* 빈자리에 서는 친구들. 그림마다 한 명(작은 그림에서는 뺀다), 맨 아래 줄 위에 여섯 명 */
-.pal{position:absolute;bottom:0;left:var(--x);width:27%;aspect-ratio:154/147;background:url(img/pals.webp?v=1) calc(var(--p)*100%/9) 0/1000% 100%;pointer-events:none}
-main{align-self:stretch;display:flex;flex-direction:column}
-.day{display:flex;justify-content:space-between;margin:auto 0 -40px;padding-top:34px;pointer-events:none}
-.day i{flex:0 1 112px;aspect-ratio:220/210;background:url(img/pals-day.webp?v=1) calc(var(--p)*20%) 0/600% 100%}
-@media (max-width:68.75em){.day{margin-bottom:-14px}}
-@media (max-width:40em){.day{margin-inline:-8px}.pal{width:31%}}
 .play u{font-weight:700;text-underline-offset:5px;text-decoration-thickness:1px}
 @media (prefers-color-scheme:dark){.play{background:#4f8168;color:#fff}}
 </style>
@@ -393,10 +383,10 @@ main{align-self:stretch;display:flex;flex-direction:column}
 <nav class="cats" id="cats" aria-label="카테고리" hidden><div class="wrap"><div class="catbar" id="catbar"></div></div></nav>
 
 <div class="wrap body">
-  <main><div id="mine"></div><div id="main"></div><div class="day" aria-hidden="true"><i style="--p:0"></i><i style="--p:1"></i><i style="--p:2"></i><i style="--p:3"></i><i style="--p:4"></i><i style="--p:5"></i></div></main>
+  <main><div id="mine"></div><div id="main"></div></main>
   <aside class="side" aria-label="안내">
     <section class="note" id="note"></section>
-    <a class="play" href="play.html"><svg viewBox="0 0 240 46" preserveAspectRatio="none" aria-hidden="true"><g stroke="#1b3319" stroke-width="2" stroke-linejoin="round"><path d="M0 2Q120 24 240 0" fill="none"/><path d="M4 4l27 4-12 25Z" fill="#cb410b"/><path d="M38 9l27 3-12 25Z" fill="#fff"/><path d="M72 12l27 2-12 25Z" fill="#f2b705"/><path d="M106 14l27 0-12 25Z" fill="#2f6330"/><path d="M140 14l27-2-12 25Z" fill="#f9b3a6"/><path d="M174 11l27-3-12 25Z" fill="#cb410b"/><path d="M208 7l27-4-12 25Z" fill="#f2b705"/></g></svg><b>쉬는 시간 게임</b><span>여섯 가지, 한 판에 1~3분</span><span class="trio" id="trio" aria-hidden="true"><i><em></em></i><i><em></em></i><i><em></em></i></span><u>한 판 하러 가기</u></a>
+    <a class="play" href="play.html"><svg viewBox="0 0 240 46" preserveAspectRatio="none" aria-hidden="true"><g stroke="#1b3319" stroke-width="2" stroke-linejoin="round"><path d="M0 2Q120 24 240 0" fill="none"/><path d="M4 4l27 4-12 25Z" fill="#cb410b"/><path d="M38 9l27 3-12 25Z" fill="#fff"/><path d="M72 12l27 2-12 25Z" fill="#f2b705"/><path d="M106 14l27 0-12 25Z" fill="#2f6330"/><path d="M140 14l27-2-12 25Z" fill="#f9b3a6"/><path d="M174 11l27-3-12 25Z" fill="#cb410b"/><path d="M208 7l27-4-12 25Z" fill="#f2b705"/></g></svg><b>쉬는 시간 게임</b><span>아홉 가지, 한 판에 1~3분</span><span class="trio" id="trio" aria-hidden="true"><i><em></em></i><i><em></em></i><i><em></em></i></span><u>한 판 하러 가기</u></a>
     <section class="recent mini" id="recent" hidden></section>
   </aside>
 </div>
@@ -406,14 +396,13 @@ main{align-self:stretch;display:flex;flex-direction:column}
   <a href="https://ccnoin.or.kr" target="_blank" rel="noopener" title="복지관 홈페이지">사단법인 동부디아코니아 춘천남부노인복지관</a>
   <img class="corp" src="img/diakonia.webp" alt="세상을 바꾸는 디아코니아, 사단법인 동부디아코니아" width="141" height="38" loading="lazy">
   <span>도구함 담당 권용인</span>
-  <span class="pals" title="디아, 코니, 루"><img src="img/dia-hi.webp" alt="사슴 디아" width="58" height="84" loading="lazy"><img src="img/koni-hi.webp" alt="곰 코니" width="62" height="84" loading="lazy"><img src="img/ru-hi.webp" alt="양 루" width="67" height="84" loading="lazy"></span>
 </div></footer>
 <div class="phonebar" id="phonebar"></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg" id="dlgBody"></div></dialog>
 
 <!-- v 숫자: 그 파일을 고칠 때마다 하나씩 올린다(직원 화면에 옛 파일과 새 파일이 섞이지 않게) -->
-<script src="shared.js?v=1"></script>
-<script src="tools.js?v=5"></script>
+<script src="shared.js?v=2"></script>
+<script src="tools.js?v=6"></script>
 <script src="find.js?v=1"></script>
 <script>
 /* 직원 의견함 화면. 의견이 쌓이는 구글 시트 주소는 idea.html 안에서 바꿉니다. */
@@ -560,10 +549,7 @@ const pvIcon = s => `<svg class="pvi" viewBox="0 0 24 24" fill="none" stroke="cu
 const pvMark = (t, small) => { const p = PRIVACY.states[stateOf(t)]; return `<span class="pv" title="${esc(p.label)}">${pvIcon(stateOf(t))}${small || !p.short ? esc(small && p.short || p.label) : `<i class="f">${esc(p.label)}</i><i class="s">${esc(p.short)}</i>`}</span>`; };
 
 const SPROUT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path fill="currentColor" d="M12 14C5 14 3 10 3 5c6 0 9 3 9 9zM12.6 11c0-5 3-8 8.4-8 0 5-2.4 8-8.4 8z"/></svg>`;
-/* 도구마다 옆에 서는 친구: [img/pals.webp 의 몇 번째, 왼쪽에서 몇 %]. 새 도구는 인사하는 친구가 선다 */
-const PALS = { "meal-queue": [0, 1], "photo-stamp": [1, 74], "pdf-tool": [2, 33], "photo-tool": [3, 1], "mask-tool": [4, 70], "eval-bot": [5, 72], "roster-clean": [6, 38], idea: [7, 71] };
-const palOf = (id, z) => { if (z === "s") return ""; const [p, x] = PALS[id] || [8 + id.length % 2, 72]; return `<i class="pal" style="--p:${p};--x:${x}%" aria-hidden="true"></i>`; };
-const pic = (t, z = "s") => `<span class="pic" style="--field:var(--f-${CATS[t.cat]?.color || "lime"})"><svg class="art" viewBox="0 0 280 186" aria-hidden="true">${artOf(t)}</svg>${palOf(t.id, z)}</span>`;
+const pic = t => `<span class="pic" style="--field:var(--f-${CATS[t.cat]?.color || "lime"})"><svg class="art" viewBox="0 0 280 186" aria-hidden="true">${artOf(t)}</svg></span>`;
 const star = t => `<button class="star" type="button" data-star="${esc(t.id)}" aria-pressed="${favs.includes(t.id)}" aria-label="${esc(t.name)} 별표" title="별표">${svg("star")}</button>`;
 /* 작은 그림에는 별 대신 ⋯ 하나. 누르면 사용법, 별표, 고장 신고가 나온다 */
 const more = t => `<button class="star more" type="button" data-help="${esc(t.id)}" aria-label="${esc(t.name)} 사용법과 별표" title="사용법과 별표"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
@@ -577,12 +563,12 @@ const tile = (t, z) => {
   const pins = t.links.filter(l => l.pin && (z !== "s" || l.label === "관리 화면")).map(l => `<a class="txt" ${linkAttrs(t, l)}>${esc(l.label)}</a>`).join("");
   const warn = stateOf(t) === "local" || !mainLink(t) ? "" : pvMark(t);
   const info = (z === "s" ? "" : `<div><span class="tool">${esc(t.name)}</span>${helpBtn(t)}</div>`) + (warn || pins ? `<div class="foot">${warn}<span class="pins">${pins}</span></div>` : "");
-  return `<li class="tile${mainLink(t) ? "" : " soon"}" data-spot="${esc(t.id)}">${pic(t, z)}${nameLink(t, z)}${info ? `<div class="info">${info}</div>` : ""}${!mainLink(t) ? "" : z === "s" ? more(t) : star(t)}</li>`;
+  return `<li class="tile${mainLink(t) ? "" : " soon"}" data-spot="${esc(t.id)}">${pic(t)}${nameLink(t, z)}${info ? `<div class="info">${info}</div>` : ""}${!mainLink(t) ? "" : z === "s" ? more(t) : star(t)}</li>`;
 };
 const board = (l, z, more = "") => `<ul class="z-${z}${z === "s" ? " mini" : ""}">${l.map(t => tile(t, z)).join("")}${more}</ul>`;
 
 const askEl = (cls, html) => `<a class="${cls}" href="${IDEA}">${html}</a>`;
-const blankTile = (t = "이런 도구가 있으면 좋겠어요", z = "m") => `<li class="tile blank"><span class="pic"><svg class="art" viewBox="0 0 280 186" aria-hidden="true" style="--draw:var(--ink)">${PENCIL}</svg>${palOf("idea", z)}</span>
+const blankTile = (t = "이런 도구가 있으면 좋겠어요") => `<li class="tile blank"><span class="pic"><svg class="art" viewBox="0 0 280 186" aria-hidden="true" style="--draw:var(--ink)">${PENCIL}</svg></span>
   <h3 class="name">${askEl("go", t)}</h3><p>그림만 고르면 의견이 돼요</p></li>`;
 
 /* 게임 칸의 셋: 마우스를 올리거나 손가락으로 누르면 뛰고, 떼면 뛰던 것을 마치고 내려와 선다 */
@@ -619,17 +605,17 @@ function render() {
   if (!list.length) {
     h = `<div class="none ru"><b>찾는 도구가 없어요</b>다른 말로 찾아보시거나, 필요한 도구를 알려주세요.<br>${askEl("ask", "의견 남기기")}</div>${head("대신 이런 도구가 있어요")}${board([...new Set([...recent, ...favs, ...TOOLS.map(t => t.id)])].map(find).filter(Boolean).slice(0, 3), sizeOf(3))}`;
   } else if (query) {
-    h = head(`‘${esc(query)}’ 찾은 결과`, list.length) + board(list, sizeOf(list.length), blankTile("찾는 게 없나요?", sizeOf(list.length)));
+    h = head(`‘${esc(query)}’ 찾은 결과`, list.length) + board(list, sizeOf(list.length), blankTile("찾는 게 없나요?"));
   } else if (!home) {
     h = head(esc(filter), list.length, `<button class="txt back" type="button" data-f="${ALL}">${svg("arrow")}전체 보기</button>`) + board(list, sizeOf(list.length));
   } else if (sizeOf(list.length) !== "s") {
-    h = `<h2 class="sr">${ALL}</h2>` + board(MANY ? list : favFirst(list), sizeOf(list.length), blankTile(undefined, sizeOf(list.length)));
+    h = `<h2 class="sr">${ALL}</h2>` + board(MANY ? list : favFirst(list), sizeOf(list.length), blankTile());
   } else {
     h = `<div class="groups">${[...LIVE, REST].map(c => {
       const own = list.filter(t => homeOf(t) === c), all = list.filter(t => inCat(t, c)).length; if (!own.length) return "";
       const late = own.slice(SHOW).filter(isNew).slice(0, 2), six = [...own.slice(0, SHOW - late.length), ...late];   /* 뒤쪽에 숨을 새 도구는 앞으로 */
       return `<section class="group" style="--n:${Math.max(2, six.length)}">${head(esc(c), 0, own.length > SHOW ? `<button class="txt" type="button" data-f="${esc(c)}" aria-label="${esc(c)} ${all}개 모두 보기">${all}개 모두 보기</button>` : "")}${board(six, "s")}</section>`;
-    }).join("")}<section class="group" style="--n:2">${head("찾는 게 없나요?")}<ul class="z-s">${blankTile(undefined, "s")}</ul></section></div>`;
+    }).join("")}<section class="group" style="--n:2">${head("찾는 게 없나요?")}<ul class="z-s">${blankTile()}</ul></section></div>`;
   }
   $("#main").innerHTML = h;
   document.body.classList.toggle("asking", !!query);

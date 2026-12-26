@@ -42,23 +42,63 @@ window.SND = (() => {
     pop: t => tone({ f: 420, f1: 980, t, len: .09, vol: .22 }), rule: t => { bell(hz(83), t, .2, .3); bell(hz(88), t + .12, .2, .5); },
     /* 결재해주세요!, 도장 쾅 */
     stamp: t => { thud(t, .62, 176, .15); hiss({ t, len: .05, vol: .3, type: "lowpass", f: 1400 }); hiss({ t: t + .05, len: .09, vol: .06, f: 3800, q: .8 }); },
+    /* 결재해주세요!: 도장 폭풍, 큰 묶음 도장, 황금 서류, 급한 서류 */
+    storm: t => { hiss({ t, len: .34, vol: .2, f: 420, f1: 5200, q: 1.2, at: .2 }); [0, .09, .18].forEach((a, i) => thud(t + a, .34 + i * .08, 150 + i * 26, .1)); [72, 76, 79, 84, 88].forEach((m, i) => bell(hz(m), t + .24 + i * .045, .19, .5)); clap(t + .3, .22); thud(t + .3, .6, 190, .22); },
+    bigstamp: t => { hiss({ t, len: .05, vol: .16, f: 900, f1: 2600, q: 1.4, at: .03 }); thud(t + .05, .85, 200, .26); hiss({ t: t + .05, len: .08, vol: .42, type: "lowpass", f: 1500 }); thud(t + .17, .26, 120, .14); [79, 84, 91].forEach((m, i) => bell(hz(m), t + .1 + i * .05, .12, .4)); },
+    gold: t => { [88, 91, 95, 100, 103].forEach((m, i) => bell(hz(m), t + i * .055, .15 - i * .012, .5)); hiss({ t: t + .05, len: .3, vol: .05, type: "highpass", f: 6200, at: .08 }); },
+    rush: t => { [0, .13, .26].forEach((a, i) => { tone({ f: i % 2 ? 988 : 784, t: t + a, len: .1, vol: .13, type: "square", lp: 2400 }); wood(i % 2 ? 1320 : 1046, t + a, .14, .09); }); hiss({ t: t + .4, len: .07, vol: .16, f: 2300, q: 1.2 }); },
     paper: t => { hiss({ t, len: .13, vol: .16, f: 2600, f1: 5400, q: .7, at: .03 }); hiss({ t: t + .07, len: .06, vol: .08, type: "highpass", f: 5200 }); },
     swish: t => { hiss({ t, len: .24, vol: .24, f: 900, f1: 4600, q: 1.4, at: .07 }); }, /* 반려한 서류가 휙 */
     pen: t => [0, .07, .13].forEach((a, i) => hiss({ t: t + a, len: .06, vol: .15, f: 3000 + i * 500, q: 2.5, at: .012 })),
     /* 퇴근길 */
     near: t => { hiss({ t, len: .16, vol: .17, f: 1500, f1: 520, q: 2, at: .03 }); }, coffee: t => { bell(hz(79), t, .15, .3); bell(hz(84), t + .07, .15, .3); bell(hz(91), t + .14, .13, .55); }, guard: t => { tone({ f: 620, f1: 180, t, len: .3, vol: .2, type: "triangle" }); hiss({ t, len: .22, vol: .22, type: "highpass", f: 2600 }); },
-    hurt: t => { thud(t, .7, 210, .24); hiss({ t, len: .2, vol: .3, type: "lowpass", f: 1800 }); tone({ f: 330, f1: 82, t: t + .12, len: .5, vol: .15, type: "sawtooth", lp: 900 }); }, horn: t => [0, .17].forEach(a => { tone({ f: 415, t: t + a, len: .11, vol: .06, type: "square", lp: 1300 }); tone({ f: 523, t: t + a, len: .11, vol: .05, type: "square", lp: 1300 }); }), door: t => { bell(hz(76), t, .18, .4); bell(hz(72), t + .17, .18, .6); }, /* 다음 곳으로 */
+    hurt: t => { thud(t, .7, 210, .24); hiss({ t, len: .2, vol: .3, type: "lowpass", f: 1800 }); tone({ f: 330, f1: 82, t: t + .12, len: .5, vol: .15, type: "sawtooth", lp: 900 }); }, ring: t => [0, .62].forEach(b => { for (let i = 0; i < 10; i++) tone({ f: i % 2 ? 1046 : 1318, t: t + b + i * .045, len: .05, vol: .07, type: "square", lp: 2800 }); }), /* 따르릉, 따르릉 */ horn: t => [0, .17].forEach(a => { tone({ f: 415, t: t + a, len: .11, vol: .06, type: "square", lp: 1300 }); tone({ f: 523, t: t + a, len: .11, vol: .05, type: "square", lp: 1300 }); }), door: t => { bell(hz(76), t, .18, .4); bell(hz(72), t + .17, .18, .6); }, /* 다음 곳으로 */
     /* 틀린그림찾기 */
     find: (t, n = 0) => { const k = UP[Math.min(6, Math.max(0, n - 1))]; [79, 84, 91].forEach((m, i) => bell(hz(m + k), t + i * .055, .13, .36)); },
     /* 졸지 마! */
     wake: (t, n = 0) => { const k = UP[Math.min(8, Math.max(0, n - 1))]; tone({ f: 300, f1: 1050, t, len: .12, vol: .2, type: "triangle" }); bell(hz(81 + k), t + .06, .16, .28); }, yawn: t => tone({ f: 250, f1: 168, t, len: .5, vol: .045, type: "triangle", at: .16 }), snore: t => { hiss({ t, len: .36, vol: .045, f: 260, q: 5, at: .16 }); }, bust: t => { [0, .13].forEach(a => tone({ f: 196, f1: 176, t: t + a, len: .11, vol: .16, type: "square", lp: 900 })); },
+    /* 붕어빵 나왔습니다!: 반죽 치이익, 틀 철컥, 탈 때 푸쉬익 */
+    sizzle: t => { hiss({ t, len: .42, vol: .17, type: "highpass", f: 4200, f1: 2600, at: .03 }); [.03, .11, .17, .26].forEach((a, i) => hiss({ t: t + a, len: .03, vol: .13, f: 3600 + (i * 830) % 1900, q: 5 })); },
+    clack: t => { hiss({ t, len: .03, vol: .24, f: 2900, q: 2 }); tone({ f: 640, f1: 420, t, len: .07, vol: .14, type: "square", lp: 2400 }); hiss({ t: t + .07, len: .04, vol: .2, f: 1900, q: 2 }); thud(t + .07, .34, 190, .11); },
+    fizz: t => { hiss({ t, len: .5, vol: .2, f: 2600, f1: 620, q: .8, at: .05 }); tone({ f: 300, f1: 92, t: t + .06, len: .36, vol: .14, type: "sawtooth", lp: 700 }); },
+    /* 송영차 나갑니다!: 부릉, 야옹, 신호 띵동 */
+    vroom: t => { [0, .05, .1, .15, .2].forEach((a, i) => tone({ f: 88 + i * 15, f1: 100 + i * 17, t: t + a, len: .065, vol: .2 - i * .022, type: "sawtooth", lp: 720 + i * 130 })); hiss({ t: t + .02, len: .24, vol: .08, type: "lowpass", f: 900, at: .04 }); },
+    meow: t => { tone({ f: 620, f1: 900, t, len: .13, vol: .13, type: "sawtooth", lp: 1900, at: .03 }); tone({ f: 900, f1: 500, t: t + .1, len: .26, vol: .14, type: "sawtooth", lp: 1700, at: .03 }); },
+    green: (t) => { bell(hz(84), t, .18, .34); bell(hz(79), t + .13, .18, .55); },
+    /* 몰래 한 입: 냠, 바삭, 꿀꺽, 삐걱 */
+    munch: (t, n = 0) => { const k = (n % 2) * 40; tone({ f: 250 + k, f1: 150 + k, t, len: .07, vol: .2, type: "triangle" }); hiss({ t: t + .02, len: .05, vol: .09, type: "lowpass", f: 1300 }); },
+    crunch: (t, n = 0) => { [0, .028, .06].forEach((a, i) => hiss({ t: t + a, len: .034, vol: .24 - i * .05, f: 3400 + (n % 3) * 500 - i * 700, q: 1.3 })); tone({ f: 210, f1: 120, t, len: .06, vol: .14, type: "triangle" }); },
+    gulp: t => { tone({ f: 210, f1: 460, t, len: .08, vol: .22 }); tone({ f: 420, f1: 170, t: t + .09, len: .12, vol: .24 }); },
+    creak: t => { [0, .05, .1, .15].forEach((a, i) => tone({ f: 300 + i * 46, f1: 340 + i * 46, t: t + a, len: .055, vol: .09, type: "sawtooth", lp: 1500 })); },
     /* 도시락 탑 */
     drop: t => { wood(240, t, .4, .12); thud(t, .3, 130, .1); }, fit: (t, n = 0) => { const k = UP[Math.min(UP.length - 1, Math.max(0, n - 1))]; wood(300, t, .3, .1); [0, 4, 7].forEach((m, i) => bell(hz(74 + k + m), t + .02 + i * .03, .11, .32)); }, slice: t => { hiss({ t, len: .1, vol: .2, f: 5200, f1: 2200, q: 1.2 }); wood(210, t + .02, .32, .12); },
-    crash: t => { for (let i = 0; i < 9; i++) { const a = i * .075 + (i % 3) * .013; wood(170 + (i * 97) % 260, t + a, .32 - i * .02, .14); hiss({ t: t + a, len: .07, vol: .13, f: 900 + (i * 523) % 2400, q: 1 }); } thud(t + .62, .6, 130, .3); }
+    crash: t => { for (let i = 0; i < 9; i++) { const a = i * .075 + (i % 3) * .013; wood(170 + (i * 97) % 260, t + a, .32 - i * .02, .14); hiss({ t: t + a, len: .07, vol: .13, f: 900 + (i * 523) % 2400, q: 1 }); } thud(t + .62, .6, 130, .3); },
+    /* 도시락 탑: 찰떡 타임, 바람, 국물, 왕 도시락, 황금 도시락, 새 풍경 */
+    mochi: (t, n = 0) => { const k = UP[Math.min(UP.length - 1, Math.max(0, n - 1))]; tone({ f: hz(55 + k), f1: hz(67 + k), t, len: .13, vol: .26, type: "triangle" }); tone({ f: hz(79 + k), f1: hz(74 + k), t: t + .07, len: .1, vol: .14 }); thud(t, .34, 150, .09); },
+    gust: t => { hiss({ t, len: .75, vol: .2, f: 480, f1: 1500, q: 2.4, at: .24 }); hiss({ t: t + .3, len: .6, vol: .13, f: 1300, f1: 560, q: 3, at: .16 }); },
+    slosh: t => { [[0, 300, 520], [.13, 460, 260], [.27, 280, 480]].forEach(([a, f, f1]) => { tone({ f, f1, t: t + a, len: .13, vol: .16, at: .02 }); hiss({ t: t + a, len: .11, vol: .08, type: "lowpass", f: 900, at: .02 }); }); },
+    crown: t => { [[67, 0], [67, .11], [72, .22]].forEach(([m, a], i) => { [0, 4, 7].forEach(c => tone({ f: hz(m + c), t: t + a, len: i > 1 ? .42 : .09, vol: .07, type: "sawtooth", lp: 2000, at: .01 })); thud(t + a, .26, 120, .1); }); },
+    gleam: t => { [84, 88, 91, 96].forEach((m, i) => bell(hz(m), t + i * .05, .12, .4)); hiss({ t: t + .1, len: .35, vol: .04, type: "highpass", f: 7000, at: .08 }); },
+    up: t => { tone({ f: 260, f1: 1040, t, len: .32, vol: .16, type: "triangle", at: .03 }); hiss({ t, len: .34, vol: .12, f: 700, f1: 4200, q: 1.2, at: .1 }); [79, 84].forEach((m, i) => bell(hz(m), t + .28 + i * .08, .13, .34)); },
+    /* 졸지 마!: 각성 타임, 각성 끝, 간식 왔다, 접시, 전등 */
+    jolt: t => { hiss({ t, len: .3, vol: .13, f: 600, f1: 4600, q: 1.4, at: .16 }); tone({ f: 200, f1: 1250, t, len: .28, vol: .15, type: "sawtooth", lp: 2300, at: .05 }); [76, 79, 83, 88].forEach((m, i) => bell(hz(m), t + .26 + i * .05, .16, .42)); thud(t + .26, .4, 170, .14); },
+    sigh: t => { tone({ f: 540, f1: 190, t, len: .55, vol: .14, type: "triangle", at: .05 }); hiss({ t: t + .03, len: .55, vol: .09, f: 1500, f1: 420, q: 1.4, at: .14 }); },
+    dingdong: t => { bell(hz(88), t, .24, .55); bell(hz(84), t + .26, .24, .8); },
+    clink: t => { tone({ f: 2350, t, len: .05, vol: .12 }); bell(hz(96), t + .012, .1, .2); hiss({ t, len: .02, vol: .12, f: 4600, q: 2 }); },
+    click: t => { hiss({ t, len: .022, vol: .32, f: 2500, q: 2 }); tone({ f: 900, f1: 420, t, len: .035, vol: .2, type: "square", lp: 2600 }); hiss({ t: t + .06, len: .025, vol: .24, f: 1500, q: 2 }); },
+    /* 도장 쾅: 도장에 불붙음, 쪽지 와르르 */
+    ignite: t => { hiss({ t, len: .42, vol: .2, f: 380, f1: 3200, q: .8, at: .14 }); tone({ f: 130, f1: 520, t, len: .34, vol: .13, type: "sawtooth", lp: 1500, at: .08 }); [.3, .37, .45, .54].forEach((a, i) => hiss({ t: t + a, len: .035, vol: .13, f: 2400 + (i * 910) % 1700, q: 5 })); [72, 76, 79, 84].forEach((m, i) => bell(hz(m), t + .3 + i * .06, .17, .4)); },
+    flurry: t => { [0, .07, .13, .2, .26, .34].forEach((a, i) => hiss({ t: t + a, len: .09, vol: .15 - i * .012, f: 2300 + (i * 770) % 1900, f1: 4800, q: .8, at: .02 })); thud(t + .4, .3, 210, .09); },
+    /* 틀린그림: 찰칵, 매의 눈, 반짝, 돋보기, 새 기록 */
+    shutter: t => { hiss({ t, len: .018, vol: .34, f: 3400, q: 1.6 }); tone({ f: 1300, f1: 500, t, len: .03, vol: .16, type: "square", lp: 3200 }); hiss({ t: t + .055, len: .03, vol: .3, f: 1900, q: 1.8 }); thud(t + .055, .22, 210, .07); [0, .03, .06, .09, .12, .15].forEach((a, i) => tone({ f: 900 + i * 90, f1: 760 + i * 90, t: t + .13 + a, len: .02, vol: .05, type: "sawtooth", lp: 2600 })); },
+    hawk: t => { tone({ f: 420, f1: 1760, t, len: .2, vol: .13, type: "sawtooth", lp: 2600, at: .03 }); hiss({ t, len: .22, vol: .1, f: 900, f1: 5200, q: 1.4, at: .1 }); [79, 84, 88].forEach((m, i) => bell(hz(m), t + .19 + i * .045, .16, .5)); [67, 72].forEach(m => tone({ f: hz(m), t: t + .19, len: .3, vol: .07, type: "sawtooth", lp: 1800, at: .01 })); thud(t + .19, .3, 130, .12); },
+    shine: t => { [96, 91, 88, 93, 86, 89, 84].forEach((m, i) => bell(hz(m), t + i * .05, .11, .36)); hiss({ t, len: .42, vol: .05, type: "highpass", f: 6500, at: .06 }); bell(hz(79), t + .36, .13, .5); },
+    hint: t => { tone({ f: 380, f1: 760, t, len: .16, vol: .15, type: "triangle", at: .03 }); [83, 86, 90].forEach((m, i) => bell(hz(m), t + .12 + i * .09, .12, .36)); },
+    rec: t => { [0, .13].forEach(a => { tone({ f: 1660, t: t + a, len: .06, vol: .14, type: "square", lp: 3000 }); }); hiss({ t: t + .3, len: .2, vol: .09, f: 1200, f1: 3800, q: 2, at: .06 }); },
   };
   S.names = Object.keys(FX);
   /* 노래에 묻히는 작은 소리는 키운다 */
-  const LOUD = { tick: 3, count: 2, pop: 3, pen: 2.6, paper: 2.6, swish: 2.2, near: 3, snore: 7, yawn: 2, stamp: 2, drop: 1.6, guard: 2, bust: 1.7, bad: 1.8, boss: 1.6, slice: 1.4, coffee: 1.4, crash: .85 };
+  const LOUD = { tick: 3, count: 2, pop: 3, pen: 2.6, paper: 2.6, swish: 2.2, near: 3, snore: 7, yawn: 2, stamp: 2, drop: 1.6, guard: 2, bust: 1.7, bad: 1.8, boss: 1.6, slice: 1.4, coffee: 1.4, crash: .85, sizzle: 1.8, clack: 1.7, fizz: 1.7, vroom: 1.5, meow: 1.8, green: 1.2, munch: 2.6, crunch: 2.4, gulp: 1.7, creak: 2.4, storm: .95, bigstamp: 1.2, gold: 1.5, rush: 1.3, mochi: 1.3, gust: 2.2, slosh: 2, crown: 1.4, gleam: 1.5, up: 1.5, jolt: 1.3, sigh: 1.7, dingdong: 1.3, clink: 1.8, click: 2.2, ignite: 1.4, flurry: 1.8, shutter: 1.8, hawk: 1.3, shine: 1.6, hint: 1.6, rec: 1.7 };
   S.play = (kind, n) => { if (on && kind === "stamp" && navigator.vibrate) try { navigator.vibrate(18); } catch { /* 진동이 없는 기기 */ } if (!FX[kind] || !ready()) return; const all = fx; try { fx = ac.createGain(); fx.gain.value = LOUD[kind] || 1; fx.connect(all); FX[kind](ac.currentTime + .004, n); } catch { /* 소리가 안 나도 게임은 된다 */ } fx = all; };
 
   /* ── 노래 ── 한 줄이 네 마디, 한 마디가 16분음표 열여섯 개. 숫자는 계이름(1=도, 8=높은 도, a=높은 미), 0은 쉼.
@@ -70,7 +110,10 @@ window.SND = (() => {
     spot: { bpm: [122, 156], key: 62, min: true, lead: "pluck", ch: [1, 1, 6, 7], swing: .1, a: ["1001003050040030", "1001003050800070", "60060080a0080060", "7007009070504020"], b: ["8008007050070080", "8008009080a09080", "a00a009080060080", "9009007040709000"] },
     doze: { bpm: [124, 164], key: 65, lead: "bell", ch: [1, 4, 1, 5], a: ["3050305080503050", "4060406080604060", "3050805030508050", "2050702090705000"], b: ["8080500080805000", "8080600080806000", "a0908050a0908050", "9070502070809000"] },
     pass: { bpm: [134, 174], key: 55, lead: "wood", march: true, ch: [1, 5, 6, 4], a: ["1000101050003010", "5000505070005020", "6000606080006030", "4060806040506070"], b: ["8000808050803050", "9000909070905070", "a000a0a080a06080", "8060406040608000"] },
-    lunch: { bpm: [128, 170], key: 62, lead: "pluck", ch: [1, 6, 4, 5], a: ["5050305080503000", "6060306080603000", "4060806040608000", "5070905070507000"], b: ["a080a08050809000", "a080a08060809000", "8060806040608000", "9070907050708090"] }
+    lunch: { bpm: [128, 170], key: 62, lead: "pluck", ch: [1, 6, 4, 5], a: ["5050305080503000", "6060306080603000", "4060806040608000", "5070905070507000"], b: ["a080a08050809000", "a080a08060809000", "8060806040608000", "9070907050708090"] },
+    bung: { bpm: [126, 168], key: 60, lead: "wood", swing: .16, ch: [1, 4, 5, 1], a: ["5060508050305000", "6080608060406000", "7090705070907050", "8050305080008000"], b: ["a080a0a080806000", "a0908060a0908000", "9070909070705000", "8090a09080808000"] },
+    bus: { bpm: [128, 172], key: 57, lead: "reed", ch: [1, 5, 4, 5], a: ["1010503010105030", "2020705020207050", "4040806040408060", "5050907050709000"], b: ["8000505080005050", "9000505090005050", "a000808080006060", "9080706050505000"] },
+    bite: { bpm: [112, 160], key: 62, min: true, lead: "pluck", swing: .12, ch: [1, 1, 4, 5], a: ["1000300050003000", "1000300050007000", "4000600080006000", "5040302010001000"], b: ["8070800050008000", "8070800050003000", "6050600040006000", "5000700090007000"] }
   };
   S.tunes = Object.keys(TUNE);
   const deg = (T, d) => { const s = T.min ? MIN : MAJ, i = d - 1; return T.key + s[(i % 7 + 7) % 7] + 12 * Math.floor(i / 7); };

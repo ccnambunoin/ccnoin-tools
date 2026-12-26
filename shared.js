@@ -130,6 +130,10 @@ Object.assign(ART, {
     <path class="g" d="M78 2h15l24 50h-15zM144 2h-15l-24 50h15z"/><rect class="d" x="102" y="46" width="18" height="13" rx="3"/>
     <rect class="o" x="48" y="58" width="126" height="110" rx="9"/><path class="v" d="M48 82V67a9 9 0 0 1 9-9h108a9 9 0 0 1 9 9v15z"/>
     <g class="mv m-press"><rect class="w ns" x="64" y="96" width="94" height="36" rx="5"/><text class="tp" x="111" y="122" font-size="24" text-anchor="middle" letter-spacing="2">이름</text></g><path class="b" d="M80 144h62v8H80z"/>`,
+  "bet": `<rect class="o" x="40" y="16" width="168" height="152" rx="5"/><path class="l" d="M66 48v84M104 48v84M142 48v84M180 48v84M66 66h38M142 60h38M104 82h38M66 100h38M142 98h38M104 118h38"/>
+    <circle class="v" cx="66" cy="36" r="9"/><circle class="v" cx="142" cy="36" r="9"/><circle class="v" cx="180" cy="36" r="9"/><circle cx="104" cy="36" r="11" class="l" style="fill:var(--star)"/>
+    <path class="wl" stroke-width="6" d="M104 48v18H66v34h38v18h38v18"/><path class="b" d="M54 142h24v12H54zM92 142h24v12H92zM168 142h24v12h-24z"/>
+    <g class="mv m-press"><g transform="rotate(-5 190 146)"><path class="w" d="M130 130h122l-8 13 8 13H130z"/><text class="tp" x="184" y="150" font-size="19" text-anchor="middle">커피 당첨!</text></g></g>`,
   lots: `<g transform="rotate(-13 96 60)"><rect class="o" x="66" y="26" width="58" height="76" rx="4"/><path class="b" d="M77 40h36v7H77z"/></g><g transform="rotate(16 190 66)"><rect class="o" x="164" y="42" width="52" height="66" rx="4"/><path class="b" d="M173 54h32v7h-32z"/></g>
     <g class="mv m-up"><g transform="rotate(4 144 54)"><rect class="w" x="102" y="14" width="80" height="92" rx="4"/><text class="tp" x="142" y="54" font-size="29" text-anchor="middle">당첨</text></g></g>
     <path class="k" d="M62 94h154l-8 74H70z"/><path class="g" d="M52 80h174v20H52z"/><path class="o" d="m139 110 6.500 13.500 14.500 2-10.500 10.300 2.500 14.700-13-7-13 7 2.500-14.700L118 125.500l14.500-2z"/>`,
@@ -186,7 +190,7 @@ function artOf(t) { const n = "ph" + ++artNo; return (has(ART, t.art) ? ART[t.ar
 /* 꾸미기 화면의 그림 고르기에 나오는 이름 */
 const ART_NAMES = { "meal-queue":"번호 안내판", "photo-stamp":"날짜 찍힌 사진", "pdf-tool":"PDF", "eval-bot":"묻고 답하기", "roster-clean":"명부 정리",
   photo:"사진 묶음", sheet:"사진 모음", shrink:"용량 줄이기", jpg:"사진 바꾸기", list:"명단", same:"겹친 것 찾기", differ:"달라진 것", mask:"가리기", doc:"문서 쓰기", polish:"말 다듬기", easy:"쉬운 말", cert:"상장", tag:"이름표", qr:"QR코드",
-  calc:"계산기", age:"나이", won:"금액", days:"남은 날", heads:"사람 수", timer:"타이머", words:"큰 글씨", today:"오늘 일정", lots:"추첨", book:"예약 달력", horn:"알리기", home:"여러 도구" };
+  calc:"계산기", age:"나이", won:"금액", days:"남은 날", heads:"사람 수", timer:"타이머", words:"큰 글씨", today:"오늘 일정", lots:"추첨", bet:"사다리 타기", book:"예약 달력", horn:"알리기", home:"여러 도구" };
 const ICON_NAMES = { calendar:"달력", clock:"시계", users:"사람들", heart:"하트", book:"책", check:"점검표", calc:"계산기", pen:"연필", mail:"편지", horn:"확성기", gift:"선물", truck:"배달차", pin:"장소", music:"음악", utensils:"식사", camera:"사진기", files:"서류", table:"표", chat:"말풍선", bot:"로봇", monitor:"모니터", link:"연결" };
 const COLORS = { lime:"연두", leaf:"잎색", mint:"민트", pale:"연한 풀색", moss:"이끼색", stone:"모래색", blush:"살구색", wheat:"밀색" };
 const STATUS = { on:"보임", soon:"준비 중", hidden:"숨김" };

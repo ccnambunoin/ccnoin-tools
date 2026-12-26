@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>붕어빵 나왔습니다! | 쉬는 시간 게임</title>
+<meta name="theme-color" content="#f0b458">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="tool.css?v=7">
+<link rel="stylesheet" href="play-font.css?v=1">
+<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play-crowd.css?v=3">
+<style>
+.stage{display:block;touch-action:none}.gh,.bar,.mas{touch-action:manipulation}#c{position:absolute}
+</style>
+</head>
+<body class="game g-bung">
+<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">70초</b><div class="sc"><strong id="score">0</strong><span id="sub">0마리</span></div></div></header>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="붕어빵 틀 여섯 개. 틀을 누를 때마다 반죽 붓기, 팥 넣기, 뒤집기, 꺼내기를 합니다. 자판은 Q W E A S D."></canvas></main>
+<div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">틀을 콕! 반죽부터 붓자!</p></div>
+<script src="play-sound.js?v=3"></script>
+<script src="play.js?v=5"></script>
+<script src="play-rank.js?v=5"></script>
+<script src="play-art.js?v=4"></script>
+<script src="play-crowd.js?v=4"></script>
+<script src="play-bung-core.js?v=1"></script>
+<script>
+(() => {
+  const D = BUNG, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', TAU = Math.PI * 2;
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches, KEYS = () => matchMedia("(hover:hover) and (pointer:fine)").matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NAME = { bean: "팥", cream: "슈크림" };
+  let game = null, flow = null, raf = 0, last = 0, now = 0, dpr = 1, L = null, back = null, tick = 0, over = 0, calm = 0; /* now: 게임 중에만 가는 연출 시계(ms) */
+  let fx = [], smoke = [], fly = [], at = [], seat = [null, null, null], hold = null; /* at: 틀마다 마지막 동작의 시각, seat: 화면에 보이는 손님 */
+  const tip = t => { const e = $("#tip"); if (e.textContent !== t) e.textContent = t; };
+
+  /* ── 자리 잡기 ── 세로 화면은 틀 2x3, 가로 화면은 3x2. 휴대폰을 눕히면 주문은 왼쪽, 불과 그릇은 오른쪽 */
+  const plan = (w, h, hard) => {
+    const low = h < 340 && w > h * 1.6, tall = !low && w < h * 1.12, cols = tall ? 2 : 3, rows = 6 / cols; let W, H, aw = 0, tk, fr, cw, ch;
+    if (low) { tk = clamp(w * .19, 118, 170); fr = clamp(w * .13, 84, 120); H = h - 4; ch = (H - 8) / 2; cw = Math.min((w - tk - fr - 18) / 3, ch * 1.62); W = tk + fr + cw * 3 + 14; }
+    else {
+      aw = h < 500 ? 0 : clamp(h * .05, 22, 42); tk = clamp(h * (tall ? .15 : .22), 60, 176); fr = clamp(h * .1, hard ? 60 : 50, 84); const side = w > 700 && !tall ? Math.min(216, (w - 540) / 2) : 4, bw = Math.min(w - side * 2, tall ? 640 : 1100), spare = tall && h > 640 ? h > 860 ? 136 : 112 : tall ? 4 : 14; /* spare: 세로로 긴 화면은 아래를 비워 응원단이 선다 */
+      ch = Math.min((bw - 10) / cols / (tall ? 1.24 : 1.18), (h - spare - aw - tk - fr - 10) / rows); cw = Math.min((bw - 10) / cols, ch * (tall ? 1.66 : 1.42)); W = Math.max(cw * cols + 10, tall ? Math.min(bw, 352) : 0); cw = (W - 10) / cols; H = aw + tk + fr + ch * rows + 10;
+    }
+    W = Math.floor(W); H = Math.floor(H); const X = Math.round((w - W) / 2), Y = low ? 2 : tall ? 2 : Math.max(4, Math.round((h - H) / 2)), gx = low ? tk + 4 : 5, gy = low ? 4 : aw + tk + 5, cells = Array.from({ length: 6 }, (_, i) => ({ x: gx + 3 + i % cols * cw - (low ? 0 : 3), y: gy + Math.floor(i / cols) * ch, w: cw, h: ch }));
+    const seats = [0, 1, 2].map(j => low ? { x: 5, y: 4 + j * (H - 8) / 3, w: tk - 6, h: (H - 8) / 3 } : { x: 5 + j * (W - 10) / 3, y: aw + 2, w: (W - 10) / 3, h: tk - 2 }), f = low ? { x: W - fr, y: 0, w: fr, h: H } : { x: 0, y: H - fr, w: W, h: fr };
+    const bowls = low ? [{ x: f.x + 5, y: 6, w: fr - 10, h: H * .34 }, { x: f.x + 5, y: H - 6 - H * .34, w: fr - 10, h: H * .34 }] : [{ x: 9, y: f.y + 6, w: W * .31, h: fr - 15 }, { x: W * .69 - 9, y: f.y + 6, w: W * .31, h: fr - 15 }];
+    return { W, H, X, Y, low, tall, cols, aw, tk, fr, cw, ch, gx, gy, cells, seats, f, bowls, head: !low && tk >= 84 ? clamp(tk * .4, 34, 70) : 0, s: Math.min((cw - 30) / 111, (ch - 34) / 63), keys: tall ? ["Q", "W", "A", "S", "Z", "X"] : ["Q", "W", "E", "A", "S", "D"], pad: tall ? [7, 8, 4, 5, 1, 2] : [7, 8, 9, 4, 5, 6] };
+  };
+  const fit = () => {
+    const w = stage.clientWidth, h = stage.clientHeight; if (w < 60 || h < 60) return; L = plan(w, h, !!(game && game.lv.cream)); dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr); cv.style.cssText = `left:${L.X}px;top:${L.Y}px;width:${L.W}px;height:${L.H}px`; paint(); draw(); if (PLAY.replace) PLAY.replace();
+  };
+  PLAY.board = () => L ? [L.X, L.Y, L.X + L.W, L.Y + L.H] : [0, 0, 0, 0];
+
+  /* ── 그리기 도구 ── */
+  const rr = (c, x, y, w, h, r, fill, line = 0, col = LN) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.lineWidth = line; c.strokeStyle = col; c.stroke(); } };
+  const word = (s, x, y, px, { fill = LN, line = 0, edge = LN, font = F, align = "center" } = {}) => { g.font = `${px}px ${font}`; g.textAlign = align; g.textBaseline = "middle"; if (line) { g.lineJoin = "round"; g.lineWidth = line; g.strokeStyle = edge; g.strokeText(s, x, y); } g.fillStyle = fill; g.fillText(s, x, y); };
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (L, v) => { let i = 0; while (i < L.length - 2 && v > L[i + 1][0]) i++; const [a, A] = L[i], [b, B] = L[i + 1], q = clamp((v - a) / (b - a || 1), 0, 1), x = hex(A), y = hex(B); return `rgb(${x.map((n, j) => Math.round(n + (y[j] - n) * q))})`; };
+  const FISH = new Path2D("M-50 3C-51-16-31-30-7-29C10-28 22-19 31-9C37-16 45-24 52-24C57-13 57 13 52 24C45 24 37 16 31 9C22 20 10 29-7 29C-31 30-49 20-50 3Z"), GILL = new Path2D("M-21-24C-12-10-12 11-21 24"), TAIL = new Path2D("M37-9L47-15M38 0H50M37 9L47 15M-4 19Q6 27 13 17"), SCALE = new Path2D([[-6, -15], [-6, -3], [-6, 9], [5, -19], [5, -8], [5, 4], [16, -12], [16, -1], [16, 10], [26, -4]].map(([x, y]) => `M${x} ${y - 4}q8 5 0 10`).join(""));
+  const FLAME = new Path2D("M0 0C-9 0-10-9-5-14C-4-10-2-11-1-14C-1-19 1-22 4-25C3-18 9-15 9-8C9-3 6 0 0 0Z");
+  /* 익은 정도에 맞는 빛깔: 하얀 반죽 → 노릇노릇 → 갈색 → 새까맣게 */
+  const tone = d => { const { zone: [a, b], burn } = game ? game.lv : D.LEVELS.normal; return mix([[0, "#fff6dc"], [a - .3, "#fde9b6"], [a - .04, "#f9cf74"], [a + .02, "#f5b23f"], [b, "#e08e2c"], [b + (burn - b) * .55, "#9a5a28"], [burn, "#3b2c27"]], d); };
+  const eye = (x, y, k) => { g.lineWidth = 3; g.strokeStyle = LN; g.fillStyle = LN; g.lineCap = "round"; g.beginPath(); if (k === "happy") { g.arc(x, y + 2, 4.5, Math.PI * 1.08, TAU - .25); g.stroke(); } else if (k === "sleep") { g.arc(x, y - 1, 4.5, .25, Math.PI - .25); g.stroke(); } else if (k === "x") { g.strokeStyle = "#fff"; g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke(); } else { g.arc(x, y, 4.2, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x - 1.4, y - 1.6, 1.5, 0, TAU); g.fill(); } };
+  /* 속: 팥은 검붉은 알갱이, 슈크림은 노란 크림 */
+  const stuff = (k, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 2.5; g.strokeStyle = LN; if (k === "cream") { g.fillStyle = "#ffe36b"; g.beginPath(); g.moveTo(-19, 5); g.bezierCurveTo(-22, -5, -11, -7, -11, -8); g.bezierCurveTo(-9, -17, 5, -18, 8, -10); g.bezierCurveTo(16, -11, 23, -3, 18, 6); g.bezierCurveTo(12, 13, -14, 13, -19, 5); g.fill(); g.stroke(); g.strokeStyle = "#fffbe0"; g.lineWidth = 3; g.lineCap = "round"; g.beginPath(); g.moveTo(-9, -3); g.quadraticCurveTo(0, -9, 7, -3); g.stroke(); } else { g.fillStyle = "#7c2f2a"; g.beginPath(); g.ellipse(0, 0, 20, 12, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = "#a34c42"; for (const [a, b] of [[-11, -2], [-3, -6], [6, -5], [12, 1], [2, 2], [-6, 5], [7, 6]]) { g.beginPath(); g.ellipse(a, b, 3.2, 2.3, .4, 0, TAU); g.fill(); } } g.restore(); };
+  /* 붕어빵 하나. st: a 는 속이 보이는 첫 면, b 는 뒤집어서 얼굴이 보인다 */
+  const bung = (st, d, k, lit = 0, gold = false, thin = 3) => {
+    const s = !game ? "gold" : game.state({ d }), c = gold ? "#ffcf2e" : tone(d); if (lit) { g.lineJoin = "round"; g.lineWidth = 11; g.strokeStyle = "#fff3a6"; g.stroke(FISH); }
+    g.fillStyle = c; g.fill(FISH); g.save(); g.clip(FISH); g.lineWidth = 11; g.strokeStyle = s === "burnt" || s === "late" ? "rgba(40,24,18,.45)" : d > .25 ? `rgba(150,78,22,${clamp((d - .25) * .42, 0, .5)})` : "rgba(74,44,23,.05)"; g.stroke(FISH); g.lineCap = "round"; g.lineWidth = 7; g.strokeStyle = `rgba(255,255,255,${s === "burnt" ? .08 : .38})`; g.beginPath(); g.moveTo(-36, -15); g.quadraticCurveTo(-24, -25, -6, -24); g.stroke(); g.restore();
+    g.lineJoin = g.lineCap = "round"; g.strokeStyle = LN; g.lineWidth = thin; g.stroke(FISH);
+    if (st === "a") { if (d > .2) { g.fillStyle = "rgba(120,66,20,.4)"; for (const [x, y] of [[-37, 6], [-31, -11], [20, 9], [24, -7], [44, -4], [43, 9], [-20, 19], [8, -20]]) { g.beginPath(); g.arc(x, y, clamp(d * 2.6, 0, 2.6), 0, TAU); g.fill(); } } stuff(k, -4, 0, 1); return; }
+    g.lineWidth = 2.4; g.strokeStyle = s === "burnt" ? "rgba(255,255,255,.28)" : "rgba(74,44,23,.6)"; g.stroke(SCALE); g.stroke(TAIL); g.stroke(GILL);
+    const mood = gold || s === "gold" ? "happy" : s === "burnt" ? "x" : s === "late" || s === "near" ? "open" : "sleep"; eye(-33, -6, mood); if (mood === "happy") { g.fillStyle = "#ff7d5e"; g.beginPath(); g.ellipse(-27, 5, 5, 3.2, 0, 0, TAU); g.fill(); }
+    g.lineWidth = 2.6; g.strokeStyle = s === "burnt" ? "#fff" : LN; g.beginPath(); if (mood === "happy") { g.arc(-41, 5, 5, .2, Math.PI - .5); } else if (s === "late" || s === "burnt") { g.arc(-41, 13, 4.5, Math.PI + .3, TAU - .3); } else { g.moveTo(-45, 9); g.lineTo(-38, 9); } g.stroke();
+    if (k === "cream" || game && game.lv.cream) { g.fillStyle = k === "cream" ? "#ffe36b" : "#7c2f2a"; g.strokeStyle = LN; g.lineWidth = 2; g.beginPath(); g.ellipse(-2, 25, 9, 4.6, 0, 0, TAU); g.fill(); g.stroke(); } /* 옆으로 삐져나온 속 */
+  };
+  const kettle = (x, y, s, a) => { g.save(); g.translate(x, y); g.scale(s, s); g.rotate(a); g.lineWidth = 3; g.strokeStyle = LN; g.lineJoin = g.lineCap = "round"; g.beginPath(); g.arc(3, -14, 16, Math.PI * 1.05, TAU - .1); g.lineWidth = 7; g.stroke(); g.strokeStyle = "#8a6a4a"; g.lineWidth = 3; g.stroke(); g.strokeStyle = LN; g.lineWidth = 3; g.fillStyle = "#f7c93e"; g.beginPath(); g.moveTo(-14, 4); g.lineTo(-33, -11); g.lineTo(-29, -16); g.lineTo(-10, -8); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-15, 13); g.bezierCurveTo(-25, -13, 28, -13, 21, 13); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#fff0a8"; g.beginPath(); g.ellipse(-3, 1, 4, 6, .4, 0, TAU); g.fill(); g.fillStyle = "#f7c93e"; g.beginPath(); g.arc(3, -10, 4, 0, TAU); g.fill(); g.stroke(); g.restore(); };
+  /* 익은 정도 고리: 바늘이 노란 칸에 오면 지금 */
+  const dial = (x, y, r, d) => {
+    const { zone: [a, b], early, burn } = game.lv, S = -Math.PI / 2 + .25, W = TAU - .5, A = v => S + clamp(v / burn, 0, 1) * W, wide = r * .42, m = r - wide / 2 - 1.5, seg = (p, q, c, w = wide) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(x, y, m, A(p), A(q)); g.stroke(); }; g.lineCap = "butt"; const hot = d >= a && d <= b;
+    g.fillStyle = "#fffdf6"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); seg(0, a - early, "#eadfc8"); seg(a - early, a, "#ffeeb0"); seg(b, burn, "#d98a5a"); seg(b + (burn - b) * .55, burn, "#5b3a2c"); seg(a, b, hot ? "#ff9d00" : "#ffc42e");
+    g.lineWidth = r > 14 ? 3 : 2.2; g.strokeStyle = LN; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); const n = A(d); g.lineCap = "round"; g.lineWidth = r > 14 ? 3.6 : 2.6; g.strokeStyle = d > b ? "#c62816" : LN; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(n) * (r - 3), y + Math.sin(n) * (r - 3)); g.stroke(); g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(x, y, r > 14 ? 3.6 : 2.4, 0, TAU); g.fill();
+  };
+  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 - Math.PI / 2, q = i % 2 ? r * .36 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
+
+  /* ── 움직이지 않는 것은 한 번만 그려 둔다: 수레, 차양, 틀 ── */
+  const paint = () => {
+    back = document.createElement("canvas"); back.width = cv.width; back.height = cv.height; const c = back.getContext("2d"); c.scale(dpr, dpr); const { W, H, aw, tk, low, f, cells } = L;
+    c.save(); c.beginPath(); c.roundRect(2, 2, W - 4, H - 4, 18); c.clip(); c.fillStyle = "#ffeec4"; c.fillRect(0, 0, W, H);
+    /* 손님 쪽: 겨울 저녁 하늘 */
+    const sky = low ? [0, 0, tk + 2, H] : [0, 0, W, aw + tk]; c.fillStyle = "#6f8fc9"; c.fillRect(...sky); c.fillStyle = "#e9f1fb"; for (let i = 0; i < 6; i++) { const q = sky[2] / 7 + 8; c.beginPath(); c.arc(sky[2] * (i + .2) / 5.2, sky[3] + q * (i % 2 ? .62 : .74), q, 0, TAU); c.fill(); } c.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(i * 71.3 % sky[2], aw + 6 + (i * 37.7) % (sky[3] - aw - 6), 1.3 + i % 3 * .6, 0, TAU); c.fill(); }
+    if (aw) { const n = Math.round(W / 44 / 2) * 2 + 1, q = W / n, h = aw - q * .2; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? "#fff6e2" : "#e8553a"; c.strokeStyle = LN; c.lineWidth = 3; c.beginPath(); c.moveTo(i * q, 0); c.lineTo(i * q, h - 4); c.arc(i * q + q / 2, h - 4, q / 2, Math.PI, 0, true); c.lineTo(i * q + q, 0); c.closePath(); c.fill(); c.stroke(); } }
+    /* 불판 */
+    const gx = low ? tk : 0, gy = low ? 0 : aw + tk, gw = low ? f.x - tk : W, gh = low ? H : f.y - gy; c.fillStyle = "#4c3d3d"; c.fillRect(gx, gy, gw, gh); c.fillStyle = "#d0573a"; c.fillRect(f.x, f.y, f.w, f.h); c.fillStyle = "#e36c4a"; low ? c.fillRect(f.x, 0, 7, H) : c.fillRect(0, f.y, W, 7);
+    c.strokeStyle = LN; c.lineWidth = 4; c.beginPath(); if (low) { c.moveTo(gx, 0); c.lineTo(gx, H); c.moveTo(f.x, 0); c.lineTo(f.x, H); } else { c.moveTo(0, gy); c.lineTo(W, gy); c.moveTo(0, f.y); c.lineTo(W, f.y); } c.stroke();
+    cells.forEach(b => { const x = b.x + 3, y = b.y + 3, w = b.w - 6, h = b.h - 16; rr(c, x, y + 3, w, h, 15, "#2b2023"); rr(c, x, y, w, h, 15, "#83777d", 3); rr(c, x + 5, y + 5, w - 10, h - 10, 11, "#6c6066"); c.fillStyle = "#4c3d3d"; for (const [a, e] of [[x + 11, y + h - 11], [x + w - 11, y + h - 11], [x + 11, y + 11]]) { c.beginPath(); c.arc(a, e, 2.6, 0, TAU); c.fill(); }
+      const [cx, cy] = mid(b); c.save(); c.translate(cx, cy); c.scale(L.s * 1.08, L.s * 1.1); c.fillStyle = "#3a2f34"; c.fill(FISH); c.lineWidth = 3; c.strokeStyle = "#2a2024"; c.stroke(FISH); c.lineWidth = 2.4; c.strokeStyle = "#54474d"; c.lineCap = "round"; c.stroke(SCALE); c.stroke(TAIL); c.stroke(GILL); c.beginPath(); c.arc(-33, -6, 4, 0, TAU); c.stroke(); c.restore(); });
+    c.restore(); rr(c, 2, 2, W - 4, H - 4, 18, null, 4);
+  };
+  const mid = b => [b.x + b.w * .5 - Math.min(6, b.w * .03), b.y + 3 + (b.h - 16) * .54];
+
+  /* ── 손님 ── 수레 너머로 털모자와 눈만 빼꼼 */
+  const HAT = [["#e3301b", "#fff"], ["#35b48c", "#ffe14d"], ["#4b8fe0", "#fff"], ["#a56ad6", "#ffd23f"], ["#ffb02e", "#e3301b"], ["#ff8fb0", "#fff"]], SKIN = ["#ffdcb8", "#f8cfa6", "#ffe5c9"];
+  const guest = (v, x, y, r, mood) => { const [a, b] = HAT[v.o.id % 6]; g.lineWidth = 3; g.strokeStyle = LN; g.fillStyle = SKIN[v.o.id % 3]; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke(); const e = r * .38, ey = y + r * .1; g.fillStyle = LN; g.lineWidth = 2.8; g.lineCap = "round"; [-1, 1].forEach(s => { g.beginPath(); if (mood === "ok") { g.arc(x + s * e, ey + 2, r * .17, Math.PI, TAU); g.stroke(); } else { g.arc(x + s * e, ey, Math.max(2.2, r * .11), 0, TAU); g.fill(); } if (mood === "hot") { g.beginPath(); g.moveTo(x + s * (e + r * .2), ey - r * .32); g.lineTo(x + s * (e - r * .16), ey - r * .2); g.stroke(); } }); g.fillStyle = "rgba(255,110,90,.55)"; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(x + s * r * .62, ey + r * .26, r * .16, r * .1, 0, 0, TAU); g.fill(); });
+    g.fillStyle = a; g.lineWidth = 3; g.beginPath(); g.arc(x, y - r * .3, r * 1.02, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); rr(g, x - r * 1.14, y - r * .52, r * 2.28, r * .36, r * .17, b, 3); g.fillStyle = b; g.beginPath(); g.arc(x, y - r * 1.38, r * .28, 0, TAU); g.fill(); g.stroke(); };
+  const ticket = (v, j) => {
+    const s = L.seats[j], q = clamp((now - v.t0) / 260, 0, 1), e = 1 - (1 - q) ** 3, out = v.end ? clamp((now - v.t1 - 620) / 240, 0, 1) : 0, o = v.o, part = clamp(o.left / o.max, 0, 1), hot = !v.end && part < .3, hop = v.hop && now - v.hop < 200 ? Math.sin((now - v.hop) / 200 * Math.PI) * 5 : 0, sx = hot && !still ? Math.sin(now / 34) * 1.6 : 0;
+    g.save(); g.globalAlpha = Math.min(e, 1 - out); g.translate((1 - e) * 34 + (v.end === "bye" ? out * 40 : 0) + sx, (v.end === "ok" ? -out * 16 : 0) - hop);
+    const hd = L.head, bx = s.x + 3, bw = s.w - 6, by = s.y + (L.aw ? 7 : 5), bh = s.h - (hd ? hd + 11 : L.low ? 10 : 16) - (L.aw ? 7 : 5) + (hd ? 0 : 2), cx = bx + bw / 2;
+    if (hd) { const r = hd / 2.2; g.save(); g.beginPath(); g.rect(s.x - 40, 0, s.w + 80, s.y + s.h); g.clip(); guest(v, bx + Math.min(bw * .3, 46), s.y + s.h - r * .55 + (still ? 0 : Math.sin(now / 300 + j * 2) * 1.2), r, v.end === "ok" ? "ok" : hot || v.end === "bye" ? "hot" : ""); g.restore(); }
+    const paper = v.end === "ok" ? "#d6f5e0" : o.big ? "#ffe14d" : o.k === "cream" ? "#fff3b8" : "#fff", tx = hd ? bx + Math.min(bw * .3, 46) + hd * .55 : cx - 6; rr(g, bx, by, bw, bh, 13, paper, 3, hot ? "#d6341f" : LN);
+    if (!L.low) { g.fillStyle = paper; g.strokeStyle = hot ? "#d6341f" : LN; g.lineWidth = 3; g.beginPath(); g.moveTo(tx, by + bh - 1.5); g.lineTo(tx - (hd ? 5 : 0), by + bh + 10); g.lineTo(tx + 14, by + bh - 1.5); g.stroke(); g.fill(); }
+    const big = Math.min(bh * .36, bw * .165, 27), px = Math.max(15, big);
+    if (v.end) { word(v.say, cx, by + bh * (v.tip ? .3 : .5), px, { fill: v.end === "ok" ? "#1f7a43" : LN }); if (v.tip) word("+" + v.tip, cx, by + bh * .69, Math.min(bh * .44, 34) * (1 + .3 * Math.max(0, 1 - (now - v.t1) / 180)), { font: T, fill: "#fff", line: 6 }); g.restore(); return; }
+    const name = `${o.big ? "단체! " : ""}${NAME[o.k]} ${o.n}개`; g.font = `${px}px ${F}`; const fitpx = Math.max(15, Math.min(px, px * (bw - 12) / g.measureText(name).width)); word(name, cx, by + bh * .3, fitpx, { fill: o.k === "cream" ? "#9a6400" : "#8d2b1e" });
+    const mw = Math.min((bw - 14) / o.n, bh * .56, 46), ms = mw / 118, my = by + bh * .64; for (let i = 0; i < o.n; i++) { g.save(); g.translate(cx + (i - (o.n - 1) / 2) * mw, my); g.scale(ms, ms); const on = i < v.got; g.fillStyle = on ? "#f5a930" : "#efe6d6"; g.fill(FISH); g.lineWidth = 2 / ms; g.strokeStyle = on ? LN : "#b9a68f"; g.stroke(FISH); g.restore(); }
+    const bh2 = Math.max(5, Math.min(8, bh * .1)), y2 = by + bh - bh2 - 4; rr(g, bx + 8, y2, bw - 16, bh2, bh2 / 2, "#e6d9c2"); if (part > .02) rr(g, bx + 8, y2, (bw - 16) * part, bh2, bh2 / 2, part < .3 ? "#d6341f" : part < .6 ? "#ffab1f" : "#3fae6a"); g.restore();
+  };
+
+  /* ── 틀 하나 ── */
+  const cell = (b, i) => {
+    const m = game ? game.molds[i] : { st: "empty", d: 0, heat: 1 }, a = at[i] || {}, [cx, cy] = mid(b), lv = game ? game.level : "normal", s = m.st === "a" || m.st === "b" ? game.state(m) : "", baking = m.st === "a" || m.st === "b", hint = lv === "easy" || game && game.baked < 3, since = k => a.k === k ? now - a.t : 1e9;
+    if (now - (a.t || -1e9) < 110) { g.fillStyle = "rgba(255,255,255,.22)"; rr(g, b.x + 3, b.y + 3, b.w - 6, b.h - 16, 15, "rgba(255,255,255,.22)"); }
+    if (lv !== "hard" && s === "gold") rr(g, b.x + 6, b.y + 6, b.w - 12, b.h - 22, 12, null, 5, "#ffd23f"); if (s === "late" && lv !== "hard") rr(g, b.x + 6, b.y + 6, b.w - 12, b.h - 22, 12, null, 5, "#e3301b");
+    /* 불: 셀수록 크고 많다 */
+    const power = game ? game.lv.cook[0] / game.cook * m.heat : 1, n = power < .95 ? 3 : power < 1.5 ? 5 : 7, fh = clamp(.34 + power * .36, .5, 1.35) * clamp(L.ch / 130, .8, 1.5); for (let k = 0; k < n; k++) { const x = b.x + b.w / 2 + (k - (n - 1) / 2) * b.w * .82 / n, w = still ? 1 : 1 + Math.sin(now / 90 + k * 1.9 + i) * .16; g.save(); g.translate(x, b.y + b.h - 1); g.scale(fh * 1.05, fh * w); g.fillStyle = "#ff7a1f"; g.fill(FLAME); g.lineWidth = 2; g.strokeStyle = "#a83210"; g.stroke(FLAME); g.scale(.5, .52); g.fillStyle = "#ffe14d"; g.fill(FLAME); g.restore(); }
+    g.save(); g.translate(cx, cy); const S = L.s; g.scale(S, S);
+    if (m.st === "empty") { if (hint && !over && since("take") > 480 && since("clear") > 300) { g.restore(); word("반죽!", cx, cy, clamp(19 * S, 16, 30), { fill: "#fff", line: 5 }); } else g.restore(); }
+    else {
+      const T0 = since("pour"), T1 = since("fill"), T2 = since("flip"), T3 = since("soft");
+      if (m.st === "batter") { const q = clamp(T0 / 190, 0, 1); g.save(); if (q < 1) { g.beginPath(); g.arc(-4, 0, 8 + 58 * q, 0, TAU); g.clip(); } g.fillStyle = "#fff6dc"; g.fill(FISH); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = LN; g.stroke(FISH); g.lineWidth = 6; g.lineCap = "round"; g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(-36, -14); g.quadraticCurveTo(-24, -23, -8, -22); g.stroke(); g.restore(); if (q >= 1) { g.globalAlpha = still ? .5 : .42 + .2 * Math.sin(now / 160); stuff(game.fill, -4, hint ? 4 : 0, .92); g.globalAlpha = 1; } }
+      else {
+        let k = 1, dy = 0, st = m.st, d = m.d; if (T2 < 250) { const q = T2 / 250; dy = -Math.sin(q * Math.PI) * 26; k = Math.cos(q * Math.PI); if (k > 0) { st = "a"; d = a.d; } k = Math.max(.06, Math.abs(k)); }
+        const pulse = s === "gold" && !still ? 1 + Math.sin(now / 105) * .03 : 1, shake = s === "late" && !still ? Math.sin(now / 24) * 1.3 : 0, jelly = T3 < 240 ? Math.sin(T3 / 240 * Math.PI * 3) * .09 : 0; g.translate(shake, dy); g.scale(pulse * (1 + jelly), k * pulse * (1 - jelly)); bung(st, d, m.k, s === "gold" && lv !== "hard");
+        if (T1 < 170 && st === "a") { const q = T1 / 170; g.fillStyle = "#fff6dc"; g.beginPath(); g.ellipse(-4, 0, 25, 16, 0, 0, TAU); g.fill(); stuff(m.k, -4, -46 * (1 - q * q), 1.1 - .1 * q); }
+      }
+      g.restore();
+      if (m.st === "batter" && hint && since("pour") > 200) word(`${NAME[game.fill]}!`, cx - 4 * S, cy + 3, clamp(19 * S, 16, 30), { fill: "#fff", line: 5 });
+      if (s === "gold" && lv !== "hard" && !still) { g.fillStyle = "#fff6b8"; g.strokeStyle = LN; g.lineWidth = 2; for (let k = 0; k < 3; k++) { const w = now / 900 + k * 2.09, r = (4 + 3 * Math.sin(now / 130 + k * 2)) * clamp(S, .9, 1.6); star(cx + Math.cos(w) * 54 * S, cy + Math.sin(w) * 30 * S, r); g.stroke(); g.fill(); } }
+    }
+    if (baking) { const r = { easy: clamp(b.h * .19, 21, 40), normal: clamp(b.h * .145, 16, 30), hard: clamp(b.h * .088, 10.5, 17) }[lv]; dial(b.x + b.w - r - 5, b.y + r + 5, r, m.d); if (lv === "easy" && s === "gold" || s === "gold" && hint) pill(m.st === "a" ? "뒤집어!" : "꺼내!", b.x + 5, b.y + 4, clamp(b.h * .13, 15, 22), "#ffe14d"); else if (s === "late" && lv !== "hard") pill("탄다!", b.x + 5, b.y + 4, clamp(b.h * .13, 15, 22), "#e3301b", "#fff"); }
+    if (m.st === "burnt") pill("치워!", b.x + 5, b.y + 4, clamp(b.h * .13, 15, 22), "#fff");
+    if (KEYS()) { const k = String(hold ? L.pad[i] : L.keys[i]), z = clamp(b.h * .16, 22, 30); rr(g, b.x + 7, b.y + b.h - 17 - z, z, z, 7, "#fffdf6", 2.5); word(k, b.x + 7 + z / 2, b.y + b.h - 16.5 - z / 2, clamp(z * .64, 15, 20), { font: T }); }
+  };
+  const pill = (s, x, y, px, fill, ink = LN) => { g.font = `${px}px ${F}`; const w = g.measureText(s).width + 14; rr(g, x, y, w, px + 9, (px + 9) / 2, fill, 2.5); word(s, x + w / 2, y + (px + 9) / 2 + 1, px, { fill: ink }); };
+
+  /* ── 수레 앞: 불 손잡이와 속 그릇(어려움은 눌러서 고른다) ── */
+  const bowl = (b, k, on, tap) => {
+    const y = b.y - (on && tap ? 2 : 0); if (tap) { rr(g, b.x, y + 4, b.w, b.h, 14, LN); rr(g, b.x, y, b.w, b.h, 14, on ? "#ffe14d" : "#f3e2c4", on ? 4 : 3); } const v = L.low, r = Math.min(b.w * (v ? .3 : tap ? .15 : .2), b.h * (v ? .24 : .4)), cx = v ? b.x + b.w / 2 : b.x + b.w * (tap ? .22 : .5), cy = v ? y + b.h * .3 : y + b.h * .5; g.globalAlpha = tap && !on ? .6 : 1; stuff(k, cx, cy - r * .32, r / 20); g.fillStyle = "#dfe6ee"; g.strokeStyle = LN; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - r * 1.25, cy - r * .1); g.lineTo(cx + r * 1.25, cy - r * .1); g.bezierCurveTo(cx + r * 1.15, cy + r * 1.05, cx - r * 1.15, cy + r * 1.05, cx - r * 1.25, cy - r * .1); g.fill(); g.stroke(); g.globalAlpha = 1;
+    if (tap) { const px = clamp(Math.min(b.h * .42, b.w * .17), 16, 25), key = KEYS() && !on && b.w > 190; if (v) word(NAME[k], cx, y + b.h * .74, clamp(b.w * .22, 15, 22)); else { word(NAME[k], b.x + b.w * (b.w > 190 ? .48 : .68), y + b.h / 2 + 1, px); if (key) { rr(g, b.x + b.w * .68, y + b.h / 2 - 12, b.w * .28, 24, 7, "#fffdf6", 2.5); word("Space", b.x + b.w * .82, y + b.h / 2 + 1, 15); } } }
+  };
+  const front = () => {
+    const { f, low } = L, n = game ? game.fire : 0, hard = game && game.lv.cream, cx = f.x + f.w / 2, cy = f.y + f.h / 2 + (low ? 0 : 1), r = low ? f.w * .2 : f.h * .29, a = -2.2 + n * 1.1, px = low ? 16 : clamp(f.h * .33, 17, 25); g.font = `${px}px ${F}`; const tw = g.measureText("불 3단").width, X = low ? cx : cx - (tw + 7) / 2, Y = low ? cy - 12 : cy; g.fillStyle = "#fffdf6"; g.strokeStyle = LN; g.lineWidth = 3; g.beginPath(); g.arc(X, Y, r, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "#e3301b"; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.sin(a) * r * .66, Y - Math.cos(a) * r * .66); g.stroke();
+    const up = now - (at.fire || -1e9) < 900 && !still ? 1 + Math.sin(now / 80) * .08 : 1; word(`불 ${n + 1}단`, low ? cx : X + r + 7, low ? cy + r + 4 : cy + 1, px * up, { fill: "#fff", line: 5, align: low ? "center" : "left" });
+    if (hard) { bowl(L.bowls[0], "bean", game.fill === "bean", true); bowl(L.bowls[1], "cream", game.fill === "cream", true); } else { const k = low ? L.bowls[0] : L.bowls[1], q = low ? L.bowls[1] : L.bowls[0]; bowl(k, "bean", false, false); kettle(q.x + q.w / 2 + 3, q.y + q.h / 2 + 3, Math.min(q.h / 44, q.w / 70, 1.7), 0); }
+  };
+
+  /* ── 한 장면 ── */
+  const draw = () => {
+    if (!L || !back) return; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(back, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.save(); g.beginPath(); g.roundRect(4, 4, L.W - 8, L.H - 8, 16); g.clip();
+    seat.forEach((v, j) => { if (v) ticket(v, j); }); L.cells.forEach(cell); front();
+    /* 주전자에서 반죽 쪼르륵 */
+    L.cells.forEach((b, i) => { const a = at[i]; if (!a || a.k !== "pour" || now - a.t > 270) return; const [x, y] = mid(b), q = (now - a.t) / 270, S = L.s, kx = x + 32 * S, ky = y - 26 * S; g.lineCap = "round"; g.strokeStyle = LN; g.lineWidth = 9 * S; g.beginPath(); g.moveTo(kx - 32 * S, ky + 6 * S); g.lineTo(kx - 34 * S, y + 4); g.stroke(); g.strokeStyle = "#fff6dc"; g.lineWidth = 5 * S; g.stroke(); kettle(kx, ky, S * .95, -.55 + q * .1); });
+    smoke = smoke.filter(p => now - p.t < p.l); smoke.forEach(p => { const q = (now - p.t) / p.l; g.globalAlpha = (1 - q) * p.a; if (p.w) { const x = p.x, y = p.y - p.vy * q, r = p.r; g.globalAlpha = Math.sin(q * Math.PI) * p.a; g.strokeStyle = p.c; g.lineWidth = r * .55; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r, y - r * .8, x + r, y - r * 1.4, x, y - r * 2.4); g.stroke(); return; } g.fillStyle = p.c; g.beginPath(); g.arc(p.x + p.vx * q, p.y - p.vy * q, p.r * (.5 + q), 0, TAU); g.fill(); }); g.globalAlpha = 1;
+    fly = fly.filter(p => { const q = (now - p.t) / p.l; if (q >= 1) { if (p.done) p.done(); return false; } const e = q * q * (3 - 2 * q), x = p.x + (p.X - p.x) * e, y = p.y + (p.Y - p.y) * e - Math.sin(q * Math.PI) * p.up; g.save(); g.globalAlpha = p.fade ? 1 - q * q : 1; g.translate(x, y); g.rotate(p.rot * q); const s = p.s + (p.S - p.s) * e; g.scale(s, s); if (p.gold) { g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#fff3a6"; g.stroke(FISH); } bung(p.st || "b", p.d, p.k, 0, p.gold, 3.2); g.restore(); if (p.gold && !still && Math.random() < .6) fx.push({ t: now, x, y, r: 5 + Math.random() * 6, l: 420 }); return true; });
+    fx = fx.filter(p => now - p.t < p.l); fx.forEach(p => { const q = (now - p.t) / p.l; g.globalAlpha = 1 - q; g.fillStyle = "#ffe14d"; g.strokeStyle = LN; g.lineWidth = 2; star(p.x + (p.vx || 0) * q, p.y + (p.vy || 0) * q + 20 * q * q, p.r * (1.2 - q * .5)); g.stroke(); g.fill(); }); g.globalAlpha = 1; g.restore();
+  };
+  const puff = (i, n, c = "#6d6260", a = .7) => { if (smoke.length > 70) return; const [x, y] = mid(L.cells[i]); for (let k = 0; k < n; k++) smoke.push({ t: now, l: 600 + Math.random() * 500, x: x + (Math.random() - .5) * 60 * L.s, y: y - 6 + (Math.random() - .5) * 16, vx: (Math.random() - .5) * 26, vy: 26 + Math.random() * 34, r: (7 + Math.random() * 8) * L.s, c, a }); };
+  const steam = i => { const [x, y] = mid(L.cells[i]); if (smoke.length < 50) smoke.push({ t: now, l: 900, w: 1, x: x + (Math.random() - .6) * 56 * L.s, y: y - 24 * L.s, vx: 0, vy: 20 * L.s, r: 5 * L.s, c: "#fff", a: .75 }); };
+  const spark = (i, n) => { if (still) return; const [x, y] = mid(L.cells[i]); for (let k = 0; k < n; k++) { const a = k / n * TAU + Math.random() * .5; fx.push({ t: now, x, y, vx: Math.cos(a) * 62 * L.s, vy: Math.sin(a) * 44 * L.s, r: 5 + Math.random() * 5, l: 430 }); } };
+
+  /* ── 진행 ── */
+  const hud = () => { const l = game ? D.TIME - game.t : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / D.TIME})`; $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = game && game.streak > 1 ? `${game.baked}마리, ${game.streak}연속` : `${game ? game.baked : 0}마리`; if (flow && flow.state === "play" && !over) { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec); } };
+  const spot = i => { const [x, y] = mid(L.cells[i]); return [L.X + x, L.Y + y]; }, sit = j => { const s = L.seats[j]; return [L.X + s.x + s.w / 2, L.Y + s.y + s.h * .5]; };
+  const OK = ["고마워요!", "냠냠!", "최고!", "또 올게요!", "따끈따끈!"], BYE = ["다음에요~", "버스 왔다!", "배고파요~"];
+  const happen = e => {
+    if (e.k === "burn") { /* 푸쉬익 */ const [x, y] = spot(e.i); at[e.i] = { k: "burn", t: now }; puff(e.i, 9, "#3b3230", .85); PLAY.sound("fizz"); PLAY.bad(x, y, PLAY.any(["앗, 탔다!", "연기 난다!!", "괜찮아, 또 굽자!"])); tip("앗, 새까맣다! 콕 눌러 치우자!"); }
+    else if (e.k === "come") { seat[e.j] = { o: e.o, got: 0, t0: now }; if (e.o.big) { PLAY.sound("door"); const [x, y] = sit(e.j); PLAY.say(x, y + 40, "단체 손님이다!!"); tip(`단체 손님! ${NAME[e.o.k]} ${e.o.n}개!`); } }
+    else if (e.k === "leave") { const v = seat[e.j]; if (v) { v.end = "bye"; v.t1 = now; v.say = PLAY.any(BYE); } PLAY.tell("soft"); }
+    else if (e.k === "fire") { at.fire = now; PLAY.boss(e.n === 3 ? "불 끝까지!!" : "불 올린다!!", 1200); tip(`불 ${e.n + 1}단! 더 빨리 익는다!`); }
+    else if (e.k === "go") { over = now || 1; e.last.forEach(i => { const [x, y] = spot(i); PLAY.plus(x, y, "+10"); spark(i, 5); }); PLAY.sound("win"); PLAY.mood("별눈", 2000); tip(e.last.length ? "마감! 남은 것도 싹 팔았다!" : "마감! 오늘 장사 끝!"); }
+  };
+  const loop = t => {
+    if (flow.state !== "play") return; const sec = clamp((t - last) / 1000, 0, .1); last = t; now += sec * 1000; if (!over) { game.run(sec); game.events.splice(0).forEach(happen); }
+    if (now - calm > 130) { calm = now; game.molds.forEach((m, i) => { if (m.st === "burnt") puff(i, 1, "#4a403d", .75); else if ((m.st === "a" || m.st === "b") && !still) { const s = game.state(m); if (s === "late") puff(i, 1, "#7d716c", .6); else if (Math.random() < .1) steam(i); } }); }
+    seat.forEach((v, j) => { if (v && v.end && now - v.t1 > 880) seat[j] = null; }); hud(); draw(); if (over && now - over > 900) { finish(); return; } raf = requestAnimationFrame(loop);
+  };
+  const tap = i => {
+    if (flow.state !== "play" || !game || game.over) return; const m = game.molds[i], d = m.d, r = game.tap(i); if (!r) return; const [x, y] = spot(i); at[i] = { k: r.k, t: now, d };
+    if (r.k === "pour") { PLAY.sound("sizzle"); if (game.baked < 2) tip("이제 속을 넣자! 한 번 더 콕!"); }
+    else if (r.k === "fill") { PLAY.sound("pop"); if (game.baked < 2) tip(game.level === "hard" ? "노릇해지면 뒤집자! 눈 크게 뜨고!" : "바늘이 노란 칸에 오면 뒤집자!"); }
+    else if (r.k === "clear") { PLAY.sound("swish"); puff(i, 6, "#6d6260"); const [a, b] = mid(L.cells[i]); fly.push({ t: now, l: 420, x: a, y: b, X: a + (i % 2 ? 60 : -60), Y: b + 70, up: 46, rot: i % 2 ? 3 : -3, s: L.s, S: L.s * .7, d: 9, k: m.k, fade: true }); tip("싹 치웠다! 다시 굽자!"); }
+    else if (r.k === "soft") { PLAY.sound("tick"); tip("아직 물컹물컹! 조금만 더!"); }
+    else if (r.k === "flip") { PLAY.sound("clack"); if (r.q === 2) { spark(i, 5); PLAY.mood(PLAY.any(PLAY.GLAD), 500); tip(PLAY.any(["딱 좋아! 뒷면도 노릇하게!", "노릇노릇! 이제 꺼낼 때를 노리자!"])); } else tip(r.q ? r.s === "late" ? "앗, 조금 늦었다! 뒷면은 딱 맞추자!" : "조금 빨랐다! 뒷면은 딱 맞추자!" : "너무 빨리 뒤집었다! 속이 덜 익었다!"); }
+    else {
+      const [a, b] = mid(L.cells[i]), to = r.o ? L.seats[r.j] : null, v = r.o ? seat[r.j] : null, o = r.o, X = to ? to.x + to.w / 2 : a, Y = to ? to.y + to.h * .42 : -30;
+      fly.push({ t: now, l: r.g ? 340 : 420, x: a, y: b, X: r.g ? X : a + 40, Y: r.g ? Y : b + 60, up: r.g ? 30 : 40, rot: r.g ? -.5 : 2.4, s: L.s, S: r.g ? .26 * Math.min(1.5, L.s) : L.s * .7, d, k: r.fill, gold: r.gold, fade: !r.g || !to, done: v && (() => { v.got++; v.hop = now; if (r.tip && v.o === o) { v.end = "ok"; v.t1 = now; v.say = PLAY.any(OK); v.tip = r.tip; PLAY.sound("coffee"); } }) });
+      if (!r.g) { PLAY.sound("bad"); PLAY.bad(x, y, r.s === "gold" ? "한쪽이 덜 익었다!" : "앗, 너무 빨랐어!"); tip("덜 익었다! 노릇해질 때까지 기다리자!"); }
+      else { PLAY.plus(x, y - 6, "+" + r.got); if (r.g === 2) { spark(i, r.gold ? 12 : 7); PLAY.hit(r.streak); PLAY.mood(PLAY.any(["냠냠", ...PLAY.GLAD]), 800); if (r.gold) { PLAY.sound("find", r.streak); PLAY.say(x, y - 26 * L.s, r.streak > 5 ? `${r.streak}연속 황금 붕어빵!!` : "황금 붕어빵!!"); tip(`${r.streak}연속! 황금 붕어빵 등장!`); } else { PLAY.sound("fit", r.streak); tip(r.streak > 1 ? `노릇노릇 ${r.streak}연속!${r.streak % 5 === 4 ? " 다음은 황금!" : ""}` : "노릇노릇! 이 느낌 그대로!"); } } else { PLAY.sound("good", 1); PLAY.tell("soft"); tip(PLAY.any(["먹을 만하다! 다음엔 딱 노릇하게!", "아깝다! 노란 칸에서 콕!"])); } }
+    } hud();
+  };
+  const pick = k => { if (flow.state !== "play" || !game || game.over || !game.lv.cream || k === game.fill) return; game.pick(k); PLAY.sound("tick"); tip(`이제 ${NAME[game.fill]}!`); };
+  stage.addEventListener("pointerdown", e => { if (e.button > 0 || !L) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (x < 0 || y < 0 || x > L.W || y > L.H) return; e.preventDefault(); const i = L.cells.findIndex(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h); if (i >= 0) { tap(i); return; } const k = L.bowls.findIndex(b => x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 8 && y <= b.y + b.h + 8); if (k >= 0) pick(k ? "cream" : "bean"); });
+  stage.addEventListener("contextmenu", e => e.preventDefault());
+  /* 자판: 한글 상태에서도 되게 글쇠 자리(e.code)로 본다. 숫자판은 놓인 모양 그대로 */
+  addEventListener("keydown", e => { if (e.ctrlKey || e.altKey || e.metaKey || flow.state !== "play" || !L) return; const c = e.code || "", m = /^(Key|Numpad|Digit)(\w)$/.exec(c); if (c === "Space" || c === "Numpad0") { if (e.target.closest && e.target.closest("button")) return; e.preventDefault(); if (!e.repeat) pick(game.fill === "bean" ? "cream" : "bean"); return; } if (!m) return; const i = m[1] === "Key" ? L.keys.indexOf(m[2]) : m[1] === "Digit" ? m[2] - 1 : L.pad.indexOf(+m[2]); if (!(i >= 0 && i < 6)) return; e.preventDefault(); if (e.repeat) return; hold = m[1] === "Numpad"; tap(i); });
+  const finish = () => {
+    if (flow.state !== "play" || !over) return; cancelAnimationFrame(raf); over = 0; const n = game.baked, p = game.perfect, black = game.burnt >= 6 && game.burnt > n / 2, bad = n < 8 || black;
+    flow.end({ score: game.score, title: black ? "연기만 모락모락…" : n < 8 ? "반죽이 남았다…" : p >= 30 ? "줄 서는 맛집!!" : n >= 22 ? "오늘 장사 대박!" : "붕어빵 완판!", bad, say: black ? PLAY.any(["괜찮아, 불이 너무 셌어!", "숯은 아니고 붕어빵이야!"]) : bad ? PLAY.any(["한 판 더 구워 보자!", "이제 손 풀렸다!"]) : p >= 30 ? PLAY.any(["여기가 그 집이야?!", "비법 좀 알려 줘!"]) : PLAY.any(["하나만, 딱 하나만!", "머리부터? 꼬리부터?", "따끈따끈해!"]), mood: bad ? "어질어질" : p >= 30 ? "별눈" : "냠냠", lines: !n ? ["틀을 콕! 반죽부터 붓자!"] : [`${n}마리 굽고 노릇노릇 ${p}마리!${game.best > 1 ? ` 최고 ${game.best}연속` : ""}`, `손님 ${game.served}팀 성공${game.burnt ? `, 까맣게 탄 건 ${game.burnt}마리` : ", 하나도 안 태웠다!"}`] });
+  };
+  $("#quit").addEventListener("click", finish, true); addEventListener("keydown", e => { if (e.key === "Escape") finish(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) finish(); }, true);
+  const run = () => { last = performance.now(); cv.focus({ preventScroll: true }); raf = requestAnimationFrame(loop); }, clear = () => { now = tick = over = calm = 0; fx = []; smoke = []; fly = []; at = []; seat = [null, null, null]; };
+  PLAY.hint = () => { const m = game && game.molds; return !m ? "" : m.some(x => x.st === "burnt") ? "탄 것부터 치우자!" : m.filter(x => x.st === "empty").length > 2 ? "빈 틀 있어!" : ""; };
+  PLAY.total = D.TIME; PLAY.kid = "koni";
+  fit(); /* 설명에 자판 이름이 들어가므로 판 모양을 먼저 정한다 */
+  flow = PLAY.flow({
+    id: "bung", title: "붕어빵 나왔습니다!", cast: ["냠냠", "별눈", "메롱"], kids: ["dia", "koni", "ru"],
+    how: lv => ["틀을 콕콕! <b>붓고, 팥 넣고, 뒤집고, 꺼내고!</b>", "<b>노릇노릇할 때</b> 콕! 늦으면 새까맣게 탄다!", { easy: "천천히 익는다. 바늘이 <b>노란 칸</b>에 오면 지금!", normal: "불이 점점 세진다! <b>5연속이면 황금 붕어빵!</b>", hard: `틀마다 <b>불이 다르다!</b> 슈크림은 ${KEYS() ? "<b>스페이스</b>로!" : "<b>그릇</b> 콕!"}` }[lv], KEYS() ? `<b>70초!</b> 주문표 채우면 덤! 자판은 <b>${L && L.tall ? "QW AS ZX" : "QWE ASD"}</b>` : "<b>70초!</b> 주문표를 다 채우면 덤 점수!"],
+    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); clear(); seat[0] = { o: game.slots[0].o, got: 0, t0: -1e3 }; tip("틀을 콕! 반죽부터 붓자!"); fit(); hud(); },
+    start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; clear(); draw(); hud(); }
+  });
+  let tall = L && L.tall; const refit = () => { fit(); if (L && L.tall !== tall) { tall = L.tall; flow.how(); } };
+  addEventListener("resize", refit); new ResizeObserver(refit).observe(stage); refit(); hud();
+  if (document.fonts) Promise.all([document.fonts.load(`16px "Jua"`, "반죽팥슈크림뒤집어꺼내탄다치워단체불개0123456789!Space" + OK.join("") + BYE.join("")), document.fonts.load(`16px "Bagel Fat One"`, "QWEASDZX0123456789")]).then(() => draw(), () => {});
+  window.GAME = { get game() { return game; }, flow, core: D, get plan() { return L; }, get seat() { return seat; } };
+})();
+</script>
+</body>
+</html>
