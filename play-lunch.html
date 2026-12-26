@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play.css?v=4">
 <link rel="stylesheet" href="play-crowd.css?v=2">
 <style>
 .stage{display:block;touch-action:none;cursor:pointer}.gh,.bar,.mas{touch-action:manipulation}
@@ -21,11 +21,11 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="좌우로 움직이는 도시락을 맞춰 쌓는 화면. 스페이스나 누르기로 떨어뜨립니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">누르면 도시락이 떨어져요</p></div>
-<script src="play-sound.js?v=1"></script>
-<script src="play.js?v=3"></script>
-<script src="play-rank.js?v=2"></script>
-<script src="play-art.js?v=2"></script>
-<script src="play-crowd.js?v=2"></script>
+<script src="play-sound.js?v=2"></script>
+<script src="play.js?v=4"></script>
+<script src="play-rank.js?v=3"></script>
+<script src="play-art.js?v=3"></script>
+<script src="play-crowd.js?v=3"></script>
 <script src="play-lunch-core.js?v=2"></script>
 <script>
 (() => {
@@ -76,20 +76,20 @@
   const at = (x, y) => [ox + x * scale, oy + (y + cam) * scale];
   const drop = () => {
     if (flow.state !== "play" || !game || game.over) return; const c = { ...game.cur }, r = game.drop(), t = performance.now(), i = game.boxes.length - 1, [X, Y] = at(game.top.x, yOf(i) - 14); land = t;
-    if (r.k === "exact") { rings.push({ t, x: game.top.x + game.sway, y: yOf(i), w: game.top.w }); PLAY.sound("fit", r.streak); PLAY.hit(r.streak); PLAY.plus(X, Y, "+" + r.got); if ([3, 6, 10, 15, 20, 30].includes(r.streak)) PLAY.say(X, Y - 60, `${r.streak}번 연속 딱!`, PLAY.any(["별눈", "의기양양", "사랑", "축하나팔"])); PLAY.mood(PLAY.any(PLAY.GLAD), 900); tip(r.wide ? "딱 맞았다! 도시락이 넓어졌어요" : "딱 맞았어요!"); }
-    else if (r.k === "cut") { bits.push({ t, x: r.cut.x, y: yOf(i), w: r.cut.w, side: r.cut.side, k: c.k }); PLAY.sound("slice"); PLAY.tell("soft"); if (r.left < game.lv.w * .3) { PLAY.mood("턱빠짐", 900); tip("앗, 좁아졌어요! 딱 맞추면 다시 넓어져요"); } else { PLAY.mood("웃음", 500); tip(PLAY.any(["아까워요, 조금만 더!", "괜찮아요, 또 올려요!", "앗, 조금 흘렸어요"])); } }
-    else { bits.push({ t, x: c.x, y: yOf(i) - 38, w: c.w, side: Math.sign(r.d) || 1, k: c.k }); const [x, y] = at(c.x, yOf(i) - 30); PLAY.sound(r.k === "save" ? "bad" : "crash"); if (r.k === "save") { PLAY.bad(x, y, "괜찮아, 한 번 더!"); tip(game.life ? "괜찮아요, 아직 봐줘요" : "이제 놓치면 끝나요. 조심조심!"); } else { if (window.SND) SND.stop(); over = t; tilt = Math.sign(r.d) || 1; PLAY.mark(x, y, false); PLAY.boss(PLAY.any(["내 도시락!!!", "와르르르!!", "으앙, 내 점심!!"]), 1150); PLAY.mood("눈물폭포", 2500); tip("와르르…"); } }
+    if (r.k === "exact") { rings.push({ t, x: game.top.x + game.sway, y: yOf(i), w: game.top.w }); PLAY.sound("fit", r.streak); PLAY.hit(r.streak); PLAY.plus(X, Y, "+" + r.got); if ([3, 6, 10, 15, 20, 30].includes(r.streak)) PLAY.say(X, Y - 60, `${r.streak}번 연속 딱!`, PLAY.any(["별눈", "의기양양", "사랑", "축하나팔"])); PLAY.mood(PLAY.any(PLAY.GLAD), 900); tip(r.wide ? "퍼펙트! 도시락이 넓어졌다!" : "퍼펙트!"); }
+    else if (r.k === "cut") { bits.push({ t, x: r.cut.x, y: yOf(i), w: r.cut.w, side: r.cut.side, k: c.k }); PLAY.sound("slice"); PLAY.tell("soft"); if (r.left < game.lv.w * .3) { PLAY.mood("턱빠짐", 900); tip("앗, 좁아졌다! 딱 맞추면 회복!"); } else { PLAY.mood("웃음", 500); tip(PLAY.any(["아깝다, 조금만 더!", "괜찮아, 또 가자!", "앗, 조금 흘렸다!"])); } }
+    else { bits.push({ t, x: c.x, y: yOf(i) - 38, w: c.w, side: Math.sign(r.d) || 1, k: c.k }); const [x, y] = at(c.x, yOf(i) - 30); PLAY.sound(r.k === "save" ? "bad" : "crash"); if (r.k === "save") { PLAY.bad(x, y, "괜찮아, 한 번 더!"); tip(game.life ? "괜찮아, 목숨 남았다!" : "마지막 목숨! 조심조심!"); } else { if (window.SND) SND.stop(); over = t; tilt = Math.sign(r.d) || 1; PLAY.mark(x, y, false); PLAY.boss(PLAY.any(["내 도시락!!!", "와르르르!!", "으앙, 내 점심!!"]), 1150); PLAY.mood("눈물폭포", 2500); tip("와르르…"); } }
     hud();
   };
   stage.addEventListener("pointerdown", e => { if (e.button > 0) return; e.preventDefault(); if (performance.now() - land > 80) drop(); /* 두 손가락이 한꺼번에 닿으면 한 번으로 */ }); stage.addEventListener("contextmenu", e => e.preventDefault());
   addEventListener("keydown", e => { if (flow.state !== "play" || e.repeat || !(e.key === " " || e.key === "Enter" || e.key === "ArrowDown") || e.target.closest("button")) return; e.preventDefault(); drop(); });
-  const finish = () => { if (flow.state !== "play" || !over) return; cancelAnimationFrame(raf); const n = game.floor, c = game.clear; over = 0; flow.end({ score: game.score, title: c ? n < 5 ? "조금만 더 쌓아요!" : "배달 출발!" : n >= 25 ? "하늘에서 와르르!" : "와르르…", bad: n < (c ? 5 : 12), say: c ? n < 5 ? "한 판 더 쌓아 보자!" : n < 15 ? "따끈따끈할 때 가자!" : "우와, 엄청 높다!!" : n >= 40 ? "우주까지 갔어! 대단해!" : n >= 15 ? PLAY.any(["구름까지 닿았어!", "진짜 높았어, 최고!"]) : PLAY.any(["괜찮아, 다시 쌓자!", "내 계란말이…"]), mood: c ? n < 5 ? "영혼가출" : "별눈" : "눈물폭포", lines: [`${n}층까지 쌓았어요. 딱 맞은 건 ${game.exact}번${game.best > 1 ? `, 최고 ${game.best}번 연속` : ""}`] }); };
+  const finish = () => { if (flow.state !== "play" || !over) return; cancelAnimationFrame(raf); const n = game.floor, c = game.clear; over = 0; flow.end({ score: game.score, title: c ? n < 5 ? "조금만 더 쌓자!" : "배달 출발!" : n >= 25 ? "하늘에서 와르르!" : "와르르…", bad: n < (c ? 5 : 12), say: c ? n < 5 ? "한 판 더 쌓아 보자!" : n < 15 ? "따끈따끈할 때 가자!" : "우와, 엄청 높다!!" : n >= 40 ? "우주까지 갔어! 대단해!" : n >= 15 ? PLAY.any(["구름까지 닿았어!", "진짜 높았어, 최고!"]) : PLAY.any(["괜찮아, 다시 쌓자!", "내 계란말이…"]), mood: c ? n < 5 ? "영혼가출" : "별눈" : "눈물폭포", lines: [`${n}층까지 쌓았다! 딱 맞은 건 ${game.exact}번${game.best > 1 ? `, 최고 ${game.best}번 연속` : ""}`] }); };
   /* 무너지는 동안 그만하기를 누르거나 화면을 떠나도 점수는 남긴다 */
   $("#quit").addEventListener("click", finish, true); addEventListener("keydown", e => { if (e.key === "Escape") finish(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) finish(); }, true);
   const run = () => { last = performance.now(); cv.focus({ preventScroll: true }); raf = requestAnimationFrame(loop); };
   const flow = PLAY.flow({
     id: "lunch", title: "도시락 탑 쌓기", cast: ["별눈", "메롱", "턱빠짐"], kids: ["dia", "koni", "ru"],
-    how: lv => ["화면을 <b>콕 누르면</b> 도시락이 떨어져요", "삐져나오면 잘려요. <b>딱 맞추면 점수를 더 줘요</b>", { easy: "천천히 다가와요. <b>두 번은 봐줘요</b>", normal: "쌓을수록 빨라져요. <b>한 번은 봐줘요</b>", hard: "빠르고, 6층부터 <b>살짝 흔들려요</b>" }[lv], "시간은 60초, 떨어뜨리면 <b>와르르!</b>"],
+    how: lv => ["화면을 <b>콕 누르면</b> 도시락 투하!", "삐져나오면 싹둑! <b>딱 맞추면 보너스!</b>", { easy: "천천히 다가온다. <b>두 번은 봐준다!</b>", normal: "쌓을수록 빨라진다! <b>한 번은 봐준다!</b>", hard: "빠른 데다 6층부터 <b>살짝 흔들린다!</b>" }[lv], "시간은 60초, 떨어뜨리면 <b>와르르!</b>"],
     prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); cam = land = tick = over = 0; bits = []; rings = []; tip(innerWidth > innerHeight && innerHeight < 480 ? "휴대폰을 세로로 세우면 크게 보여요" : "누르면 도시락이 떨어져요"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; cam = 0; bits = []; rings = []; draw(0); hud(); }
   });

@@ -12,7 +12,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/jszip@3.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Share+Tech+Mono&display=swap">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <style>
 /* 왼쪽 큰 미리보기 + 오른쪽 설정, 휴대폰에서는 위아래로. 사진은 브라우저 안에서만 처리. 공통 모양은 tool.css */
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:44px;align-items:start;padding-top:30px}
@@ -42,7 +42,10 @@ input[type=range]{width:100%;height:28px;margin:0}
 .status{min-height:1.5em;margin:0;color:var(--soft)}
 .note{margin:0;font-size:.9375rem;color:var(--soft)}
 #say{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:10px 20px 10px 2px;background:var(--ink);color:var(--page);font-weight:700}
-@media (max-width:60em){.layout{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:22px}.stage canvas{max-height:46vh}.stage{padding:12px;border-radius:12px 28px 12px 4px;min-height:0}}
+/* 미리보기 아래 빈자리: 디아가 루를 찍어 준다 */
+.left{align-self:stretch;display:flex;flex-direction:column}
+.snap{margin:auto auto 0;padding-top:24px;width:264px;height:163px;background:url(img/pal-snap.webp) 50% 100%/contain no-repeat;pointer-events:none}
+@media (max-width:60em){.snap{display:none}.layout{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:22px}.stage canvas{max-height:46vh}.stage{padding:12px;border-radius:12px 28px 12px 4px;min-height:0}}
 @media (max-width:60em),(pointer:coarse){.thumb{width:112px;height:88px}.cell .x{width:44px;height:44px;top:0;right:0;line-height:44px;font-size:16px}}
 </style>
 </head>
@@ -61,6 +64,7 @@ input[type=range]{width:100%;height:28px;margin:0}
       </section>
       <p id="hint">예시 사진이에요. 사진을 끌어다 놓거나 그림을 눌러 고르세요</p>
       <div class="thumbs" id="thumbs" aria-label="올린 사진 목록"></div>
+      <div class="snap" aria-hidden="true"></div>
     </div>
 
     <aside class="panel">
@@ -404,6 +408,6 @@ input[type=range]{width:100%;height:28px;margin:0}
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
 <script src="tools.js?v=5" defer></script>
-<script src="tool.js?v=5" defer></script>
+<script src="tool.js?v=6" defer></script>
 </body>
 </html>

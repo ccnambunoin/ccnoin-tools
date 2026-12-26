@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play.css?v=4">
 <link rel="stylesheet" href="play-crowd.css?v=2">
 <style>
 /* 위에는 확인할 것, 가운데 서류, 아래 단추 두 개. 서류에서 이상한 곳을 직접 짚으면 빨간펜 */
@@ -54,11 +54,11 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><ul class="rules" id="rules" aria-label="확인할 것"></ul><div class="desk" id="desk"></div><div class="pick2"><button class="n" type="button" data-v="0">← 반려</button><button class="y" type="button" data-v="1">결재 쾅 →</button></div></main>
 <div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">이상한 데가 있으면 반려!</p></div>
-<script src="play-sound.js?v=1"></script>
-<script src="play.js?v=3"></script>
-<script src="play-rank.js?v=2"></script>
-<script src="play-art.js?v=2"></script>
-<script src="play-crowd.js?v=2"></script>
+<script src="play-sound.js?v=2"></script>
+<script src="play.js?v=4"></script>
+<script src="play-rank.js?v=3"></script>
+<script src="play-art.js?v=3"></script>
+<script src="play-crowd.js?v=3"></script>
 <script src="play-pass-core.js?v=2"></script>
 <script>
 (() => {
@@ -97,7 +97,7 @@
       leave(e, pass); PLAY.sound("good", r.streak); PLAY.hit(r.streak, { to: pass ? "r" : "l", red: !pass }); PLAY.plus(x, y - 96, "+" + r.got); if (r.pen) PLAY.say(x, y - 20, "빨간펜 +10!"); else if ([5, 10, 15, 20, 30, 40].includes(r.streak)) PLAY.good(x, y, `${r.streak}번 연속, 최고!!`); else PLAY.mood(PLAY.any(PLAY.GLAD), 700);
       tip(r.err ? r.err.why : PLAY.any(ASK)); show(); swap = now() + 120;
     } else { /* 어디가 이상했는지 잠깐 보여 준다. 그동안 시계는 서고, 아무 데나 누르면 바로 다음 서류 */
-      const cut = PLAY.fine(left(), game.lv.late * 1000); lost += cut; clock.stop(); stop = now() + 1900; PLAY.sound("bad"); PLAY.tell("miss"); if (e) { e.dataset.go = pass ? "1" : "0"; e.insertAdjacentHTML("beforeend", `<span class="why${r.err ? "" : " fine"}">${r.err ? r.err.why : PLAY.any(["멀쩡한 서류였어요", "괜찮은 거였어요!", "이상한 데 없었어요"])}</span>`); const f = e.querySelector(".oops"), y = f ? (f.closest(".tb") && f.closest(".tb") !== f ? f.offsetTop + (f.offsetParent === e ? 0 : f.offsetParent.offsetTop) : f.offsetTop) : 0; if (f && f.offsetHeight) { const w = e.querySelector(".why"), low = y + f.offsetHeight + 9; w.style.bottom = "auto"; w.style.top = (low + 26 > e.clientHeight ? y - 47 : low) + "px"; } /* 견줘 볼 윗줄이 보이게 아래에 붙이고, 맨 아랫줄만 위에 붙인다 */ }
+      const cut = PLAY.fine(left(), game.lv.late * 1000); lost += cut; clock.stop(); stop = now() + 1900; PLAY.sound("bad"); PLAY.tell("miss"); if (e) { e.dataset.go = pass ? "1" : "0"; e.insertAdjacentHTML("beforeend", `<span class="why${r.err ? "" : " fine"}">${r.err ? r.err.why : PLAY.any(["멀쩡한 서류였다!", "괜찮은 거였는데!", "함정이었다! 멀쩡한 서류!"])}</span>`); const f = e.querySelector(".oops"), y = f ? (f.closest(".tb") && f.closest(".tb") !== f ? f.offsetTop + (f.offsetParent === e ? 0 : f.offsetParent.offsetTop) : f.offsetTop) : 0; if (f && f.offsetHeight) { const w = e.querySelector(".why"), low = y + f.offsetHeight + 9; w.style.bottom = "auto"; w.style.top = (low + 26 > e.clientHeight ? y - 47 : low) + "px"; } /* 견줘 볼 윗줄이 보이게 아래에 붙이고, 맨 아랫줄만 위에 붙인다 */ }
       const cost = [cut >= 1000 ? `-${Math.round(cut / 1000)}초` : "", had > game.score ? `-${had - game.score}점` : ""].filter(Boolean).join(", "); tip(`${cost ? cost + ". " : ""}누르면 다음 서류`);
     } hud();
   };
@@ -105,7 +105,7 @@
   const point = f => {
     if (stop) { judge(false); return; } if (flow.state !== "play" || now() < swap || left() <= 0) return; const e = cur(); if (!f || !e) return; const at = f.dataset.f, d = game.doc; /* 어느 쪽이 틀렸는지 알 수 없는 짝(합계와 그 위의 금액, 일수와 기간, 두 번 적은 두 줄)은 둘 다 맞는 것으로 */ const same = r => d.items && d.items[+r.slice(3)] ? d.items[+r.slice(3)].n : r; if (d.err && (at === d.err.at || d.err.at === "sum" && d.err.what === "calc" && /^(each|men|bus|meal)$/.test(at) || d.err.at === "stay" && at === "when" || d.err.what === "dup" && /^row/.test(at) && same(at) === same(d.err.at))) { judge(false, d.err.at); return; }
     if (at === "mine") { judge(true); return; } /* 결재 칸을 누르면 결재 */
-    const cut = PLAY.fine(left(), game.lv.late * 1000); lost += cut; f.classList.remove("nah"); void f.offsetWidth; f.classList.add("nah"); PLAY.sound("pop"); tip(`여긴 멀쩡해요${cut >= 1000 ? `, -${Math.round(cut / 1000)}초` : ""}`); swap = now() + 200; hud();
+    const cut = PLAY.fine(left(), game.lv.late * 1000); lost += cut; f.classList.remove("nah"); void f.offsetWidth; f.classList.add("nah"); PLAY.sound("pop"); tip(`땡! 여긴 멀쩡해!${cut >= 1000 ? ` -${Math.round(cut / 1000)}초` : ""}`); swap = now() + 200; hud();
   };
   stage.addEventListener("keydown", e => { if (e.repeat && e.target.closest("[data-v]")) e.preventDefault(); }); /* 엔터를 누르고만 있는 것은 치지 않는다 */
   stage.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b && e.detail === 0) judge(b.dataset.v === "1"); });
@@ -113,11 +113,11 @@
   addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.id || !drag.e) return; const d = e.clientX - drag.x; if (!drag.go && Math.abs(d) < 10) return; drag.go = true; drag.e.classList.remove("in"); drag.e.style.transform = `translateX(${d}px) rotate(${d / 18}deg)`; });
   const drop = e => { if (!drag || e.pointerId !== drag.id) return; const g = drag, d = e.clientX - g.x; drag = null; if (e.type === "pointerup" && g.e && g.e === cur()) { if (g.go && Math.abs(d) > 56) { judge(d > 0); return; } if (!g.go && Math.abs(e.clientY - g.y) < 14) { point(g.f); return; } } if (g.e) g.e.style.transform = ""; }; addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
   addEventListener("keydown", e => { if (flow.state !== "play" || e.repeat) return; const go = { ArrowLeft: false, ArrowRight: true }[e.key]; if (go !== undefined) { e.preventDefault(); judge(go); } else if (stop && (e.key === " " || e.key === "Enter") && !(e.target.closest && e.target.closest("button"))) { e.preventDefault(); next(); } });
-  const finish = () => { cancelAnimationFrame(raf); clock.stop(); drag = null; const n = game.right + game.wrong; flow.end({ score: game.score, title: !n ? "서류가 기다려요!" : game.wrong ? "서류 끝! 수고했어요!" : "하나도 안 틀렸어요!", mood: game.score < 100 ? "어질어질" : "", say: game.score < 100 ? PLAY.any(["서류가 많았지? 다시 해 보자!", "괜찮아, 한 판 더!"]) : PLAY.any(["꼼꼼하다, 꼼꼼해!", "너무 잘했어!", "눈이 정말 좋다!"]), lines: [n ? `서류 ${n}장 중 ${game.right}장 맞힘, 최고 ${game.best}번 연속${game.pens ? `, 빨간펜 ${game.pens}번` : ""}` : "이상하면 왼쪽 반려, 멀쩡하면 오른쪽 결재예요"] }); };
+  const finish = () => { cancelAnimationFrame(raf); clock.stop(); drag = null; const n = game.right + game.wrong; flow.end({ score: game.score, title: !n ? "서류가 부른다!" : game.wrong ? "서류 클리어!" : "퍼펙트! 하나도 안 틀렸다!", mood: game.score < 100 ? "어질어질" : "", say: game.score < 100 ? PLAY.any(["서류가 많았지? 다시 해 보자!", "괜찮아, 한 판 더!"]) : PLAY.any(["꼼꼼하다, 꼼꼼해!", "너무 잘했어!", "눈이 정말 좋다!"]), lines: [n ? `서류 ${n}장 중 ${game.right}장 맞힘, 최고 ${game.best}번 연속${game.pens ? `, 빨간펜 ${game.pens}번` : ""}` : "이상하면 왼쪽 반려, 멀쩡하면 오른쪽 결재예요"] }); };
   const run = () => { if (!stop) clock.run(); else stop = now() + 700; loop(); };
   const flow = PLAY.flow({
     id: "pass", title: "도장 쾅, 반려 휙", cast: ["웃음", "의기양양", "눈물폭포"], kids: ["dia", "ru", "koni"],
-    how: lv => ["서류가 멀쩡하면 <b>결재 쾅!</b> 이상하면 <b>반려!</b>", "이상한 곳을 <b>콕 짚으면</b> 빨간펜 점수를 더 줘요", { easy: "<b>빈칸, 이상한 날짜, 빠진 붙임, 커피 자국</b>만 봐요", normal: "<b>계산</b>이 맞는지, <b>한글 금액</b>이 같은지도 봐요", hard: "작은 계산 실수, <b>두 번 적은 물건, 안 가린 전화번호</b>까지 봐요" }[lv], `시간은 <b>${D.TIME}초</b>. 틀리면 -${D.LEVELS[lv].late}초, -${D.LEVELS[lv].loss}점`],
+    how: lv => ["서류가 멀쩡하면 <b>결재 쾅!</b> 이상하면 <b>반려!</b>", "이상한 곳을 <b>콕 짚으면</b> 빨간펜 보너스!", { easy: "<b>빈칸, 이상한 날짜, 빠진 붙임, 커피 자국</b>만 보면 끝!", normal: "<b>계산</b>이 맞는지, <b>한글 금액</b>이 같은지도 본다!", hard: "작은 계산 실수, <b>두 번 적은 물건, 안 가린 전화번호</b>까지 본다!" }[lv], `시간은 <b>${D.TIME}초</b>. 틀리면 -${D.LEVELS[lv].late}초, -${D.LEVELS[lv].loss}점`],
     prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); clock = new PLAY.Clock(T); lost = tick = swap = stop = 0; drag = null; desk.replaceChildren(); rules(); show(); tip("이상한 데가 있으면 반려!"); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); clock.stop(); if (drag && drag.e) drag.e.style.transform = ""; drag = null; }, resume: run, stop() { cancelAnimationFrame(raf); game = clock = null; stop = 0; desk.replaceChildren(); rules(); hud(); }
   });

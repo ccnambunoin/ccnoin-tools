@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <!-- 사진과 명단이 밖으로 나가지 못하게 브라우저가 막는다: 연결은 얼굴 찾는 프로그램과 아이폰 사진 여는 프로그램을 받아 오는 주소만 허용 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.sheetjs.com https://cdn.jsdelivr.net/npm/jszip@3.10.1/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/ https://huggingface.co/opencv/face_detection_yunet/ https://*.hf.co; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <link rel="stylesheet" href="kit.css?v=3">
 <style>
 /* 세 가지 일(사진, 명단, 글)이 같은 짜임을 쓴다: 왼쪽에서 보고 오른쪽에서 고른다 */
@@ -380,6 +380,6 @@ KIT.tabs(["photo", "list", "text"], t => { if (t !== "photo") $(t === "list" ? "
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
 <script src="tools.js?v=5" defer></script>
-<script src="tool.js?v=5" defer></script>
+<script src="tool.js?v=6" defer></script>
 </body>
 </html>

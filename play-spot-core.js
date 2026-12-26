@@ -21,7 +21,7 @@
   };
   /* 섞은 그림을 화면 크기에 맞게 옮긴다 */
   const lay = (cv, from) => { const w = Math.min(from.width, Math.max(1, Math.round(cv.clientWidth * (devicePixelRatio || 1)))), h = Math.round(w * from.height / from.width); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(from, 0, 0, w, h); };
-  const files = id => [`play/spot/${id}-a.webp`, `play/spot/${id}-b.webp`];
+  const files = id => [`play/spot/${id}-a.webp?v=7`, `play/spot/${id}-b.webp?v=7`];
   /* 누르는 자리: 달라진 곳보다 조금 넉넉하게, 적어도 지름 44px */
   const radius = (s, w, h) => ({ x: Math.max(22, s.w * w / 200 + 9), y: Math.max(22, s.h * h / 200 + 9) });
   /* 누른 곳에서 가장 가까운 다른 곳. 없으면 -1. 동그라미 안이거나, 달라진 네모에서 9px 안이면 맞다(네모의 모서리에 있는 것도 놓치지 않게) */

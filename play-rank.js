@@ -11,11 +11,11 @@ window.RANK = (() => {
   /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 여섯 게임이면 6000점.
      그 난이도의 1등 점수(1등이 PAR 보다 낮으면 PAR)와 견준다. PAR 은 꽤 잘한 점수이고, 고치면 직원의견함/Code.gs 의 PAR 도 같이 고친다 */
   R.FULL = { easy: 600, normal: 800, hard: 1000 };
-  R.PAR = { docs: [2200, 1500, 800], dodge: [0, 1200, 0], spot: [2300, 2500, 2500], doze: [1450, 1600, 1850], pass: [2400, 1200, 900], lunch: [1250, 1500, 650] };
+  R.PAR = { docs: [1700, 1400, 800], dodge: [0, 1200, 0], spot: [2300, 2500, 2500], doze: [1450, 1600, 1850], pass: [2400, 1200, 900], lunch: [1250, 1500, 650] };
   R.point = (game, lv, score, top = 0) => { const i = ["easy", "normal", "hard"].indexOf(lv), full = P.TIMED.includes(game) ? 1000 : R.FULL[lv]; return Math.round(full * Math.min(1, score / Math.max(1, R.PAR[game][i], top))); };
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
-  R.GIFT = "툴박스 제작자 권용인 대리가 개인 돈으로 종합점수 1·2·3등에게 상품 쏜다!";
+  R.GIFT = "종합 1·2·3등 하면 권사원이 쏜다!";
 
   const me = () => { const m = P.read("rank"); return m && typeof m === "object" ? m : {}; }, keep = o => P.write("rank", { ...me(), ...o });
   R.nick = () => typeof me().nick === "string" ? me().nick : ""; 
@@ -60,7 +60,7 @@ window.RANK = (() => {
       const own = !R.on || !!data && !data.ok; e.classList.toggle("own", own);
       if (own) { e.innerHTML = `<h2>내 기록</h2><ol>${P.levels(id).map(k => { const b = P.best(id, k); return `<li${k === lv ? ' class="me"' : ""}><b>${one ? "최고" : P.LEVELS[k]}</b><strong>${b === null ? "-" : P.show(id, b)}</strong></li>`; }).join("")}</ol>`; return; }
       let rank = 0, last = null; const me = R.nick(), row = top.slice(0, n).map(([who, s], i) => { if (s !== last) { rank = i + 1; last = s; } return `<li${String(who) === me ? ' class="me"' : ""}><i>${rank}</i><b>${esc(who)}</b><strong>${P.show(id, Number(s) || 0)}</strong></li>`; });
-      e.innerHTML = `<h2>이번 주 순위${L ? `<small>${L}</small>` : ""}</h2>${!data ? "<p>순위 가져오는 중</p>" : row.length ? `<ol>${row.join("")}</ol>` : "<p>1등 자리 비었어요!</p>"}${best === null ? "" : `<p class="my">내 최고 <strong>${P.show(id, best)}</strong></p>`}`;
+      e.innerHTML = `<h2>이번 주 순위${L ? `<small>${L}</small>` : ""}</h2>${!data ? "<p>순위 가져오는 중</p>" : row.length ? `<ol>${row.join("")}</ol>` : "<p>1등 자리 비었다!</p>"}${best === null ? "" : `<p class="my">내 최고 <strong>${P.show(id, best)}</strong></p>`}`;
     };
     const draw = () => {
       const n = room ? Math.min(5, Math.floor((room.height - 108) / 31)) : 0, thin = !!room && room.width < 170; box.hidden = !shown || !room || (!R.on || data && !data.ok) && P.levels(id).every(k => P.best(id, k) === null) || room.height < 150 || n < 1; stage.classList.toggle("ranked", !box.hidden);
@@ -79,7 +79,7 @@ window.RANK = (() => {
     if (!box || !(score > 0)) return; box.className = "extra rk"; const go = `play-rank.html?game=${id}&lv=${lv}`;
     const see = `<a href="${go}">명예의 전당 보기</a>`, live = html => { if (box.isConnected) box.innerHTML = html; };
     const ask = (say = "", value = R.nick()) => {
-      live(`<form novalidate><label for="nick">별명을 적으면 순위에 올라가요</label><div><input id="nick" type="text" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="예: 커피요정" value="${esc(value)}"><button class="btn" type="submit">올리기</button></div><p class="say" role="alert">${esc(say)}</p><p>실명은 쓰지 마세요. 별명, 점수, 기기 번호가 저장되고 8주 뒤에 지워져요.</p></form>`);
+      live(`<form novalidate><label for="nick">별명 적고 순위 도전!</label><div><input id="nick" type="text" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="예: 커피요정" value="${esc(value)}"><button class="btn" type="submit">올리기</button></div><p class="say" role="alert">${esc(say)}</p><p>실명은 쓰지 마세요. 별명, 점수, 기기 번호가 저장되고 8주 뒤에 지워져요.</p></form>`);
       const f = box.querySelector("form"); if (!f) return; f.addEventListener("submit", e => { e.preventDefault(); const v = R.tidy(f.nick.value), no = R.check(v); if (no) { f.querySelector(".say").textContent = no; f.nick.focus(); return; } up(v); });
     };
     const up = async nick => {
@@ -90,7 +90,7 @@ window.RANK = (() => {
     };
     const top = R.sent(id, lv), nick = R.nick();
     const other = sure === nick ? "" : `<button type="button" data-other>내 별명 아니에요</button>`;
-    if (!nick) ask(); else if (score <= top) live(`<p>${other ? `${esc(nick)}, ` : ""}${score === top ? "이번 주 최고랑 똑같아요!" : `이번 주에 올린 ${P.unit(id, top)}${P.TIMED.includes(id) ? "가" : "이"} 더 ${P.TIMED.includes(id) ? "길어" : "높아"}요`}</p><p>${see}${other}</p>`);
+    if (!nick) ask(); else if (score <= top) live(`<p>${other ? `${esc(nick)}, ` : ""}${score === top ? "이번 주 최고랑 동점!" : `이번 주에 올린 ${P.unit(id, top)}${P.TIMED.includes(id) ? "가" : "이"} 더 ${P.TIMED.includes(id) ? "길어" : "높아"}요`}</p><p>${see}${other}</p>`);
     else if (other) live(`<p>순위에 올릴까요?</p><p><button class="btn" type="button" data-me>${esc(nick)} 이름으로 올리기</button></p><p>${other}</p>`); else up(nick);
     box.onclick = e => { const b = e.target.closest("button"); if (!b) return; if ("me" in b.dataset) up(nick); else if ("other" in b.dataset) { R.forget(); ask("", ""); } };
   };

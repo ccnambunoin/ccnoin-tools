@@ -13,7 +13,7 @@ window.SND = (() => {
     fx = c.createGain(); fx.gain.value = .9; fx.connect(out); mus = c.createGain(); mus.gain.value = .34; mus.connect(out);
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = s * 16807 % 2147483647; d[i] = s / 1073741823.5 - 1; } return c;
   };
-  const ready = () => { if (!on) return false; try { if (!ac) wire(new (window.AudioContext || window.webkitAudioContext)()); if (ac.state !== "running" && ac.resume) ac.resume(); return true; } catch { return false; } };
+  const ready = () => { if (!on || !ac && navigator.userActivation && !navigator.userActivation.hasBeenActive) return false; /* 아직 아무것도 안 눌렀으면 소리를 못 낸다 */ try { if (!ac) wire(new (window.AudioContext || window.webkitAudioContext)()); if (ac.state !== "running" && ac.resume) ac.resume(); return true; } catch { return false; } };
   S._wire = wire; /* 시험용: 소리를 파일로 뽑아 살필 때 */
 
   /* ── 악기 ── */
@@ -47,7 +47,7 @@ window.SND = (() => {
     pen: t => [0, .07, .13].forEach((a, i) => hiss({ t: t + a, len: .06, vol: .15, f: 3000 + i * 500, q: 2.5, at: .012 })),
     /* 퇴근길 */
     near: t => { hiss({ t, len: .16, vol: .17, f: 1500, f1: 520, q: 2, at: .03 }); }, coffee: t => { bell(hz(79), t, .15, .3); bell(hz(84), t + .07, .15, .3); bell(hz(91), t + .14, .13, .55); }, guard: t => { tone({ f: 620, f1: 180, t, len: .3, vol: .2, type: "triangle" }); hiss({ t, len: .22, vol: .22, type: "highpass", f: 2600 }); },
-    hurt: t => { thud(t, .7, 210, .24); hiss({ t, len: .2, vol: .3, type: "lowpass", f: 1800 }); tone({ f: 330, f1: 82, t: t + .12, len: .5, vol: .15, type: "sawtooth", lp: 900 }); }, door: t => { bell(hz(76), t, .18, .4); bell(hz(72), t + .17, .18, .6); }, /* 다음 곳으로 */
+    hurt: t => { thud(t, .7, 210, .24); hiss({ t, len: .2, vol: .3, type: "lowpass", f: 1800 }); tone({ f: 330, f1: 82, t: t + .12, len: .5, vol: .15, type: "sawtooth", lp: 900 }); }, horn: t => [0, .17].forEach(a => { tone({ f: 415, t: t + a, len: .11, vol: .06, type: "square", lp: 1300 }); tone({ f: 523, t: t + a, len: .11, vol: .05, type: "square", lp: 1300 }); }), door: t => { bell(hz(76), t, .18, .4); bell(hz(72), t + .17, .18, .6); }, /* 다음 곳으로 */
     /* 틀린그림찾기 */
     find: (t, n = 0) => { const k = UP[Math.min(6, Math.max(0, n - 1))]; [79, 84, 91].forEach((m, i) => bell(hz(m + k), t + i * .055, .13, .36)); },
     /* 졸지 마! */
@@ -61,25 +61,33 @@ window.SND = (() => {
   const LOUD = { tick: 3, count: 2, pop: 3, pen: 2.6, paper: 2.6, swish: 2.2, near: 3, snore: 7, yawn: 2, stamp: 2, drop: 1.6, guard: 2, bust: 1.7, bad: 1.8, boss: 1.6, slice: 1.4, coffee: 1.4, crash: .85 };
   S.play = (kind, n) => { if (on && kind === "stamp" && navigator.vibrate) try { navigator.vibrate(18); } catch { /* 진동이 없는 기기 */ } if (!FX[kind] || !ready()) return; const all = fx; try { fx = ac.createGain(); fx.gain.value = LOUD[kind] || 1; fx.connect(all); FX[kind](ac.currentTime + .004, n); } catch { /* 소리가 안 나도 게임은 된다 */ } fx = all; };
 
-  /* ── 노래 ── 한 줄이 네 마디, 한 마디가 8분음표 여덟 개. 숫자는 계이름(1=도, 8=높은 도), 0은 쉼 */
-  const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
+  /* ── 노래 ── 한 줄이 네 마디, 한 마디가 16분음표 열여섯 개. 숫자는 계이름(1=도, 8=높은 도, a=높은 미), 0은 쉼.
+     처음부터 북이 쿵짝쿵짝, 저음은 한 옥타브씩 통통 튄다. 가락은 a a b a b 차례로 돈다 */
+  const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10], FORM = "aabab";
   const TUNE = {
-    docs: { bpm: [98, 150], key: 60, lead: "wood", ch: [1, 6, 4, 5], a: ["50358075", "60531000", "40689086", "70567090"], b: ["a0805080", "98603060", "86406080", "90752050"] },
-    dodge: { bpm: [108, 184], key: 57, min: true, lead: "reed", ch: [1, 6, 7, 1], run: true, a: ["11035043", "60531030", "70542040", "54321000"], b: ["80875070", "80653050", "90754050", "75421010"] },
-    spot: { bpm: [88, 136], key: 62, min: true, lead: "pluck", ch: [1, 1, 4, 5], swing: .16, a: ["10032000", "10504300", "40065000", "50705000"], b: ["80075000", "60503000", "40608060", "54325000"] },
-    doze: { bpm: [80, 140], key: 65, lead: "bell", ch: [1, 3, 4, 5], swing: .2, a: ["30050030", "50070050", "60806040", "50002000"], b: ["80050030", "70050030", "60401040", "20405070"] },
-    pass: { bpm: [104, 158], key: 55, lead: "wood", ch: [1, 5, 6, 4], march: true, a: ["10123050", "50432000", "30346080", "60543010"], b: ["80765030", "70652050", "80636080", "40605050"] },
-    lunch: { bpm: [98, 154], key: 62, lead: "pluck", ch: [1, 4, 1, 5], a: ["30508050", "60806040", "50301030", "20507000"], b: ["a0853050", "80646080", "a0985030", "70905000"] }
+    docs: { bpm: [130, 172], key: 60, lead: "wood", ch: [1, 5, 6, 4], a: ["5003005080050030", "7005007090070050", "80060080a0080060", "8060405060704000"], b: ["a0a080a050508000", "9090709050507000", "a0a080a060608000", "8080605040506080"] },
+    dodge: { bpm: [142, 200], key: 57, min: true, lead: "reed", ch: [1, 6, 3, 7], a: ["1030501080503010", "6080608010806050", "3050703050705030", "7090704020407000"], b: ["8080a08050708000", "a0a08060a0a09080", "7070503070a09070", "9090704090907050"] },
+    spot: { bpm: [122, 156], key: 62, min: true, lead: "pluck", ch: [1, 1, 6, 7], swing: .1, a: ["1001003050040030", "1001003050800070", "60060080a0080060", "7007009070504020"], b: ["8008007050070080", "8008009080a09080", "a00a009080060080", "9009007040709000"] },
+    doze: { bpm: [124, 164], key: 65, lead: "bell", ch: [1, 4, 1, 5], a: ["3050305080503050", "4060406080604060", "3050805030508050", "2050702090705000"], b: ["8080500080805000", "8080600080806000", "a0908050a0908050", "9070502070809000"] },
+    pass: { bpm: [134, 174], key: 55, lead: "wood", march: true, ch: [1, 5, 6, 4], a: ["1000101050003010", "5000505070005020", "6000606080006030", "4060806040506070"], b: ["8000808050803050", "9000909070905070", "a000a0a080a06080", "8060406040608000"] },
+    lunch: { bpm: [128, 170], key: 62, lead: "pluck", ch: [1, 6, 4, 5], a: ["5050305080503000", "6060306080603000", "4060806040608000", "5070905070507000"], b: ["a080a08050809000", "a080a08060809000", "8060806040608000", "9070907050708090"] }
   };
   S.tunes = Object.keys(TUNE);
   const deg = (T, d) => { const s = T.min ? MIN : MAJ, i = d - 1; return T.key + s[(i % 7 + 7) % 7] + 12 * Math.floor(i / 7); };
-  /* q: 급한 정도 0~1. 0.35부터 북, 0.6부터 높은 가락, 0.85부터 반음 두 개 위로 */
+  /* q: 급한 정도 0~1. 0.35부터 잘게 쪼갠 심벌, 0.55부터 반짝이는 가락, 0.85부터 반음 두 개 위로 */
   const bar = (T, t, n, d, q) => { /* n: 노래가 시작되고 몇 번째 8분음표인지, d: 그 길이(초) */
-    const i = n % 8, m = Math.floor(n / 8), up = q > .85 ? 2 : 0, c = T.ch[m % 4], line = (Math.floor(m / 4) % 2 ? T.b : T.a)[m % 4], ch = line[i], v = ch === "a" ? 10 : +ch, at = t + (i % 2 ? d * (T.swing || 0) : 0), inst = { wood, pluck, bell, reed: (f, a, vol, len, to) => tone({ f, t: a, len, vol: vol * .5, type: "square", lp: 1500 + 1600 * q, to }) }[T.lead];
-    if (v) { const f = hz(deg(T, v) + 12 + up); inst(f, at, .3, d * 1.7, mus); if (q > .6) tone({ f: f * 2, t: at, len: d * .8, vol: .055, type: "triangle", to: mus }); }
-    /* 저음 */ const root = hz(deg(T, c) - 12 + up); if (T.run ? true : i % 4 === 0 || q > .5 && i % 2 === 0) tone({ f: T.run && i % 2 ? root * 2 : i === 4 ? hz(deg(T, c + 4) - 24 + up + (deg(T, c + 4) - deg(T, c) > 7 ? 0 : 12)) : root, t: at, len: d * (T.run ? .9 : 1.6), vol: T.run ? .3 : .4, type: "triangle", lp: 620, to: mus });
-    /* 받쳐 주는 화음은 엇박에 */ if (i % 4 === 2 || T.march && i % 2 === 1) [c, c + 2, c + 4].forEach(k => tone({ f: hz(deg(T, k) + (deg(T, k) > T.key + 9 ? 0 : 12) + up), t: at, len: d * .9, vol: .065, type: "triangle", lp: 1900, to: mus }));
-    /* 북 */ hiss({ t: at, len: .03, vol: i % 2 ? .05 : .03, type: "highpass", f: 6500, to: mus }); if (q > .3 && i % 4 === 0) thud(at, .5, 128, .13, mus); if (q > .3 && i % 8 === 4 || q > .7 && i % 4 === 2) { hiss({ t: at, len: .1, vol: .2, f: 1700, q: .7, to: mus }); } if (q > .6) hiss({ t: at + d / 2, len: .025, vol: .06, type: "highpass", f: 7500, to: mus }); if (q > .85 && i > 5) hiss({ t: at + d / 2, len: .05, vol: .16, f: 1900, q: .7, to: mus });
+    const i = n % 8, m = Math.floor(n / 8), up = q > .85 ? 2 : 0, c = T.ch[m % 4], line = T[FORM[Math.floor(m / 4) % 5]][m % 4], end = m % 4 === 3, h = d / 2, off = h * (1 + (T.swing || 0));
+    const inst = { wood, pluck, bell, reed: (f, a, vol, len, to) => tone({ f, t: a, len, vol: vol * .42, type: "square", lp: 1900 + 1500 * q, to }) }[T.lead];
+    /* 가락: 또렷한 소리 하나에 얇은 네모 소리를 겹쳐 앞으로 나오게 */
+    [0, 1].forEach(k => { const x = line[i * 2 + k], v = x === "a" ? 10 : +x; if (!v) return; const f = hz(deg(T, v) + 12 + up), at = t + k * off; inst(f, at, .3, d * 1.15, mus); tone({ f, t: at, len: d * .7, vol: .05, type: "square", lp: 2400, to: mus }); if (q > .55) tone({ f: f * 2, t: at, len: d * .7, vol: .05, type: "triangle", to: mus }); });
+    /* 저음: 낮게, 높게, 낮게, 높게. 마디 끝에서는 다음 화음으로 미끄러진다 */
+    const root = deg(T, c) - 12 + up - (deg(T, c) > T.key + 8 ? 12 : 0), low = i === 7 ? root + 7 : i % 2 ? root + 12 : root; tone({ f: hz(low), t, len: d * .82, vol: .36, type: "triangle", lp: 760, to: mus }); tone({ f: hz(low), t, len: d * .5, vol: .07, type: "sawtooth", lp: 900, to: mus });
+    /* 엇박 화음: 짧게 톡 */
+    if (i % 2) [c, c + 2, c + 4].forEach(k => tone({ f: hz(deg(T, k) + (deg(T, k) > T.key + 9 ? 0 : 12) + up), t, len: d * .55, vol: .05, type: "sawtooth", lp: 1700 + 900 * q, to: mus }));
+    if (q > .45) [0, 1].forEach(k => { const a = [c, c + 2, c + 4, c + 7][(i * 2 + k) % 4]; tone({ f: hz(deg(T, a) + 24 + up), t: t + k * h, len: h * .8, vol: .022, type: "triangle", to: mus }); });
+    /* 북: 네 박 쿵, 둘째 넷째 박에 짝, 엇박 심벌. 네 마디 끝에는 두구두구 */
+    if (i % 2 === 0) thud(t, .58, 138, .15, mus); if (i % 4 === 2) { hiss({ t, len: .12, vol: .24, f: 1750, q: .7, to: mus }); hiss({ t: t + .012, len: .07, vol: .12, f: 2600, q: .8, to: mus }); } hiss({ t, len: i % 2 ? .06 : .025, vol: i % 2 ? .09 : .04, type: "highpass", f: 7000, to: mus });
+    if (q > .35 || T.march) hiss({ t: t + h, len: .022, vol: .045, type: "highpass", f: 7800, to: mus }); if (end && i > 5) [0, h].forEach((a, k) => { hiss({ t: t + a, len: .06, vol: .15 + .03 * k, f: 1900, q: .7, to: mus }); tone({ f: 230 - (i - 6) * 40 - k * 20, f1: 90, t: t + a, len: .09, vol: .2, to: mus }); }); if (m % 4 === 0 && i === 0) hiss({ t, len: .5, vol: .085, type: "highpass", f: 5200, to: mus });
   };
   /* 삐뽀삐뽀. 노래에 묻히지 않되 귀가 아프지 않게 작고 둥글게 */
   const siren = (t, n, d) => { if (n % 2) return; const f = n % 4 ? 720 : 960; tone({ f, t, len: d * 2 * .98, vol: .095, type: "triangle", lp: 2100, at: .03, to: mus }); tone({ f: f * 1.005, t, len: d * 2 * .98, vol: .05, type: "sawtooth", lp: 1300, at: .03, to: mus }); };

@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play.css?v=4">
 <style>
 html{overflow:auto}
 body{min-height:100vh;min-height:100dvh;background:var(--field);color:var(--field-ink)}
@@ -53,10 +53,10 @@ body{min-height:100vh;min-height:100dvh;background:var(--field);color:var(--fiel
 </head>
 <body class="look g-spot">
 <main id="root"></main>
-<script src="play-sound.js?v=1"></script>
-<script src="play.js?v=3"></script>
-<script src="play-spots.js?v=2"></script>
-<script src="play-spot-core.js?v=3"></script>
+<script src="play-sound.js?v=2"></script>
+<script src="play.js?v=4"></script>
+<script src="play-spots.js?v=3"></script>
+<script src="play-spot-core.js?v=4"></script>
 <script src="play-final-core.js?v=1"></script>
 <script>
 (() => {
@@ -129,7 +129,7 @@ body{min-height:100vh;min-height:100dvh;background:var(--field);color:var(--fiel
     d.innerHTML = PLAY.face(PLAY.KID[i % 3], PLAY.any(good ? ["별눈", "웃음", "배꼽웃음", "의기양양"] : ["눈물폭포", "영혼가출", "턱빠짐", "삐침"])) + `<b>${good ? PLAY.any(["딩동댕!", "정답!", "매의 눈!"]) : PLAY.any(["땡! 5초 쉬기!", "아이고, 5초!", "거긴 똑같아!"])}</b>`; pl.append(d); setTimeout(() => d.remove(), 1500);
     root.querySelectorAll(".pane").forEach(p => { const m = document.createElement("i"); m.className = good ? "yes" : "nope"; m.style.cssText = `left:${x}%;top:${y}%`; p.append(m); setTimeout(() => m.remove(), good ? 620 : 900); });
   };
-  const closePic = () => { if (saidEnd) return; saidEnd = true; on = -1; fix = false; clock.stop(); const left = game.pic.spots.length - game.found.size; if (left) say(`점선이 못 찾은 ${left}곳이에요`); const more = game.ot ? false : game.at + 1 < count, tie = game.tied().length > 0 && game.at + 1 < game.pics.length; $("#show").hidden = true; const n = $("#next"); n.hidden = false; n.textContent = more ? "다음 그림" : tie ? "비겼어요, 연장전" : "결과 보기"; lock(n, 700, () => n.focus({ preventScroll: true })); paint(); };
+  const closePic = () => { if (saidEnd) return; saidEnd = true; on = -1; fix = false; clock.stop(); const left = game.pic.spots.length - game.found.size; if (left) say(`빨간 동그라미가 놓친 ${left}곳!`); const more = game.ot ? false : game.at + 1 < count, tie = game.tied().length > 0 && game.at + 1 < game.pics.length; $("#show").hidden = true; const n = $("#next"); n.hidden = false; n.textContent = more ? "다음 그림" : tie ? "비겼어요, 연장전" : "결과 보기"; lock(n, 700, () => n.focus({ preventScroll: true })); paint(); };
   const go = () => { if (!game) return; if (!ready) { picture(); return; } if (!game.closed) return; if (!game.ot && game.next(count)) { picture(); return; } if (game.overtime()) { picture(); return; } podium(); };
   let shown = "";
   const loop = () => {

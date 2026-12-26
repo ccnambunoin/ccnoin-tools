@@ -115,7 +115,8 @@ input[type=range]{accent-color:var(--brand)}
 
 /* 아래: 다른 도구와 고장 신고 */
 .tf{margin-top:56px;border-top:1px solid var(--rule)}
-.tf .wrap{padding-top:22px;padding-bottom:26px}
+.tf .wrap{position:relative;padding-top:22px;padding-bottom:26px}
+.tf .wrap::after{content:"";position:absolute;right:56px;bottom:84px;width:148px;aspect-ratio:242/231;background:var(--pal2,none) 50% 100%/contain no-repeat;pointer-events:none}
 .tf h2{margin:0 0 12px;font-size:1.125rem;letter-spacing:-.02em}
 .tf ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 24px}
 .tf li{position:relative;min-width:0;max-width:170px}
@@ -144,6 +145,7 @@ input[type=range]{accent-color:var(--brand)}
   .th h1{font-size:1.75rem;margin-right:190px}.th .lead{margin-right:190px;font-size:1rem}
   .th-scene{width:230px;height:129px;right:-24px}
   .th-pic{width:140px}.th-pic .strings{width:140px;height:50px}.th-pic .pic{width:140px;top:34px}
+  .tf .wrap::after{display:none}
   .tf ul{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (max-width:40em){
@@ -163,7 +165,7 @@ input[type=range]{accent-color:var(--brand)}
   .btn{min-height:52px;padding-inline:18px}
   .tips{padding:22px 20px 18px;gap:14px}
   .tf{margin-top:36px}.tf ul{grid-template-columns:repeat(2,minmax(0,1fr))}.tf li{max-width:none}
-  .tf .foot span{margin-left:0;width:100%}
+  .tf .foot span{margin-left:0;width:100%;padding-right:96px}.tf .wrap::after{display:block;right:12px;bottom:12px;width:80px}
 }
 @media (max-width:25em){.th-home i{display:none}}
 @media (max-width:22em){.th-scene{display:none}}

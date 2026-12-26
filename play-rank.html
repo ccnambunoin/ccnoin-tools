@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play.css?v=4">
 <style>
 /* 명예의 전당: 맨 위에 여섯 게임을 더한 종합 순위(시상대), 그 아래 게임마다 한 장씩. 게임 카드에서 난이도를 고른다 */
 body.look{min-height:100vh;min-height:100dvh;background:var(--mat)}
@@ -63,8 +63,8 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
   <p class="gift" id="yell"></p>
   <ul class="rule"><li>종합 점수는 게임마다 제일 잘한 난이도 하나씩, 여섯 게임을 더해요.</li><li>한 게임 만점은 쉬움 600점, 보통 800점, 어려움 1,000점이에요. 퇴근길은 난이도가 없어서 1,000점이고요.</li><li>점수는 1등과 견줘서 매겨요. 1등 점수가 낮을 때는 정해 둔 기준 점수와 견줘요.</li><li id="how" hidden></li></ul>
 </main>
-<script src="play.js?v=3"></script>
-<script src="play-rank.js?v=2"></script>
+<script src="play.js?v=4"></script>
+<script src="play-rank.js?v=3"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s), P = PLAY, R = RANK, q = new URLSearchParams(location.search), WHO = { docs: ["dia", "의기양양"], dodge: ["koni", "버럭"], spot: ["ru", "별눈"], doze: ["dia", "영혼가출"], pass: ["koni", "궁금"], lunch: ["ru", "냠냠"] }, SHORT = { docs: "결재", dodge: "퇴근길", spot: "틀린그림", doze: "졸지 마", pass: "반려", lunch: "도시락" };
@@ -75,16 +75,16 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
   const box = () => data && data.ok ? data[wk] : null;
   const sum = () => {
     const d = box() && box().total;
-    if (!R.on) $("#sum").innerHTML = none("ru", "반가움", "순위판이 곧 열려요<br>미리 연습해 두면 유리해요!");
+    if (!R.on) $("#sum").innerHTML = none("ru", "반가움", "순위판이 곧 열려요<br>미리 연습하면 1등 가능!");
     else if (!data) $("#sum").innerHTML = none("dia", "콧노래", "순위 가져오는 중");
     else if (!data.ok) $("#sum").innerHTML = none("koni", "눈물폭포", R.why(data.code), `<button class="btn primary" type="button" data-again>다시 불러오기</button>`);
-    else if (!d || !d.top.length) $("#sum").innerHTML = wk === "last" ? none("koni", "콧노래", "지난주에는 올린 점수가 없어요") : none("ru", "의기양양", "아직 아무도 없어요<br>지금 올리면 1등이에요!");
+    else if (!d || !d.top.length) $("#sum").innerHTML = wk === "last" ? none("koni", "콧노래", "지난주에는 올린 점수가 없어요") : none("ru", "의기양양", "아직 아무도 없어요<br>지금 올리면 바로 1등!");
     else { const L = rows(d); $("#sum").innerHTML = `<ol class="pod">${L.slice(0, 3).map((r, i) => `<li class="${r.me ? "me" : ""}">${P.face(...FACES[i])}<div><em>${r.rank}등</em><b>${R.esc(r.n)}</b><strong>${pt(r.s)}</strong></div></li>`).join("")}</ol>${L.length > 3 ? `<ol class="rest" start="4">${L.slice(3, open.total ? 20 : 8).map(r => line(r, pt)).join("")}</ol>` : ""}<p class="sum">${P.n(d.n)}명이 겨루는 중${L.length > 8 && !open.total ? ` <button class="btn" type="button" data-more="total">더 보기</button>` : ""}</p>`; }
     const [mine, by] = R.mine(box()); $("#my").innerHTML = `<p><span>내 종합 점수 <small>이 기기 기록으로</small></span><strong>${pt(mine)}</strong></p><ul class="six">${R.GAMES.map(([g, t]) => `<li><a class="g-${g}" href="#g-${g}" aria-label="${t} ${by[g] ? by[g][0] : 0}점">${SHORT[g]}<i style="--v:${by[g] ? by[g][0] / 10 : 0}"></i><b>${by[g] ? P.n(by[g][0]) : "-"}</b></a></li>`).join("")}</ul>`;
   };
   const card = g => {
     const e = $(`#g-${g} .body`), lv = LV[g], one = P.TIMED.includes(g), d = box() && box()[`${g}.${lv}`], best = P.best(g, lv), show = v => P.show(g, v), L = d ? rows(d) : [];
-    e.innerHTML = `${one ? "" : `<div class="lvs" role="group" aria-label="난이도">${P.levels(g).map(k => `<button type="button" data-game="${g}" data-lv="${k}" aria-pressed="${k === lv}">${P.LEVELS[k]}</button>`).join("")}</div>`}<div class="in">${L.length ? `<ol class="rest">${L.slice(0, open[g] ? 20 : 5).map(r => line(r, show)).join("")}</ol>` : `<p>${!R.on ? best === null ? "아직 기록이 없어요" : "오, 기록이 있네요!" : !data ? "가져오는 중" : !data.ok ? "순위를 못 가져왔어요" : wk === "last" ? "지난주에는 비어 있었어요" : "1등 자리 비었어요!"}</p>`}<p class="best"><span>내 최고</span><strong>${best === null ? "-" : P.unit(g, best)}</strong></p><div class="ft">${L.length > 5 && !open[g] ? `<button type="button" data-more="${g}">더 보기</button>` : ""}<a href="play-${g}.html${one ? "" : `?lv=${lv}`}">하러 가기</a></div></div>`;
+    e.innerHTML = `${one ? "" : `<div class="lvs" role="group" aria-label="난이도">${P.levels(g).map(k => `<button type="button" data-game="${g}" data-lv="${k}" aria-pressed="${k === lv}">${P.LEVELS[k]}</button>`).join("")}</div>`}<div class="in">${L.length ? `<ol class="rest">${L.slice(0, open[g] ? 20 : 5).map(r => line(r, show)).join("")}</ol>` : `<p>${!R.on ? best === null ? "아직 기록 없음!" : "오, 기록 발견!" : !data ? "가져오는 중" : !data.ok ? "순위를 못 가져왔어요" : wk === "last" ? "지난주는 도전자가 없었다!" : "1등 자리 비었다!"}</p>`}<p class="best"><span>내 최고</span><strong>${best === null ? "-" : P.unit(g, best)}</strong></p><div class="ft">${L.length > 5 && !open[g] ? `<button type="button" data-more="${g}">더 보기</button>` : ""}<a href="play-${g}.html${one ? "" : `?lv=${lv}`}">하러 가기</a></div></div>`;
   };
   const all = () => { document.querySelectorAll("[data-wk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.wk === wk)); $("#wk").hidden = !R.on; $("#how").hidden = !R.on; $("#how").textContent = "순위는 월요일마다 새로 시작하고, 최고 기록은 여덟 주 동안 남아요."; sum(); R.GAMES.forEach(([g]) => card(g)); };
   const load = async () => { if (!R.on || busy) return; busy = true; const d = await R.load(); busy = false; if (d.ok || !data || !data.ok) data = d; all(); };

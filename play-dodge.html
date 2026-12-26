@@ -8,40 +8,48 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play.css?v=4">
 <link rel="stylesheet" href="play-crowd.css?v=2">
 <style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}</style>
 </head>
 <body class="game g-dodge">
-<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">0.0초</b><div class="sc"><strong id="score">커피 1잔</strong><span id="sub">2층 사무실</span></div></div></header>
+<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">0.0초</b><div class="sc"><strong id="score">생명 1</strong><span id="sub">2층 사무실</span></div></div></header>
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 떨어지는 일감을 좌우로 피하는 화면. 왼쪽, 오른쪽 방향키로 움직입니다."></canvas></main>
-<div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로 끌어서 피해요</p></div>
-<script src="play-sound.js?v=1"></script>
-<script src="play.js?v=3"></script>
-<script src="play-rank.js?v=2"></script>
-<script src="play-art.js?v=2"></script>
-<script src="play-crowd.js?v=2"></script>
-<script src="play-dodge-core.js?v=3"></script>
-<script src="play-dodge-scene.js?v=2"></script>
+<div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로 끌어서 피해!</p></div>
+<script src="play-sound.js?v=2"></script>
+<script src="play.js?v=4"></script>
+<script src="play-rank.js?v=3"></script>
+<script src="play-art.js?v=3"></script>
+<script src="play-crowd.js?v=3"></script>
+<script src="play-dodge-core.js?v=4"></script>
+<script src="play-dodge-scene.js?v=3"></script>
 <script>
 (() => {
   const D = DODGE, C = SCENE, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = C.LN, FONT = C.F;
-  const IX = { paper: 0, stack: 1, phone: 2, clock: 3, coffee: 4 }, SAY = ["잠깐만요~", "이것만 좀…", "하나만 더!", "급해요, 급해!", "혹시 시간 돼?", "아 참, 그거!"], WORD = { paper: "결재", stack: "서류", phone: "전화", clock: "마감", coffee: "커피" }, WHO = { dia: "디아", koni: "코니", ru: "루" };
+  const IX = { paper: 0, stack: 1, phone: 2, clock: 3, urgent: 5, msg: 6, meet: 7, bread: 8 }, WORD = { paper: "결재", stack: "서류", phone: "전화", clock: "마감", urgent: "긴급", msg: "알림", meet: "회의", bread: "빵", drink: "음료" }, WHO = { dia: "디아", koni: "코니", ru: "루" };
+  /* 경보마다: 이름, 크게 띄우는 말, 아래 안내, 끝났을 때. n: 속도 단계 */
+  const CAR = ["관장님", "부장님"], WARN = {
+    late: a => ["야근 경보!", `속도 ${a.lv}단계! ${D.LV[a.lv].name}!`, "야근 콜은 못 들은 걸로!", "야근 회피 성공!"],
+    chief: () => [`${WHO[who]}! 관장실로 들어와!`, "관장님 호통! 속도 5단계!", "초고속이다! 일단 튀어!", "호통 탈출!"],
+    aroma: a => ["커피 향기 경보!", a.side < 0 ? "빨려 간다! 오른쪽으로 버텨!" : "빨려 간다! 왼쪽으로 버텨!", "커피잔에 닿으면 붙잡힌다!", "향기 탈출!"],
+    car: a => [`${CAR[a.who]} 퇴근 차량 통과!`, `속도 ${a.lv}단계! 들키지 마!`, "빵빵! 못 본 척 달려!", "안 들켰다!"],
+    chat: a => ["단톡방 폭주!", `속도 ${a.lv}단계! 알림 피해!`, "답장은 퇴근하고 하자!", "알림 껐다!"]
+  };
   /* 위에서 내다보고 하는 말: [버틴 시간(초), 말, 크게 소리치기]. 다 지나면 뒤쪽 말을 되풀이한다 */
-  const YELL = [[2, "어디 가~?"], [9, "벌써 6시야?"], [16, "이것도 받아!"], [21, "커피는 마시고 가~"], [29, "잠깐만!!", 1], [37, "계단은 천천히!"], [47, "같이 가~!"], [55, "아직 1층이야!", 1], [62, "벌써 나갔어?!", 1], [71, "내일 보자~"], [80, "나도 데려가!!", 1], [90, "간식 먹고 가~"], [101, "주말에 뭐 해?"], [112, "나 심심해!!", 1], [124, "별 떴다, 별!"], [136, "집이 어디야?"], [149, "진짜 잘 피한다!!", 1], [165, "이제 그만 쫓을까?"], [178, "아직 안 갔어?!", 1]], LOOP = 60;
+  const YELL = [[2, "어디 가~?"], [9, "벌써 6시야?"], [16, "이것도 받아!"], [21, "계단은 천천히!"], [29, "잠깐만!!", 1], [37, "커피는 마시고 가~"], [47, "같이 가~!"], [55, "아직 1층이야!", 1], [62, "벌써 나갔어?!", 1], [71, "내일 보자~"], [80, "나도 데려가!!", 1], [90, "간식 먹고 가~"], [101, "주말에 뭐 해?"], [112, "나 심심해!!", 1], [124, "별 떴다, 별!"], [136, "집이 어디야?"], [149, "진짜 잘 피한다!!", 1], [165, "이제 그만 쫓을까?"], [178, "아직 안 갔어?!", 1]], LOOP = 60;
   let who = Object.keys(WHO).includes(PLAY.read("who")) ? PLAY.read("who") : "dia", W = 400, scale = 1, dpr = 1, ox = 0, oy = 0, view = { x0: 0, x1: W, y0: 0, y1: D.H }, game = null, raf = 0, last = 0, want = NaN, keys = [], tip = "", fx = [], shook = 0, over = 0, stride = 0, boss = { x: W / 2, face: "버럭" }; PLAY.kid = who;
   const fingers = new Map(); /* 대고 있는 손가락 → 마지막 가로 자리 */
 
   /* 그림은 판을 꽉 채우고, 달리는 길은 가운데 아래에 둔다. 길의 폭은 화면에 맞춰 정하고 한 판 동안 바꾸지 않는다 */
   const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (!game || flow && flow.state !== "play" && flow.state !== "pause" && !game.n) { W = D.wide(w, h); if (game) { game.W = W; game.px = W / 2; } } scale = Math.max(.2, Math.min(w / W, h / D.H, 1.7)); dpr = Math.min(2, window.devicePixelRatio || 1); ox = (w - W * scale) / 2; oy = h - D.H * scale; view = { x0: -ox / scale, x1: (w - ox) / scale, y0: -oy / scale, y1: D.H }; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; hint(); draw(performance.now()); PLAY.foot = (D.H - D.GROUND) * scale; PLAY.roof = oy + D.TOP * scale; if (PLAY.replace) PLAY.replace(); };
   PLAY.board = () => { const c = stage.clientWidth / 2, e = (W / 2 + 16) * scale; return [c - e, 0, c + e, stage.clientHeight]; };
-  const coarse = () => matchMedia("(pointer:coarse)").matches, hint = s => { if (s) tip = s; $("#tip").textContent = coarse() && scale < .62 && innerWidth > innerHeight ? "휴대폰을 세로로 세우면 크게 보여요" : tip; };
-  const bubble = it => { g.save(); g.translate(it.x, it.y); g.beginPath(); g.roundRect(-43, -15, 86, 30, [15, 15, 15, 3]); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); g.fillStyle = LN; g.font = `15px ${FONT}`; g.textAlign = "center"; g.fillText(SAY[it.say % SAY.length], 0, 5.5); g.restore(); };
+  const coarse = () => matchMedia("(pointer:coarse)").matches, hint = s => { if (s) tip = s; $("#tip").textContent = coarse() && scale < .62 && innerWidth > innerHeight && !(game && game.t > 4) ? "휴대폰을 세우면 더 크게 보인다!" : tip; };
+  const bubble = (it, t) => { const w = it.w, h = it.h + 4, ring = it.text.startsWith("따르"), loud = /!!|호통|들어와/.test(it.text) || ring; g.save(); g.translate(it.x + (ring ? Math.sin(t / 22) * 2 : 0), it.y); g.rotate(ring ? Math.sin(t / 35) * .02 : 0); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, [15, 15, 15, 3]); g.fillStyle = it.long ? "#ffe58a" : loud ? "#ffe3dc" : "#fff"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); g.fillStyle = loud && !it.long ? "#c4260f" : LN; g.font = `15px ${FONT}`; g.textAlign = "center"; g.fillText(it.text, 0, 5.5, w - 14); g.restore(); };
   /* 큰 알림: 벽 간판과 겹쳐도 읽히게 흰 판에 쓰고, 떨어지는 것보다 뒤에 그린다 */
-  const news = t => fx.forEach(f => { const q = (t - f.t) / f.ms; if (!f.big || q >= 1) return; const s = q < .08 ? 1.3 - q / .08 * .3 : 1, n = f.size || 32, m = (v, z, font) => { g.font = `${z}px ${font}`; return g.measureText(v).width; }, w = Math.max(m(f.s, n, C.T), f.sub ? m(f.sub, 18, FONT) : 0) + 40, h = f.sub ? n + 42 : n + 20; g.save(); g.globalAlpha = q < .7 ? 1 : (1 - q) / .3; g.translate(W / 2, f.y); g.scale(s, s); g.fillStyle = "#fffdf6"; g.strokeStyle = LN; g.lineWidth = 3; g.beginPath(); g.roundRect(-w / 2, -n - 4, w, h, 18); g.fill(); g.stroke(); text(f.s, 0, 0, n, f.c, C.T); if (f.sub) text(f.sub, 0, 27, 18, LN); g.restore(); });
+  const news = t => fx.forEach(f => { const q = (t - f.t) / f.ms; if (!f.big || q >= 1) return; const s = q < .08 ? 1.3 - q / .08 * .3 : 1, n = f.size || 32, m = (v, z, font) => { g.font = `${z}px ${font}`; return g.measureText(v).width; }, w = Math.max(m(f.s, n, C.T), f.sub ? m(f.sub, 18, FONT) : 0) + 40, h = (f.sub ? n + 42 : n + 20) + (f.lv ? 24 : 0), z = Math.min(1, (W - 20) / w); g.save(); g.globalAlpha = q < .7 ? 1 : (1 - q) / .3; g.translate(W / 2 + (f.lv === 5 && !C.still() ? Math.sin(t / 16) * 3 : 0), f.y); g.scale(s * z, s * z); g.fillStyle = "#fffdf6"; g.strokeStyle = LN; g.lineWidth = 3; g.beginPath(); g.roundRect(-w / 2, -n - 4, w, h, 18); g.fill(); g.stroke(); text(f.s, 0, 0, n, f.c, C.T); if (f.sub) text(f.sub, 0, 27, 18, LN); if (f.lv) C.speed(g, 0, 47, f.lv, 1.05); g.restore(); });
   const text = (s, x, y, size, c, font = FONT) => { g.font = `${size}px ${font}`; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = size * .34; g.strokeStyle = "#fff"; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
   /* 캐릭터: 발이 땅에 붙게. 부딪히는 자리(머리 -43, 몸통 -18)에 맞춘 크기다. 커피가 있으면 둘레에 초록 막이 돈다 */
   const TALL = 76, hero = t => {
@@ -50,46 +58,47 @@
     g.save(); const w = TALL * im.width / im.height, breath = run ? 1 : 1 + Math.sin(t / 230) * .012;
     if (over && game.hit) { const q = Math.min(1, (t - over) / 260); g.translate(p, D.GROUND + 1 - Math.sin(q * Math.PI) * 26); g.rotate(q * 1.45 * (p > W / 2 ? -1 : 1)); g.drawImage(im, -w / 2, -TALL + 3, w, TALL); g.restore(); return; }
     if (!over && game.t < game.safe) g.globalAlpha = Math.floor(game.t * 8) % 2 ? .35 : .9; /* 커피로 막은 뒤 잠깐 깜빡이는 동안은 안 맞는다 */ g.translate(p, D.GROUND + 1 - HEAD); g.rotate(lean); g.translate(0, HEAD); g.scale(2 - breath, breath); g.drawImage(im, -w / 2, -TALL + 3, w, TALL); g.restore();
-    if (!over) for (let i = 0; i < game.cup; i++) { g.beginPath(); g.ellipse(p, D.GROUND - 36, 33 + i * 6, 43 + i * 6, 0, 0, 7); g.lineWidth = 2.6; g.strokeStyle = `rgba(31,122,69,${.55 + .2 * Math.sin(t / 260 + i)})`; g.setLineDash([11, 8]); g.lineDashOffset = -t / 40 * (i ? -1 : 1); g.stroke(); g.setLineDash([]); }
+    if (!over) for (let i = 0; i < Math.min(3, game.cup); i++) { g.beginPath(); g.ellipse(p, D.GROUND - 36, 33 + i * 6, 43 + i * 6, 0, 0, 7); g.lineWidth = 2.6; g.strokeStyle = `rgba(31,122,69,${.55 + .2 * Math.sin(t / 260 + i)})`; g.setLineDash([11, 8]); g.lineDashOffset = -t / 40 * (i ? -1 : 1); g.stroke(); g.setLineDash([]); } if (!over && game.cup > 1) text(`×${game.cup}`, p + (p > W - 62 ? -40 : 40), D.GROUND - 70, 17, "#1f7a45");
   };
   const draw = t => {
-    if (!cv.width) return; const k = scale * dpr, S = game ? game.t : 0; g.setTransform(k, 0, 0, k, ox * dpr, oy * dpr); if (t - shook < 260) g.translate(Math.sin((t - shook) / 14) * 6, Math.cos((t - shook) / 11) * 3); C.back(g, view, S, t, W); if (game && game.wail && !over) C.alarm(g, view, W, t);
-    news(t);
+    if (!cv.width) return; const k = scale * dpr, S = game ? game.t : 0; g.setTransform(k, 0, 0, k, ox * dpr, oy * dpr); if (t - shook < 260 && !C.still()) g.translate(Math.sin((t - shook) / 14) * 6, Math.cos((t - shook) / 11) * 3); C.back(g, view, S, t, W); const al = game && !over ? game.alarm : null; if (al) C.alarm(g, view, W, t, al);
+    if (game) C.ride(g, view, S, t, game.car); if (al) { if (al.type === "aroma") C.aroma(g, W, al, S, t); C.gauge(g, W, al, D.LV[al.lv].name); } news(t);
     if (game) {
-      game.items.forEach(it => { if (it.done && !it.good) return; const q = Math.max(0, Math.min(1, (it.y - 60) / (D.GROUND - 90))), r = (it.r || it.w / 2.6) * (.35 + .65 * q); g.fillStyle = `rgba(58,28,60,${.05 + .2 * q})`; g.beginPath(); g.ellipse(it.x, D.GROUND + 2, r, r * .24, 0, 0, 7); g.fill(); }); /* 떨어질 자리의 그림자 */
+      game.items.forEach(it => { if (it.hold > 0) { C.urgent(g, it.x, t); return; } if (it.done && !it.good) return; const q = Math.max(0, Math.min(1, (it.y - 60) / (D.GROUND - 90))), r = (it.r || it.w / 2.2) * (.35 + .65 * q); g.fillStyle = `rgba(58,28,60,${.05 + .2 * q})`; g.beginPath(); g.ellipse(it.x, D.GROUND + 2, r, r * .24, 0, 0, 7); g.fill(); }); /* 떨어질 자리의 그림자 */
       hero(t);
       game.items.forEach(it => {
         g.globalAlpha = it.good ? 1 : Math.max(0, Math.min(1, (D.GROUND + 14 - it.y) / 22)); /* 땅에 닿으면 사라진다 */
-        if (it.kind === "wait") { bubble(it); return; } const im = C.item(IX[it.kind]), s = it.r * (it.kind === "phone" ? 3.4 : it.good ? 2.9 : 2.72) * 142 / 128; g.save(); g.translate(it.x, it.y); if (it.good) { g.fillStyle = "rgba(255,240,150,.8)"; g.beginPath(); g.arc(0, 0, it.r + 13 + Math.sin(t / 110) * 2, 0, 7); g.fill(); } else g.rotate(it.rot);
+        if (it.text) { bubble(it, t); return; } const im = C.item(it.kind === "drink" ? it.skin ? 9 : 4 : IX[it.kind]), s = it.r * (it.kind === "phone" ? 3.4 : it.good ? 2.9 : 2.72) * 142 / 128; g.save(); g.translate(it.x + (it.hold > 0 ? Math.sin(t / 14) * 3 : 0), it.y); if (it.kind === "urgent" && !(it.hold > 0)) { g.lineCap = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(227,48,27,.55)"; [-12, 0, 12].forEach((x, i) => { g.beginPath(); g.moveTo(x, -26); g.lineTo(x, -48 - (i === 1 ? 22 : 6)); g.stroke(); }); } if (it.good) { g.fillStyle = "rgba(255,240,150,.8)"; g.beginPath(); g.arc(0, 0, it.r + 13 + Math.sin(t / 110) * 2, 0, 7); g.fill(); } else g.rotate(it.rot);
         if (im) g.drawImage(im, -s / 2, -s / 2, s, s); else { /* 그림이 아직 없으면 글자로 */ g.rotate(it.good ? 0 : -it.rot); g.beginPath(); g.arc(0, 0, it.r + 4, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2; g.strokeStyle = LN; g.stroke(); g.fillStyle = LN; g.font = `14px ${FONT}`; g.textAlign = "center"; g.fillText(WORD[it.kind], 0, 5); } g.restore();
       }); g.globalAlpha = 1;
     }
-    C.roof(g, view, S, t, W); if (game) { const y = yell(S), big = !!(y && y[2]) || !!(over && game.hit); C.boss(g, Math.max(34, Math.min(W - 34, boss.x)), W, who === "koni" ? "ru" : "koni", over ? "배꼽웃음" : big ? boss.face : "삐침", over ? "잡았다!!" : y ? y[1] : "", big, t); }
+    C.roof(g, view, S, t, W); if (game) { const y = yell(S), big = !!(y && y[2]) || !!(over && game.hit); C.boss(g, Math.max(34, Math.min(W - 34, boss.x)), W, who === "koni" ? "ru" : "koni", over ? "배꼽웃음" : al && al.type === "chief" ? "턱빠짐" : big ? boss.face : "삐침", over ? "잡았다!!" : al && al.type === "chief" ? "헉, 관장님이다…" : y ? y[1] : "", big && !(al && al.type === "chief"), t); }
     C.sides(g, view, W); if (over && game && game.hit && t - over < 900) { const q = Math.min(1, (t - over) / 120); C.bang(g, Math.max(64, Math.min(W - 64, game.px)), D.GROUND - 76, 50 * (1.5 - .5 * q), "쾅!"); }
-    fx = fx.filter(f => t - f.t < (f.ms || 900)); fx.forEach(f => { const q = (t - f.t) / (f.ms || 900); if (f.big) return; if (f.bit) { const s = q * f.ms / 1000; g.save(); g.translate(f.x + f.vx * s, f.y + f.vy * s + 260 * s * s); g.rotate(f.r + s * 6); g.fillStyle = f.c; g.fillRect(-4, -2.5, 8, 5); g.restore(); return; } g.save(); g.globalAlpha = q < .6 ? 1 : (1 - q) / .4; const x = Math.max(70, Math.min(W - 70, f.x)), y = f.y - q * 26; { const im = f.face && C.face(who, f.face); if (im) g.drawImage(im, x - 58, y - 25, 40, 30); text(f.s, im ? x + 16 : x, y, 19, f.c); } g.restore(); });
+    fx = fx.filter(f => t - f.t < (f.ms || 900)); fx.forEach(f => { const q = (t - f.t) / (f.ms || 900); if (f.big) return; if (f.bit) { const s = q * f.ms / 1000; g.save(); g.translate(f.x + f.vx * s, f.y + f.vy * s + 260 * s * s); g.rotate(f.r + s * 6); g.fillStyle = f.c; g.fillRect(-4, -2.5, 8, 5); g.restore(); return; } g.save(); g.globalAlpha = q < .6 ? 1 : (1 - q) / .4; g.font = `19px ${FONT}`; const im = f.face && C.face(who, f.face), tw = g.measureText(f.s).width + 6, half = (tw + (im ? 44 : 0)) / 2, x = Math.max(half + 3, Math.min(W - half - 3, f.x)), y = f.y - q * 26; if (im) g.drawImage(im, x - half, y - 25, 40, 30); text(f.s, x + half - tw / 2, y, 19, f.c); g.restore(); });
   };
   const yell = s => { const end = YELL[YELL.length - 1][0] + 4, a = s < end ? s : 120 + (s - end) % LOOP; return YELL.filter(y => a >= y[0] && a < y[0] + 2.4).pop(); };
-  const secs = v => (v / 10).toFixed(1), put = (e, s) => { if (e.textContent !== s) e.textContent = s; }, TM = $("#time"), SC = $("#score"), SB = $("#sub"), BR = $("#bar"); let best = null, passed = false;
-  const FLOOR = { office: "2층", cafe: "2층", stairs: "계단", lobby: "1층", front: "바깥", street: "거리", night: "거리", far: "동네" };
+  const secs = v => (v / 10).toFixed(1), put = (e, s) => { if (e.textContent !== s) e.textContent = s; }, TM = $("#time"), SC = $("#score"), SB = $("#sub"), BR = $("#bar"); let best = null, passed = false, rode = false, warned = null;
+  const FLOOR = { office: "2층", stairs: "계단", cafe: "1층", lobby: "1층", front: "바깥", street: "거리", night: "거리", far: "동네" };
   const hud = () => {
     const v = game ? game.tenths : 0, st = game ? game.stage : D.STAGE[0], next = D.STAGE[(game ? game.at : 0) + 1]; put(TM, v < 600 ? secs(v) + "초" : `${Math.floor(v / 600)}:${String(Math.floor(v % 600 / 10)).padStart(2, "0")}.${v % 10}`);
-    put(SC, `커피 ${game ? game.cup : 1}잔`); put(SB, W < 480 ? FLOOR[st.id] : st.name); BR.style.transform = `scaleX(${next ? Math.min(1, (v / 10 - st.t) / (next.t - st.t)) : 1})`; if (flow && flow.state === "play" && !over) PLAY.tell("clock", { s: "지금 여기는", t: FLOOR[st.id], hot: game.wail });
+    put(SC, `생명 ${game ? game.cup : 1}`); put(SB, W < 480 ? FLOOR[st.id] : st.name); BR.style.transform = `scaleX(${next ? Math.min(1, (v / 10 - st.t) / (next.t - st.t)) : 1})`; if (flow && flow.state === "play" && !over) PLAY.tell("clock", { s: "지금 여기는", t: FLOOR[st.id], hot: game.wail });
   };
   const pop = (t, x, y, s, c, face) => fx.push({ t, x, y: y - 24 * fx.filter(f => !f.big && !f.bit && t - f.t < 500 && Math.abs(f.x - x) < 90).length, s, c, face }); /* 잇달아 나오면 위로 비켜 쓴다 */
   const party = t => { for (let i = 0; i < 46; i++) fx.push({ t, ms: 1500 + i * 14, bit: true, x: W / 2, y: 210, vx: Math.cos(i * 2.4) * (60 + i * 4), vy: -90 - (i * 37) % 190, r: i, c: ["#ffd23f", "#e3301b", "#35b48c", "#5a9df0", "#ff8fb0"][i % 5] }); };
-  const NEWS = { cafe: ["여기는 카페 방송길86!", "커피 향에 넘어가면 안 돼요"], stairs: ["계단으로 내려가요!", "1층까지 조금만 더"], lobby: ["1층이다!", "문까지 뛰어요"], front: ["건물 밖으로 나왔다!", "아직 안심은 일러요"], street: ["상가거리예요!", "전화는 못 들은 걸로…"], night: ["벌써 밤이에요", "어디까지 갈 수 있을까?"], far: ["우리 동네까지 왔어요!", "여기까지 온 사람 몇 안 돼요"] };
+  const NEWS = { stairs: ["계단 돌입!", "1층까지 내려가자!"], cafe: ["1층 카페 방송길86!", "커피 향기 조심!"], lobby: ["퇴근문이 보인다!", "문까지 전력 질주!"], front: ["건물 탈출 성공!", "1분 돌파, 속도 UP!"], street: ["상가거리 도착!", "전화는 못 들은 걸로…"], night: ["밤 스테이지 시작!", "2분 돌파, 속도 한 번 더 UP!"], far: ["우리 동네 도착!", "여기까지 온 사람 몇 없다!"] };
   const loop = t => {
     if (flow.state !== "play") return; const sec = (t - last) / 1000; last = t;
     if (!over) {
       const dir = keys.length ? keys[keys.length - 1] === "l" ? -1 : 1 : 0, was = game.t; if (dir) want = NaN; game.run(sec, want, dir); stride += (90 + Math.abs(game.vx) * .7) * Math.min(.1, sec); const top = game.items.filter(i => !i.good).pop(); if (top) boss.to = Math.max(34, Math.min(W - 34, top.x)); boss.x += ((boss.to || W / 2) - boss.x) * Math.min(1, sec * 7);
       const y = yell(game.t); if (y && y[2] && yell(was) !== y) { boss.face = PLAY.any(["버럭", "버럭눈"]); PLAY.sound("boss"); }
       if (window.SND) SND.heat(game.wail ? Math.max(.8, Math.min(1, game.t / 110)) : Math.min(1, game.t / 130), game.wail);
+      const car = !!game.car; if (car && !rode) PLAY.sound("horn"); rode = car;
       game.events.splice(0).forEach(e => {
         if (e.k === "near") { pop(t, e.x, e.y, PLAY.any(["아슬아슬!", "휴~", "살았다!"]), "#c02a52", PLAY.any(["턱빠짐", "메롱", "썩소"])); PLAY.sound("near"); PLAY.hit(); PLAY.mood(PLAY.any(["턱빠짐", "썩소"]), 700); }
-        else if (e.k === "coffee") { pop(t, e.x, e.y, e.full ? "커피는 두 잔까지!" : "방송길86 커피!", "#1f7a45", "별눈"); PLAY.sound("coffee"); PLAY.hit(); PLAY.mood("별눈", 1000); hint(e.full ? "커피는 두 잔까지만 들 수 있어요" : "커피 한 잔이 한 번 막아 줘요"); }
-        else if (e.k === "save") { pop(t, e.x, e.y, "커피로 막았다!", "#1f7a45", "눈물폭포"); shook = t; PLAY.sound("guard"); PLAY.tell("miss"); PLAY.mood("영혼가출", 1600); hint(e.left ? "커피가 한 잔 남았어요" : "이제 맞으면 끝나요. 조심조심!"); }
-        else if (e.k === "alarm") { fx.push({ t, ms: 1500, x: W / 2, y: 210, s: "야근 경보!", sub: "6초만 버텨요", c: "#d6341f", big: true, size: 40 }); document.body.classList.add("panic"); PLAY.sound("boss"); hint("우르르 쏟아져요! 6초만 버텨요"); }
-        else if (e.k === "calm") { document.body.classList.remove("panic"); if (!over) { pop(t, game.px, D.GROUND - 96, "휴, 지나갔다", "#1f7a45"); hint(PLAY.cheer(18)); } }
+        else if (e.k === "eat") { pop(t, e.x, e.y, e.what === "bread" ? "옥수수빵! 생명 +1" : "방송길86 음료! 생명 +1", "#1f7a45", e.what === "bread" ? "냠냠" : "별눈"); PLAY.sound("coffee"); PLAY.hit(); PLAY.mood("별눈", 1000); hint(`냠! 생명 ${game.cup}개!`); }
+        else if (e.k === "save") { pop(t, e.x, e.y, e.by === "aroma" ? "향기에 홀렸다! 생명 -1" : "아야! 생명 -1", "#c02a52", "눈물폭포"); shook = t; PLAY.sound("guard"); PLAY.tell("miss"); PLAY.mood("영혼가출", 1600); hint(e.left ? `생명 ${e.left}개 남았다!` : "생명 0! 다음엔 진짜 끝!"); }
+        else if (e.k === "alarm") { warned = WARN[e.type](e); fx = fx.filter(f => !f.big); fx.push({ t, ms: e.type === "chief" ? 2000 : 1700, x: W / 2, y: 206, s: warned[0], sub: warned[1], c: e.type === "aroma" ? "#8a4b1c" : e.type === "car" ? "#1f5fa8" : "#d6341f", big: true, size: W < 480 ? 33 : 40, lv: e.lv }); if (e.type === "chief") { shook = t; PLAY.mood("턱빠짐", 1600); } document.body.classList.add("panic"); PLAY.sound("boss"); hint(warned[2]); }
+        else if (e.k === "calm") { document.body.classList.remove("panic"); if (!over && warned && !e.caught) { pop(t, game.px, D.GROUND - 96, warned[3], "#1f7a45"); hint(PLAY.cheer(18)); } }
         else if (e.k === "stage") { const s = D.STAGE[e.at], n = NEWS[s.id]; fx.push({ t, ms: 2300, x: W / 2, y: 168, s: n[0], sub: n[1], c: "#c02a52", big: true, size: W < 480 ? 29 : 34 }); PLAY.sound("door"); hint(n[1]); if (s.id === "front") { party(t); PLAY.tell("win", "밖이다!!"); } else PLAY.hit(); PLAY.calm = e.at > 3 ? "웃음" : "미소"; }
       });
       if (!passed && best !== null && game.tenths > best) { passed = true; fx.push({ t, ms: 1900, x: W / 2, y: 250, s: "내 최고 기록 넘었다!", c: "#1f7a45", big: true, size: 28 }); PLAY.sound("find", 3); PLAY.tell("win", "신기록이야!!"); }
@@ -97,22 +106,22 @@
     }
     hud(); draw(t); if (over && t - over > 1250) { finish(); return; } raf = requestAnimationFrame(loop);
   };
-  const NAME = { paper: "결재판", stack: "서류 더미", phone: "전화", clock: "마감 시계", wait: "“잠깐만요~”" };
+  const NAME = { paper: "결재판", stack: "서류 더미", phone: "전화", clock: "마감 시계", urgent: "긴급 서류", msg: "알림 폭탄", meet: "회의 소집", aroma: "커피 향기" };
   /* 어디까지 갔는지에 따라 끝 화면의 제목과 말이 달라진다 */
-  const DONE = { office: ["사무실도 못 나갔어요…", ["괜찮아, 다시 나가자!", "커피 한 잔 하고 한 판 더!"]], cafe: ["카페 앞에서 잡혔어요!", ["커피 향이 문제였어…", "다음엔 1층까지 가자!"]], stairs: ["계단에서 붙잡혔어요!", ["한 층만 더 내려가면 됐는데!", "아깝다! 다시 뛰자!"]], lobby: ["문 앞에서 잡혔어요!", ["문이 바로 앞이었어!", "거의 다 왔었는데, 아깝다!"]], front: ["건물은 나왔는데…", ["그래도 밖에는 나왔다!", "다음엔 상가까지!"]], street: ["상가거리까지 왔어요!", ["이 정도면 퇴근이지!", "저녁 뭐 먹을까?"]], night: ["밤길까지 버텼어요!", ["진짜 대단해!", "다리 안 아파?"]], far: ["집 앞까지 다 왔어요!", ["전설이야, 전설!", "이런 퇴근은 처음 봐!"]] };
+  const DONE = { office: ["사무실 탈출 실패!", ["괜찮아, 다시 나가자!", "커피 한 잔 하고 한 판 더!"]], cafe: ["카페에서 붙잡혔다!", ["커피 향이 문제였어…", "다음엔 문까지 가자!"]], stairs: ["계단에서 붙잡혔다!", ["한 층만 더 내려가면 됐는데!", "아깝다! 다시 뛰자!"]], lobby: ["문 앞에서 붙잡혔다!", ["문이 바로 앞이었어!", "거의 다 왔었는데, 아깝다!"]], front: ["건물은 나왔는데…", ["그래도 밖에는 나왔다!", "다음엔 상가까지!"]], street: ["상가거리까지 돌파!", ["이 정도면 퇴근이지!", "저녁 뭐 먹을까?"]], night: ["밤 스테이지 돌파!", ["진짜 대단해!", "다리 안 아파?"]], far: ["집 앞까지 돌파!", ["전설이야, 전설!", "이런 퇴근은 처음 봐!"]] };
   const finish = () => {
-    const h = game.hit, st = game.stage, d = DONE[st.id], lines = [`${st.name}까지 갔어요. 아슬아슬 ${game.near}번, 커피 ${game.coffee}잔`]; if (h) lines.push(`맞은 것: ${NAME[h.kind]}`);
-    flow.end({ score: game.tenths, title: h ? d[0] : "끝까지 다 갔어요!", bad: !!h && game.at < 3, mood: game.at < 3 ? PLAY.any(["눈물폭포", "영혼가출"]) : PLAY.any(["별눈", "웃음", "의기양양"]), say: PLAY.any(d[1]), lines, copy: `${PLAY.show("dodge", game.tenths)} 버텼어요 (${st.name})` });
+    const h = game.hit, st = game.stage, d = DONE[st.id], lines = [`${["office", "stairs", "cafe", "lobby"].includes(st.id) ? "" : `${st.name}까지 돌파! `}아슬아슬 ${game.near}번, 간식 ${game.snack}개`]; if (h) lines.push(`범인: ${h.text ? `“${h.text}”` : NAME[h.kind]}`);
+    flow.end({ score: game.tenths, title: h ? d[0] : "전 구간 클리어!", bad: !!h && game.at < 3, mood: game.at < 3 ? PLAY.any(["눈물폭포", "영혼가출"]) : PLAY.any(["별눈", "웃음", "의기양양"]), say: PLAY.any(d[1]), lines, copy: `${PLAY.show("dodge", game.tenths)} 버텼다! (${st.name})` });
   };
   /* 맞은 뒤 결과가 뜨기 전에 그만하기를 누르거나 화면을 벗어나면, 멈추지 않고 바로 결과로 */
   const settle = () => { if (over && flow.state === "play") { cancelAnimationFrame(raf); hud(); finish(); } };
   $("#quit").addEventListener("click", settle, true); addEventListener("keydown", e => { if (e.key === "Escape") settle(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); }, true);
   /* 끌기: 손가락이 움직인 만큼 옮긴다(화면 아무 데나, 여러 손가락도). 마우스: 가리키는 곳으로 간다. 방향키는 짧게 누르면 조금, 길게 누르면 점점 빨라진다(play-dodge-core.js) */
   const toX = e => (e.clientX - cv.getBoundingClientRect().left - ox) / scale; let mx = null;
-  addEventListener("pointerdown", e => { if (flow.state !== "play" || e.pointerType === "mouse" || e.target.closest("button,a")) return; if (e.isPrimary) fingers.clear(); if (!fingers.size) want = game.px; fingers.set(e.pointerId, e.clientX); try { stage.setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } });
+  addEventListener("pointerdown", e => { if (flow.state !== "play" || e.pointerType === "mouse" || e.target.closest("button,a")) return; if (e.isPrimary) fingers.clear(); if (!fingers.size) want = game.px - game.off; fingers.set(e.pointerId, e.clientX); try { stage.setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } });
   addEventListener("pointermove", e => {
     if (flow.state !== "play" || !game) return; if (e.pointerType === "mouse") { if (mx !== null && Math.abs(e.clientX - mx) < 2 && Number.isNaN(want)) return; /* 방향키로 하는 동안 마우스가 살짝 밀린 것은 무시한다 */ mx = e.clientX; if (!keys.length) want = toX(e); return; } if (e.pointerType === "pen" && !e.buttons) return;
-    const x = fingers.get(e.pointerId); fingers.set(e.pointerId, e.clientX); if (x === undefined) return; /* 셋 셀 때부터 대고 있던 손가락 */ if (Number.isNaN(want)) want = game.px; want = Math.max(D.EDGE, Math.min(W - D.EDGE, want + (e.clientX - x) * 1.35 / scale)); /* 벽을 넘지 않아 바로 되돌아올 수 있다 */
+    const x = fingers.get(e.pointerId); fingers.set(e.pointerId, e.clientX); if (x === undefined) return; /* 셋 셀 때부터 대고 있던 손가락 */ if (Number.isNaN(want)) want = game.px - game.off; want = Math.max(D.EDGE, Math.min(W - D.EDGE, want + (e.clientX - x) * 1.35 / scale)); /* 벽을 넘지 않아 바로 되돌아올 수 있다 */
   });
   const up = e => { if (fingers.delete(e.pointerId) && !fingers.size && game) want = NaN; }; addEventListener("pointerup", up); addEventListener("pointercancel", up);
   stage.addEventListener("contextmenu", e => e.preventDefault());
@@ -122,8 +131,8 @@
   const run = () => { last = performance.now(); fingers.clear(); want = NaN; keys = []; cv.focus({ preventScroll: true }); raf = requestAnimationFrame(loop); };
   let flow = null; flow = PLAY.flow({
     id: "dodge", title: "퇴근길을 사수하라!", cast: ["영혼가출", "턱빠짐", "눈물폭포"], get kids() { const o = PLAY.KID.filter(k => k !== who); return [o[0], who, o[1]]; },
-    how: () => ["2층 사무실에서 <b>상가거리까지</b>, 떨어지는 일감을 피해요", "오래 버틸수록 빨라져요. <b>버틴 시간</b>이 곧 기록!", "<b>방송길86 커피</b> 한 잔이 한 번 막아 줘요", coarse() ? "화면을 좌우로 끌어서 움직여요" : "마우스를 따라와요. 방향키는 <b>톡톡</b> 누르면 조금씩 가요"],
-    prepare() { game = null; fit(); game = new D.Game((Math.random() * 4294967296) >>> 0, W); best = PLAY.best("dodge", "normal"); passed = false; fx = []; over = shook = stride = 0; want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해요" : "마우스나 방향키로 피해요"); fit(); hud(); },
+    how: () => ["<b>방송길 상가까지</b> 일감 피해서 튀어라!", "경보마다 <b>속도 제멋대로</b>! 호통은 <b>5단계</b>", "<b>방송길86 음료랑 옥수수빵</b>은 생명 +1씩!", coarse() ? "화면을 좌우로 끌어서 움직인다!" : "마우스를 따라온다! 방향키도 된다!"],
+    prepare() { game = null; fit(); game = new D.Game((Math.random() * 4294967296) >>> 0, W); best = PLAY.best("dodge", "normal"); passed = rode = false; warned = null; fx = []; over = shook = stride = 0; want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해!" : "마우스나 방향키로 피해!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); document.body.classList.remove("panic"); game = null; fit(); draw(0); hud(); }
   });
   /* 시작 화면에서 캐릭터 고르기: 고른 캐릭터가 가운데 크게 나온다 */
@@ -136,7 +145,7 @@
   new MutationObserver(pickers).observe(document.body, { childList: true }); pickers(); wear();
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); addEventListener("resize", fit); fit(); C.pics.forEach(i => i.addEventListener("load", () => draw(performance.now()))); 
   /* 그림판에 쓸 글씨를 미리 받는다(그림판은 저절로 받아 주지 않는다) */
-  if (document.fonts) { const kr = L => [...new Set([].concat(...L).join("").replace(/[^가-힣0-9A-Za-z.,!?~…:+“”]/g, ""))].join(""); Promise.all([document.fonts.load('16px "Jua"', kr([SAY, YELL.map(y => y[1]), Object.values(NEWS).flat(), "아슬아슬휴살았다방송길86커피는두잔까지로막지나갔다0123456789.층", C.words])), document.fonts.load('20px "Bagel Fat One"', kr([YELL.filter(y => y[2]).map(y => y[1]), Object.values(NEWS).map(n => n[0]), "쾅야근경보잡았다내최고기록넘었다", C.titles]))]).then(() => draw(performance.now()), () => {}); }
+  if (document.fonts) { const kr = L => [...new Set([].concat(...L).join("").replace(/[^가-힣0-9A-Za-z.,!?~…:+“”]/g, ""))].join(""); Promise.all([document.fonts.load('16px "Jua"', kr([D.WORDS, YELL.map(y => y[1]), Object.values(NEWS).flat(), Object.values(WARN).flatMap(f => [f({ lv: 1, side: 1, who: 0 }), f({ lv: 1, side: -1, who: 1 })].flat()), D.LV.slice(1).map(l => l.name), "아슬아슬!휴~살았다방송길86음료옥수수빵생명+-아야향기에홀렸다헉관장님이다×속도단계디아코니루0123456789.", C.words])), document.fonts.load('20px "Bagel Fat One"', kr([YELL.filter(y => y[2]).map(y => y[1]), Object.values(NEWS).map(n => n[0]), "쾅야근경보잡았다내최고기록넘었다!디아코니루관장실로들어와커피향기부장님퇴근차량통과단톡방폭주", C.titles]))]).then(() => draw(performance.now()), () => {}); }
   window.GAME = { get game() { return game; }, get scale() { return scale; }, get W() { return W; }, flow, core: D };
 })();
 </script>

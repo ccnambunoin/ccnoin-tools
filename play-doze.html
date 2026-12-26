@@ -8,9 +8,9 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play.css?v=4">
 <link rel="stylesheet" href="play-crowd.css?v=2">
 <style>
 /* 회의실: 화이트보드 아래로 책상 세 줄. 얼굴은 play/doze.webp?v=6(가로 9가지 표정, 세로 디아·코니·루) */
@@ -24,6 +24,8 @@
 .seat:nth-child(3n+2)::before{right:auto;left:10%;background:#ffd23f}.seat:nth-child(4n+1)::before{width:clamp(18px,24%,38px);aspect-ratio:1.5;border-radius:3px;background:#d8f0ff}
 .dz{--s:min(31vw,calc((var(--vh) - 200px)/3*1),215px);position:absolute;left:calc(50% - var(--s)/2);bottom:20%;width:var(--s);height:calc(var(--s)*.75);background:url(play/doze.webp?v=6) calc(var(--s)*-1*var(--c)) calc(var(--s)*-.75*var(--r))/calc(var(--s)*9) calc(var(--s)*2.25) no-repeat;transform-origin:50% 90%;pointer-events:none}
 .dz.d{bottom:17%}
+/* 숫자키 안내: 마우스 쓰는 컴퓨터에서만. 키패드를 쓰면 키패드 배치로 바뀐다 */
+.seat kbd{display:none}@media (hover:hover) and (pointer:fine){.seat kbd{display:grid;place-items:center;position:absolute;z-index:1;left:50%;bottom:5%;width:26px;height:26px;margin-left:-13px;background:#fffdf6;border:2.5px solid var(--ln);border-radius:8px;box-shadow:0 2px 0 var(--ln);font:400 1rem/1 var(--title);color:var(--ink);pointer-events:none}.seat.tap kbd{transform:translateY(2px);box-shadow:none;background:#ffe14d}}
 /* 넓은 화면의 벽: 창밖은 해가 지고, 집중도는 떨어진다 */
 .wall{display:none;position:absolute;top:26px;width:clamp(170px,17vw,250px);pointer-events:none}.wall svg{display:block;width:100%;height:auto}.wall.l{left:max(10px,calc(50% - 620px))}.wall.r{right:max(10px,calc(50% - 620px))}
 @media (min-width:1100px) and (min-height:560px){.wall{display:block;z-index:-1}}
@@ -44,21 +46,21 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><div class="wall l" aria-hidden="true"><svg viewBox="0 0 220 200" stroke="#4a2c17" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="6" width="208" height="150" rx="8" fill="#ff9f6e"/><path d="M9 104h202v49H9z" fill="#ffd08a" stroke="none"/><circle class="sun" cx="66" cy="84" r="27" fill="#ffe14d" stroke="none"/><g fill="#fff6e6" stroke="none"><path class="cl" d="M0 44a10 10 0 0 1 14-9 14 14 0 0 1 26 2 9 9 0 0 1 4 17H8a9 9 0 0 1-8-10z"/><path class="cl cl2" d="M0 72a8 8 0 0 1 11-7 11 11 0 0 1 21 1 7 7 0 0 1 3 14H6a7 7 0 0 1-6-8z"/></g><path d="M8 153v-30h26v-22h30v34h22v-52h34v44h28v-26h30v36h34v16z" fill="#7a5bb0" stroke="none"/><path d="M96 98h8M96 112h8M158 118h8M44 116h8" stroke="#ffe14d"/><rect x="6" y="6" width="208" height="150" rx="8" fill="none"/><path d="M110 6v150M0 160h220" /><path d="M150 40q8-10 16 0q8-10 16 0" fill="none" stroke-width="4"/></svg></div><div class="wall r" aria-hidden="true"><svg viewBox="0 0 220 200" stroke="#4a2c17" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><circle cx="176" cy="40" r="34" fill="#fff"/><path class="hm" d="M176 40V16"/><path class="hh" d="M176 40l14 9"/><rect x="6" y="50" width="150" height="128" rx="8" fill="#fff"/><path d="M28 92v64h110" fill="none"/><path class="fall" d="M32 96l26 6 24 14 22 26 30 8" fill="none" stroke="#e3301b" stroke-width="6"/><g stroke="none" fill="#4a2c17" font-family="Jua,sans-serif" text-anchor="middle"><text x="80" y="80" font-size="20">집중도</text><text x="122" y="136" font-size="17" fill="#5a35b5">쿨쿨</text></g></svg></div><p class="board" id="board">오늘의 안건: <b>점심 뭐 먹을까요</b></p><div class="room" id="room"></div></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">조는 얼굴을 콕!</p></div>
-<script src="play-sound.js?v=1"></script>
-<script src="play.js?v=3"></script>
-<script src="play-rank.js?v=2"></script>
-<script src="play-art.js?v=2"></script>
-<script src="play-crowd.js?v=2"></script>
+<script src="play-sound.js?v=2"></script>
+<script src="play.js?v=4"></script>
+<script src="play-rank.js?v=3"></script>
+<script src="play-art.js?v=3"></script>
+<script src="play-crowd.js?v=3"></script>
 <script src="play-doze-core.js?v=2"></script>
 <script>
 (() => {
   const D = DOZE, $ = s => document.querySelector(s), room = $("#room"), stage = $("#stage"), LOOK = ["침흘리며잠", "뜬눈안경잠", "미소", "집중", "콧노래", "화들짝", "안잔척", "삐침", "하품"];
-  const TOPIC = ["점심 뭐 먹을까요", "봄 소풍 어디로 갈까요", "간식 고르기", "사무실 화분 이름 짓기", "체육대회 준비", "이번 주 청소 당번"];
-  room.innerHTML = Array.from({ length: D.N }, (_, i) => `<button class="seat" type="button" data-i="${i}" aria-label="${i + 1}번 자리"><i class="dz"></i></button>`).join(""); const seats = [...room.children], shown = Array(D.N).fill("");
+  const TOPIC = ["오늘 점심 뭐 먹지", "봄 소풍 어디 가지", "간식 뭐 살까", "사무실 화분 이름 짓기", "체육대회 종목 정하기", "이번 주 청소 누구 차례?"];
+  room.innerHTML = Array.from({ length: D.N }, (_, i) => `<button class="seat" type="button" data-i="${i}" aria-label="${i + 1}번 자리"><i class="dz"></i><kbd aria-hidden="true">${i + 1}</kbd></button>`).join(""); const seats = [...room.children], shown = Array(D.N).fill("");
   let game = null, raf = 0, last = 0, acc = 0, tick = 0, zz = 0, flow = null; const tip = t => { const e = $("#tip"); if (e.textContent !== t) e.textContent = t; };
   /* 지금 어떤 얼굴인가 */
   const look = (s, t) => s.state === "yawn" ? "하품" : s.state === "nap" ? s.open ? "뜬눈안경잠" : "침흘리며잠" : s.state === "woke" ? t - s.from < .45 ? "화들짝" : "안잔척" : s.state === "busted" ? "화들짝" : s.state === "sulk" ? "삐침" : s.look;
-  const paint = () => seats.forEach((b, i) => { const s = game ? game.seats[i] : { kid: PLAY.KID[(i * 2 + 1) % 3], state: "awake", look: "미소" }, f = look(s, game ? game.t : 0), k = s.state + f + s.kid; if (k === shown[i]) return; shown[i] = k; if (flow && flow.state === "play" && (f === "하품" || f === "침흘리며잠") && performance.now() - zz > 1400) { zz = performance.now(); PLAY.sound(f === "하품" ? "yawn" : "snore"); } b.className = "seat " + s.state; b.firstChild.className = "dz" + (s.kid === "dia" ? " d" : ""); b.firstChild.style.cssText = `--c:${LOOK.indexOf(f)};--r:${PLAY.KID.indexOf(s.kid)}`; });
+  const paint = () => seats.forEach((b, i) => { const s = game ? game.seats[i] : { kid: PLAY.KID[(i * 2 + 1) % 3], state: "awake", look: "미소" }, f = look(s, game ? game.t : 0), k = s.state + f + s.kid; if (k === shown[i]) return; shown[i] = k; if (flow && flow.state === "play" && (f === "하품" || f === "침흘리며잠") && performance.now() - zz > 1400) { zz = performance.now(); PLAY.sound(f === "하품" ? "yawn" : "snore"); } b.className = "seat " + s.state + (b.classList.contains("tap") ? " tap" : ""); b.firstChild.className = "dz" + (s.kid === "dia" ? " d" : ""); b.firstChild.style.cssText = `--c:${LOOK.indexOf(f)};--r:${PLAY.KID.indexOf(s.kid)}`; });
   const heart = on => `<svg width="17" height="16" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17C2 11 1 7.500 1 5.500 1 3 3 1 5.500 1 7.500 1 9 2 10 4c1-2 2.500-3 4.500-3C17 1 19 3 19 5.500c0 2-1 5.500-9 11.500z" fill="${on ? "#e3301b" : "#fff8"}" stroke="#4a2c17" stroke-width="2"/></svg>`;
   let hearts = ""; const hud = () => {
     const l = game ? D.TIME - game.t : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / D.TIME})`; $("#score").textContent = PLAY.n(game ? game.score : 0);
@@ -68,26 +70,29 @@
   const spot = i => { const a = seats[i].getBoundingClientRect(), b = stage.getBoundingClientRect(); return [a.left - b.left + a.width / 2, a.top - b.top + a.height * .42]; };
   const loop = t => {
     if (flow.state !== "play") return; acc += Math.min(.1, (t - last) / 1000); last = t; while (acc >= 1 / 120 && !game.over) { game.step(1 / 120); acc -= 1 / 120; }
-    game.events.splice(0).forEach(e => { const [x, y] = spot(e.i); PLAY.mark(x, y, false); PLAY.sound("bust"); PLAY.boss(PLAY.any(["일어나요!!", "코 고는 소리다!!", "어머, 자고 있네!!", "잠깐, 누가 자요?!"]), 1100); PLAY.mood("턱빠짐"); tip(game.life ? `앗, 들켰어요! ${game.life}번 남았어요` : "앗, 다 들켰어요"); });
+    game.events.splice(0).forEach(e => { const [x, y] = spot(e.i); PLAY.mark(x, y, false); PLAY.sound("bust"); PLAY.boss(PLAY.any(["기상!!", "코 고는 소리다!!", "딱 걸렸다!!", "누가 자?!"]), 1100); PLAY.mood("턱빠짐"); tip(game.life ? `앗, 들켰다! ${game.life}번 남았다!` : "앗, 다 들켰다!"); });
     paint(); hud(); if (game.over) { cancelAnimationFrame(raf); if (window.SND) SND.stop(); setTimeout(finish, game.clear ? 300 : 900); state = "wait"; return; } raf = requestAnimationFrame(loop);
   };
-  let state = "";
+  let state = ""; const KEYS = () => matchMedia("(hover:hover) and (pointer:fine)").matches;
   const hit = i => {
     if (flow.state !== "play" || !game || game.over) return; const had = game.score, r = game.tap(i); if (!r) return; const [x, y] = spot(i); paint();
-    if (r.wrong) { PLAY.sound("bad"); PLAY.bad(x, y, r.was === "yawn" ? "하품한 거예요~" : r.was === "sulk" ? "그만 찔러요~" : PLAY.any(["저 안 잤어요!", "깨어 있어요!", "저 듣고 있었어요!"])); tip(`깨어 있던 친구예요${had > game.score ? `, -${had - game.score}점` : ""}`); hud(); return; }
-    PLAY.sound("wake", r.streak); PLAY.hit(r.streak); PLAY.plus(x, y - 18, "+" + r.got); if (r.open) PLAY.say(x, y - 34, "앗, 어떻게 알았지?"); else if ([5, 10, 15, 20, 30, 40].includes(r.streak)) PLAY.good(x, y - 14, `${r.streak}명 연속!`); else PLAY.mood(PLAY.any(PLAY.GLAD), 700); tip(r.streak > 1 ? `${r.streak}명 연속으로 깨웠어요!` : "깼다! 또 누가 졸고 있을까?"); hud();
+    if (r.wrong) { PLAY.sound("bad"); PLAY.bad(x, y, r.was === "yawn" ? "하품한 건데~" : r.was === "sulk" ? "그만 찔러~" : PLAY.any(["나 안 잤어!", "깨어 있거든?!", "다 듣고 있었어!"])); tip(`땡! 깨어 있던 친구!${had > game.score ? ` -${had - game.score}점` : ""}`); hud(); return; }
+    PLAY.sound("wake", r.streak); PLAY.hit(r.streak); PLAY.plus(x, y - 18, "+" + r.got); if (r.open) PLAY.say(x, y - 34, "앗, 어떻게 알았지?"); else if ([5, 10, 15, 20, 30, 40].includes(r.streak)) PLAY.good(x, y - 14, `${r.streak}명 연속!`); else PLAY.mood(PLAY.any(PLAY.GLAD), 700); tip(r.streak > 1 ? `${r.streak}명 연속 기상!` : "깼다! 또 누가 졸고 있을까?"); hud();
   };
   room.addEventListener("pointerdown", e => { const b = e.target.closest(".seat"); if (!b || e.button > 0) return; e.preventDefault(); hit(+b.dataset.i); });
   room.addEventListener("click", e => { if (e.detail === 0) { const b = e.target.closest(".seat"); if (b) hit(+b.dataset.i); } }); /* 키보드로 고른 자리 */
-  addEventListener("keydown", e => { if (/^[1-9]$/.test(e.key) && !e.repeat) hit(+e.key - 1); });
-  const finish = () => { if (flow.state !== "play" || state !== "wait") return; state = ""; const c = game.clear; flow.end({ score: game.score, title: c ? "회의 끝! 박수!" : "모두 잠들었어요…", bad: !c, say: c ? PLAY.any(["모두 깨웠어! 잘했어!", "덕분에 회의 잘 끝났어!", "이제 간식 먹으러 가자!"]) : PLAY.any(["괜찮아, 한 번 더!", "푹 잤으니까 다시 하자!", "이번엔 꼭 깨워 줘!"]), lines: [`${game.woke ? `${game.woke}명 깨움, 최고 ${game.best}명 연속` : "다음 판엔 콕콕 깨워 봐요"}${game.missed ? `, 들킴 ${game.missed}번` : ""}`] }); };
+  /* 숫자 줄은 왼쪽 위부터 1~9, 키패드는 놓인 모양 그대로(7·8·9가 맨 윗줄). Num Lock이 꺼져 있어도 된다 */
+  const PAD = [7, 8, 9, 4, 5, 6, 1, 2, 3], LAB = [...room.querySelectorAll("kbd")], label = pad => LAB.forEach((k, i) => { const s = String(pad ? PAD[i] : i + 1); if (k.textContent !== s) k.textContent = s; });
+  const seatOf = e => { const m = /^(Digit|Numpad)([1-9])$/.exec(e.code || ""); if (m) return [m[1] === "Numpad" ? PAD.indexOf(+m[2]) : m[2] - 1, m[1] === "Numpad"]; return /^[1-9]$/.test(e.key) ? [e.key - 1, false] : null; };
+  addEventListener("keydown", e => { if (e.ctrlKey || e.altKey || e.metaKey || flow.state !== "play") return; const s = seatOf(e); if (!s) return; e.preventDefault(); if (e.repeat) return; label(s[1]); const b = seats[s[0]]; b.classList.add("tap"); setTimeout(() => b.classList.remove("tap"), 120); hit(s[0]); });
+  const finish = () => { if (flow.state !== "play" || state !== "wait") return; state = ""; const c = game.clear; flow.end({ score: game.score, title: c ? "회의 끝! 박수!" : "모두 꿈나라행…", bad: !c, say: c ? PLAY.any(["모두 깨웠어! 잘했어!", "덕분에 회의 잘 끝났어!", "이제 간식 먹으러 가자!"]) : PLAY.any(["괜찮아, 한 번 더!", "푹 잤으니까 다시 하자!", "이번엔 꼭 깨워 줘!"]), lines: [`${game.woke ? `${game.woke}명 깨움, 최고 ${game.best}명 연속` : "다음 판엔 콕콕 깨우자!"}${game.missed ? `, 들킴 ${game.missed}번` : ""}`] }); };
   /* 끝난 뒤 결과가 뜨기 전에 그만하기를 누르거나 화면을 떠나도 점수는 남긴다 */
   const settle = () => finish(); $("#quit").addEventListener("click", settle, true); addEventListener("keydown", e => { if (e.key === "Escape") settle(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); }, true);
   const run = () => { last = performance.now(); raf = requestAnimationFrame(loop); };
   flow = PLAY.flow({
     id: "doze", title: "졸지 마!", cast: ["영혼가출", "버럭", "메롱"], kids: ["dia", "koni", "ru"],
-    how: lv => ["<b>60초</b> 동안 조는 친구를 콕 눌러 깨워요", `깨어 있는 친구를 누르면 <b>-${D.LEVELS[lv].loss}점</b>`, { easy: "하품할 때 말고 <b>잠들면</b> 눌러요", normal: "하품만 하다 마는 친구도 있어요", hard: "<b>눈 뜨고 자는</b> 친구도 깨워요" }[lv], `제때 못 깨우면 들켜요. <b>${{ easy: "여섯", normal: "다섯", hard: "네" }[lv]} 번</b> 들키면 끝나요`],
-    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); acc = tick = 0; state = ""; $("#board b").textContent = PLAY.any(TOPIC); tip("조는 얼굴을 콕!"); paint(); hud(); },
+    how: lv => [KEYS() ? "<b>60초</b> 동안 조는 친구를 콕! 마우스도, 숫자키 <b>1~9</b>도, 키패드도 다 된다" : "<b>60초</b> 동안 조는 친구를 콕 눌러 깨우기!", `깨어 있는 친구를 누르면 <b>-${D.LEVELS[lv].loss}점</b>`, { easy: "하품할 때 말고 <b>잠들면</b> 콕!", normal: "하품만 하다 마는 친구도 있다!", hard: "<b>눈 뜨고 자는</b> 친구도 있다!" }[lv], `제때 못 깨우면 들킨다! <b>${{ easy: "여섯", normal: "다섯", hard: "네" }[lv]} 번</b> 들키면 끝!`],
+    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); acc = tick = 0; state = ""; $("#board b").textContent = PLAY.any(TOPIC); tip(KEYS() ? "조는 얼굴을 콕! 숫자키도 OK!" : "조는 얼굴을 콕!"); paint(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; paint(); hud(); }
   });
   PLAY.board = () => PLAY.box($("#board").offsetWidth ? $("#board") : room, room);

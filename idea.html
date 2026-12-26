@@ -63,6 +63,11 @@ ul{list-style:none}
 
 /* 위: 연두 바탕과 나뭇가지, 매달린 의견함 */
 .field{background:var(--field);position:relative;overflow:hidden;padding-bottom:44px}
+/* 빈자리의 코니: 넓은 화면은 쪽지 옆에, 좁은 화면은 맨 아래에 */
+.field::after,footer::after{content:"";background:url(img/pal-idea.webp) 50% 100%/contain no-repeat;aspect-ratio:330/315;pointer-events:none}
+.field::after{position:absolute;right:max(12px,calc(50% - 676px));bottom:0;width:212px}
+footer{position:relative}footer::after{display:none;position:absolute;right:14px;bottom:8px;width:92px}
+@media (max-width:1259px){.field::after{display:none}footer::after{display:block}footer p{padding-right:104px;min-height:84px}}
 .scene{position:absolute;top:0;right:max(0px,calc(50% - 720px));width:620px;height:auto;overflow:visible;pointer-events:none}
 .top{position:relative;display:flex;align-items:center;min-height:72px}
 .home{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration:none;font-weight:600}

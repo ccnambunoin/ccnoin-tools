@@ -30,7 +30,7 @@
 
   const others = tools.filter(t => t !== me && t.status === "on" && t.links.length).slice(0, 4);
   const link = t => { const l = t.links.find(l => l.primary) || t.links[0], out = /^https?:/.test(l.href); return `<a href="${esc(l.href)}"${out ? ' target="_blank" rel="noopener"' : ""}>${esc(t.task)}${out ? '<span class="sr"> (새 창)</span>' : ""}</a>`; };
-  const foot = document.createElement("footer"); foot.className = "tf";
+  const foot = document.createElement("footer"); foot.className = "tf"; if (me) foot.style.setProperty("--pal2", `url("${new URL(`img/pal-${me.id}.webp`, location.href)}")`); /* 아래 빈자리에 서는 또 다른 친구 */
   foot.innerHTML = `<div class="wrap">${others.length ? `<h2>다른 도구</h2><ul>${others.map(t => `<li>${pic(t)}${link(t)}</li>`).join("")}</ul>` : ""}<div class="foot"><a class="btn" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로, 전체 도구 보기</a><a href="idea.html?broken=${encodeURIComponent(me ? me.name : document.title)}">고장 신고</a><span>사단법인 동부디아코니아 춘천남부노인복지관</span></div></div>`;
   document.body.append(foot);
 })();

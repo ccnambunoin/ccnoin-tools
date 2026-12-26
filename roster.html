@@ -10,7 +10,7 @@
 <!-- 명단이 밖으로 나가지 못하게 브라우저가 막는다: connect-src 'none' -->
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="tool.css?v=6">
 <style>
 /* 올리기 → 찾은 줄 체크 → 표에서 확인 → 저장 순서로 위에서 아래로. 명단은 브라우저 안에서만 처리. 공통 모양은 tool.css */
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; padding-top: 32px !important; }
@@ -332,6 +332,6 @@ if (typeof module !== "undefined") module.exports = { analyze };
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=1" defer></script>
 <script src="tools.js?v=5" defer></script>
-<script src="tool.js?v=5" defer></script>
+<script src="tool.js?v=6" defer></script>
 </body>
 </html>

@@ -1,14 +1,15 @@
-/* 퇴근길을 사수하라!의 그림판: 2층 사무실 → 카페 방송길86 → 계단 → 1층 로비 → 복지관 앞 → 상가거리(노을에서 밤까지)가 옆으로 지나갑니다.
+/* 퇴근길을 사수하라!의 그림판: 2층 사무실 → 계단 → 1층 카페 방송길86 → 1층 퇴근문 → 복지관 앞 → 방송길 상가거리(노을에서 밤까지)가 옆으로 지나갑니다.
    규칙(부딪히는 자리, 빠르기, 언제 어디인지)은 play-dodge-core.js 에만 있고 여기서는 그리기만 합니다. */
 window.SCENE = (() => {
+  const slow = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false }, still = () => slow.matches; /* 움직임 줄이기를 켠 사람에게는 번쩍임과 흔들림을 뺀다 */
   const D = DODGE, LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', FL = D.GROUND - 28, TOP = D.TOP; /* FL: 바닥이 시작되는 높이 */
-  const pic = src => { const i = new Image(); i.src = src; return i; }, ITEMS = pic("play/items.webp?v=6"), RUN = pic("play/run.webp?v=6"), FACES = pic("play/faces.webp?v=6"), CAFE = pic("play/cafe.webp?v=6");
+  const pic = src => { const i = new Image(); i.src = src; return i; }, ITEMS = pic("play/items.webp?v=6"), ITEMS2 = pic("play/items2.webp?v=1"), RUN = pic("play/run.webp?v=6"), FACES = pic("play/faces.webp?v=6"), CAFE = pic("play/cafe.webp?v=6");
   /* 그림 한 칸을 오려 흰 테를 둘러 둔다(밤에도 잘 보이게). 한 번 만든 것은 다시 쓴다 */
   const kept = new Map(), sticker = (im, x, y, w, h, r) => {
     const k = im.src + x + "," + y; if (kept.has(k)) return kept.get(k); if (!im.naturalWidth) return null; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = w + 2 * r; c.height = h + 2 * r;
     for (let a = 0; a < 20; a++) g.drawImage(im, x, y, w, h, r + Math.cos(a / 10 * Math.PI) * r, r + Math.sin(a / 10 * Math.PI) * r, w, h); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = "source-over"; g.drawImage(im, x, y, w, h, r, r, w, h); kept.set(k, c); return c;
   };
-  const item = i => sticker(ITEMS, i * 128, 0, 128, 128, 7), runner = (kid, f) => sticker(RUN, f * 238, PLAY.KID.indexOf(kid) * 277, 238, 277, 7), face = (kid, f) => sticker(FACES, PLAY.FACE.indexOf(f) * 240, PLAY.KID.indexOf(kid) * 180, 240, 180, 6);
+  const item = i => i > 4 ? sticker(ITEMS2, (i - 5) * 128, 0, 128, 128, 7) : sticker(ITEMS, i * 128, 0, 128, 128, 7), /* 0 결재 1 서류 2 전화 3 마감 4 커피 5 긴급 6 알림 7 회의 8 옥수수빵 9 시원한 음료 */ runner = (kid, f) => sticker(RUN, f * 238, PLAY.KID.indexOf(kid) * 277, 238, 277, 7), face = (kid, f) => sticker(FACES, PLAY.FACE.indexOf(f) * 240, PLAY.KID.indexOf(kid) * 180, 240, 180, 6);
   /* 시간에 따라 바뀌는 하늘: 위, 아래, 먼 산, 가까운 산 */
   const SKY = [[0, "#8fd6f7", "#fff0c4", "#a9cf9a", "#86b979"], [46, "#ffc46b", "#fff0b0", "#c9b277", "#a2985c"], [78, "#f0709a", "#ffd08a", "#a56a86", "#7b5273"], [112, "#5a4aa0", "#f29ab0", "#5d4b87", "#463a70"], [145, "#1f2a63", "#5b569c", "#333a70", "#262c5a"]];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, q) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * q))})`; };
@@ -34,7 +35,7 @@ window.SCENE = (() => {
   const wall = (g, a, b, c, low, h = 118) => { g.fillStyle = c; g.fillRect(a, TOP - 10, b - a, FL - TOP + 10); g.fillStyle = low; g.fillRect(a, FL - h, b - a, h); g.fillStyle = "rgba(74,44,23,.35)"; g.fillRect(a, FL - h, b - a, 2); };
   const floor = (g, a, b, c, d, step = 46) => { g.fillStyle = c; g.fillRect(a, FL, b - a, D.H - FL + 60); g.fillStyle = LN; g.fillRect(a, FL - 1, b - a, 2.5); g.fillStyle = d; for (let x = Math.floor(a / step) * step; x < b; x += step) { g.beginPath(); g.moveTo(x + 12, FL + 2); g.lineTo(x + 14.5, FL + 2); g.lineTo(x + 2, D.H + 6); g.lineTo(x - 1, D.H + 6); g.fill(); } g.fillRect(a, FL + 24, b - a, 2); };
   const rep = (a, b, len, from, draw) => { for (let i = Math.floor((a - from) / len), x; (x = from + i * len) < b; i++) draw(x, i); }; /* 되풀이해 놓기 */
-  const AT = D.STAGE.map(s => s.t * D.WALK), ROOM = {
+  const AT = D.STAGE.map(s => D.way(s.t)), ROOM = {
     office(g, a, b, see, t) {
       wall(g, a, b, "#ffeccb", "#f3d3a0"); const e = AT[1] + 200;
       rep(a - 700, b, 640, 30, (x, i) => { if (see(x, 640)) { if (x + 150 < e) windowed(g, x + 18, 116, 132, 112, t); if (x + 330 < e) board(g, x + 176, 122, 140, 98, "오늘 할 일", [["1. 결재 올리기", "2. 커피 한 잔", "3. 칼퇴하기!"], ["1. 어르신 안부", "2. 사진 정리", "3. 집에 가기!"]][Math.abs(i) % 2]); if (x + 470 < e) windowed(g, x + 344, 116, 132, 112, t); if (x + 610 < e) { box(g, x + 508, 130, 88, 66, 6, "#fff6c9"); say(g, "오늘도", x + 552, 156, 17, "#d6341f", T); say(g, "고마워요!", x + 552, 180, 17, "#d6341f", T); }
@@ -69,32 +70,81 @@ window.SCENE = (() => {
     },
     /* 바깥 */
     front(g, a, b, see, t, now, o) {
-      const lit = t > 58; if (see(o - 10, 420)) { box(g, o - 8, 96, 372, FL - 94, [0, 14, 0, 0], "#f1b48b"); g.fillStyle = "rgba(74,44,23,.1)"; for (let y = 112; y < FL; y += 14) g.fillRect(o - 6, y, 368, 1.4); [[70, 150], [170, 150], [270, 150], [270, 268]].forEach(([x, y]) => box(g, o + x, y, 62, 52, 5, lit ? "#ffe682" : "#dff1f7")); box(g, o + 48, 214, 206, 34, 8, "#fff"); say(g, "춘천남부노인복지관", o + 151, 238, 19, "#3f7d2f", T); g.fillStyle = "#e98a63"; g.beginPath(); g.moveTo(o - 8, 318); g.lineTo(o + 122, 318); g.lineTo(o + 106, 338); g.lineTo(o - 8, 338); g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); }
-      if (see(o + 380, 90)) tree(g, o + 420, t); if (see(o + 450, 130)) { line(g, 6, LN, o + 512, FL, o + 512, FL - 120); box(g, o + 456, FL - 146, 112, 32, 6, "#75b453"); say(g, "상가거리", o + 503, FL - 124, 18, "#fff"); line(g, 4, "#fff", o + 546, FL - 137, o + 555, FL - 130, o + 546, FL - 123); box(g, o + 462, FL - 104, 98, 28, 6, "#fff"); say(g, "잘 가요, 내일 봐요!", o + 511, FL - 85, 11.5, LN); }
-      if (see(o + 570, 110)) { box(g, o + 576, FL - 36, 84, 9, 4, "#c98f58"); box(g, o + 576, FL - 62, 84, 14, 4, "#c98f58"); g.fillStyle = LN; [584, 646].forEach(x => g.fillRect(o + x, FL - 28, 6, 28)); } if (see(o + 640, 110)) tree(g, o + 690, t);
+      if (see(o + 34, 620)) center(g, o + 34, t); if (see(o + 644, 100)) tree(g, o + 690, t);
+      if (see(o + 728, 130)) { line(g, 6, LN, o + 790, FL, o + 790, FL - 120); box(g, o + 728, FL - 146, 124, 32, 6, "#2f7fb5"); say(g, "방송길 상가", o + 780, FL - 124, 18, "#fff"); line(g, 4, "#fff", o + 830, FL - 137, o + 839, FL - 130, o + 830, FL - 123); box(g, o + 740, FL - 104, 98, 28, 6, "#fff"); say(g, "잘 가요, 내일 봐요!", o + 789, FL - 85, 11.5, LN); }
+      if (see(o + 850, 110)) { box(g, o + 868, FL - 36, 84, 9, 4, "#c98f58"); box(g, o + 868, FL - 62, 84, 14, 4, "#c98f58"); g.fillStyle = LN; [876, 938].forEach(x => g.fillRect(o + x, FL - 28, 6, 28)); } if (see(o + 920, 110)) tree(g, o + 968, t);
     },
     /* o부터 to까지: 가게는 반쪽만 나오지 않게 통째로 */
     street(g, a, b, see, t, now, o, to) {
-      const lit = t > 72; rep(a - LEN, b, LEN, o + 14, (x, i) => { if (x < o) return; const k = x; for (const s of SHOP) { if (see(x - 8, s[1] + 16) && x + s[1] + 8 < to) shop(g, x, s, lit); x += s[1] + 10; } [[96, 0], [430, 1]].forEach(([d, j]) => { const n = i * 2 + j; if (see(k + d, 210) && k + d + 200 < to) flag(g, k + d, 268 + j * 14, 196, CHEER[n % CHEER.length], ["#d6341f", "#2f7fb5", "#1f7a45", "#8a4fc0"][n % 4], Math.sin(now / 700 + d) * 2.5); }); });
+      rep(a - LEN, b, LEN, o + 60, (x, i) => { if (x < o) return; let p = x, n = i * 6; SHOP.forEach((s, k) => { if (see(x - 8, s[1] + 16) && x + s[1] + 8 < to) shop(g, x, s); x += s[1] + 10; if (k % 2) { if (see(p, x - p) && x < to) flag(g, p + 6, 262 + n % 2 * 8, x - p - 24, CHEER[n % CHEER.length], ["#d6341f", "#2f7fb5", "#1f7a45", "#8a4fc0"][n % 4], Math.sin(now / 700 + n) * 2.5); p = x; n++; } }); });
     },
     far(g, a, b, see, t, now, o) {
       rep(a - 560, b, 560, o + 10, (x, i) => { if (x < o || !see(x - 10, 600)) return; flat(g, x + 10, 150, 232, "#cfd8ea", `${101 + i % 5}동`); house(g, x + 176, "#f6a58c", "#8a4b6d"); flat(g, x + 300, 128, 200, "#e7dcc0", `${103 + i % 5}동`); stop(g, x + 462); tree(g, x + 520, t); flag(g, x + 162, 252, 136, CHEER[(i + 3) % CHEER.length], "#d6341f", Math.sin(now / 700 + i) * 2.5); });
     }
   };
   const CHEER = ["오늘도 수고했어요!", "선생님 최고!", "집에 가면 푹 쉬어요", "내일도 같이 힘내요", "맛있는 저녁 드세요", "덕분에 든든해요", "이제 진짜 퇴근!", "섬기는 손, 고마워요"];
-  const SHOP = [["닭갈비", 104, 118, "#f6a58c", "#d6341f"], ["꽃집", 78, 96, "#f7d6e4", "#d9578a"], ["막국수", 112, 134, "#f4e2b0", "#b0702c"], ["빵집", 84, 104, "#fbe0b8", "#c9762b"], ["문구점", 98, 126, "#c4e3f2", "#2f7fb5"], ["감자빵", 92, 100, "#e7dcc0", "#7d8f3a"], ["약국", 76, 112, "#d9f0dc", "#2a9355"]], LEN = SHOP.reduce((s, a) => s + a[1] + 10, 0);
-  const shop = (g, x, [name, w, h, c, awn], lit) => {
-    const y = FL - h; box(g, x, y, w, h + 3, [8, 8, 0, 0], c); for (let i = 0, n = Math.floor((w - 12) / 26); i < n; i++) box(g, x + (w - n * 26) / 2 + i * 26 + 4, y + 12, 18, 18, 3, lit ? "#ffe682" : "#eaf6fb", 2);
-    box(g, x + 6, y + h - 74, w - 12, 20, 6, "#fffdf6"); say(g, name, x + w / 2, y + h - 58.5, 15, awn);
-    const k = 6, s = (w + 8) / k; for (let i = 0; i < k; i++) { g.beginPath(); g.roundRect(x - 4 + i * s, y + h - 52, s, 14, [0, 0, s / 2, s / 2]); g.fillStyle = i % 2 ? "#fffdf6" : awn; g.fill(); g.lineWidth = 2; g.strokeStyle = LN; g.stroke(); }
-    box(g, x + 10, y + h - 34, w * .42, 26, 4, lit ? "#ffe682" : "#dff1f7", 2); box(g, x + w - 34, y + h - 36, 22, 38, [5, 5, 0, 0], "#8d5a35", 2);
+  /* 복지관 둘레(방송길)에 실제로 있는 가게. 이름만 쓰고 상표 그림이나 고유 색은 쓰지 않는다 */
+  const SHOP = [["롯데마트", 148, 128, "#f4e2b0", "#7d8f3a"], ["롯데리아", 104, 112, "#f6a58c", "#2f7fb5"], ["스시원", 88, 102, "#e7dcc0", "#3b6ea5"], ["버거킹", 96, 118, "#c4e3f2", "#c9762b"], ["스타벅스", 106, 124, "#fbe0b8", "#8a4b6d"], ["세븐일레븐", 118, 104, "#f7d6e4", "#b0702c"], ["파리바게뜨", 118, 114, "#d9f0dc", "#d9578a"], ["미분당", 88, 100, "#f4e2b0", "#2a9355"], ["덕수파스타", 118, 118, "#f6c9b0", "#d6341f"], ["컴포즈커피", 118, 106, "#cfd8ea", "#7a5bb0"], ["이디야커피", 118, 122, "#e7dcc0", "#c9762b"], ["배스킨라빈스", 134, 110, "#d9f0dc", "#3b6ea5"]], LEN = SHOP.reduce((s, a) => s + a[1] + 10, 0);
+  /* 해가 지면 집집마다 다른 때에 불이 들어온다. 켜질 때 한 번 깜빡인다 */
+  const glow = (x, t, from = 70, span = 26) => { const d = t - from - Math.abs(Math.round(x * 7.3)) % span; return d > .5 || d > 0 && Math.floor(d * 12) % 2 === 0; };
+  /* 춘천남부노인복지관: 파란 유리벽, 끝이 둥글게 말려 내려오는 은색 지붕, 벽돌 기둥과 오른쪽 바깥 계단 */
+  const BRICK = (g, x, y, w, h, c) => { box(g, x, y, w, h, 0, c); g.fillStyle = "rgba(74,44,23,.16)"; for (let v = y + 9; v < y + h - 2; v += 9) g.fillRect(x + 1.5, v, w - 3, 1.4); };
+  const center = (g, o, t) => {
+    g.save(); g.translate(o, 0); const Y = FL - 84, top = Y - 156, roofIn = () => { g.quadraticCurveTo(210, 160, 396, 150); g.bezierCurveTo(470, 146, 524, 178, 530, 262); };
+    BRICK(g, 498, FL - 142, 104, 144, "#c98a5e"); box(g, 494, FL - 148, 112, 10, 2, "#e6d3b8"); box(g, 526, FL - 104, 48, 34, 3, glow(o + 5, t, 62) ? "#ffe682" : "#a9d6f0", 2);
+    g.beginPath(); g.moveTo(40, 232); roofIn(); g.lineTo(486, 262); g.lineTo(486, Y); g.lineTo(40, Y); g.closePath(); g.fillStyle = "#e9eef1"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke();
+    for (let i = 0; i < 9; i++) { const x = 168 + i * 35; box(g, x, 190 - Math.min(10, i * 2), 27, top - 196 + Math.min(10, i * 2), 2, glow(o + x, t, 60, 34) ? "#ffe682" : "#8fc7ea", 2); }
+    /* 유리벽: 오른쪽 끝으로 갈수록 칸이 좁아져 둥글게 보인다 */
+    const s = g.createLinearGradient(52, 0, 488, 0); s.addColorStop(0, "#6fb0df"); s.addColorStop(.55, "#a9d9f2"); s.addColorStop(.86, "#7dbbe4"); s.addColorStop(1, "#4f8fc4"); box(g, 52, top, 436, 156, [0, 18, 10, 0], s);
+    const X = []; for (let x = 52; x < 404; x += 24) X.push(x); X.push(412, 432, 449, 463, 474, 482); for (let i = 0; i < X.length - 1; i++) for (let r = 0; r < 6; r++) { const k = (i * 37 + r * 61 + i * r * 13) % 100; if (k < 42 && glow(o + k * 11 + i, t, 62, 44)) { g.fillStyle = "#ffe682"; g.fillRect(X[i] + 1, top + r * 26 + 1, X[i + 1] - X[i] - 1, 25); } }
+    [[252, 24, "#dcb88e"], [302, 17, "#a86c4a"], [348, 17, "#dcb88e"]].forEach(([x, w, k]) => { g.fillStyle = k; g.fillRect(x, top + 1.5, w, 153); });
+    g.beginPath(); X.slice(1).forEach(x => { g.moveTo(x, top); g.lineTo(x, Y); }); for (let r = 1; r < 6; r++) { g.moveTo(52, top + r * 26); g.lineTo(487, top + r * 26); } g.lineWidth = 1.5; g.strokeStyle = "rgba(255,255,255,.75)"; g.stroke();
+    box(g, 382, top + 14, 26, 104, 3, "#e0608a", 2); say(g, "섬", 395, top + 52, 19, "#fff", T); say(g, "김", 395, top + 92, 19, "#fff", T);
+    BRICK(g, 4, 196, 52, FL - 194, "#c98a5e");
+    /* 은색 지붕 */
+    const r = g.createLinearGradient(0, 112, 0, 260); r.addColorStop(0, "#fbfdfe"); r.addColorStop(1, "#aebac4"); g.beginPath(); g.moveTo(10, 214); g.quadraticCurveTo(200, 122, 396, 112); g.bezierCurveTo(506, 106, 566, 150, 570, 250); g.lineTo(530, 262); g.bezierCurveTo(524, 178, 470, 146, 396, 150); g.quadraticCurveTo(210, 160, 26, 228); g.closePath(); g.fillStyle = r; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke();
+    const B = (p, q) => { const u = 1 - q; return [0, 1].map(i => u * u * u * p[0][i] + 3 * u * u * q * p[1][i] + 3 * u * q * q * p[2][i] + q * q * q * p[3][i]); }; g.beginPath(); for (let i = 1; i < 13; i++) { const q = i / 13, m = B([[396, 112], [506, 106], [566, 150], [570, 250]], q), n = B([[396, 150], [470, 146], [524, 178], [530, 262]], q); g.moveTo(...m); g.lineTo(...n); } g.lineWidth = 1.3; g.strokeStyle = "rgba(74,60,80,.45)"; g.stroke();
+    /* 1층 */
+    box(g, 52, Y, 448, 86, 0, "#ead7bc"); box(g, 48, Y - 3, 456, 27, 3, "#fff8ea"); say(g, "춘천남부노인복지관", 196, Y + 18, 19, "#3f7d2f", T);
+    const on = glow(o, t, 58, 9), pane = on ? "#ffe682" : "#a9d6f0"; [[66, 62], [286, 62]].forEach(([x, w]) => { box(g, x, Y + 34, w, 34, 3, pane, 2); line(g, 1.6, "#fff", x + w / 2, Y + 36, x + w / 2, Y + 66); }); box(g, 146, Y + 30, 122, 56, 3, "#f6fafc", 2); for (let i = 0; i < 4; i++) box(g, 151 + i * 28.5, Y + 35, 26.5, 51, 2, pane, 1.8); [138, 276].forEach(x => box(g, x - 4, Y + 24, 8, 62, 0, "#c98a5e", 2));
+    /* 바깥 계단 */
+    const n = 9, w = 13, h = 76 / n, x0 = 372; g.beginPath(); g.moveTo(x0, FL); for (let i = 0; i < n; i++) { g.lineTo(x0 + i * w, FL - (i + 1) * h); g.lineTo(x0 + (i + 1) * w, FL - (i + 1) * h); } g.lineTo(x0 + n * w, FL); g.closePath(); g.fillStyle = "#cfc6bb"; g.fill(); g.lineWidth = 2; g.strokeStyle = LN; g.stroke(); line(g, 3.5, "#f4f7f9", x0 + 4, FL - 40, x0 + n * w, FL - 116); line(g, 2, LN, x0 + 4, FL - 8, x0 + 4, FL - 40); line(g, 2, LN, x0 + 58, FL - 40, x0 + 58, FL - 76); line(g, 2, LN, x0 + n * w - 2, FL - 76, x0 + n * w - 2, FL - 114);
+    g.restore();
+  };
+  /* 뒤로 지나가는 차 두 대. 왼쪽에서 와서 앞질러 간다 */
+  const CAR = [["관장님 차", "#41527a", 0], ["부장님 차", "#f2f0ea", 1]];
+  const ride = (g, v, t, now, c) => {
+    if (!c) return; const [name, col, tall] = CAR[c.who], x = v.x0 - 200 + (v.x1 - v.x0 + 420) * c.q, y = FL + 13 + Math.sin(now / 60) * .7, r = tall ? 10 : 0; g.save(); g.translate(x, y);
+    if (t > 80) { const l = g.createLinearGradient(170, 0, 330, 0); l.addColorStop(0, "rgba(255,236,150,.55)"); l.addColorStop(1, "rgba(255,236,150,0)"); g.fillStyle = l; g.beginPath(); g.moveTo(168, -30); g.lineTo(330, -44); g.lineTo(330, 6); g.lineTo(168, -18); g.closePath(); g.fill(); }
+    g.fillStyle = "rgba(58,28,60,.28)"; g.beginPath(); g.ellipse(88, 1, 92, 6, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(tall ? 18 : 34, -40); g.lineTo(tall ? 26 : 56, -64 - r); g.quadraticCurveTo(tall ? 28 : 60, -68 - r, 66, -68 - r); g.lineTo(108, -68 - r); g.quadraticCurveTo(114, -68 - r, 118, -63 - r); g.lineTo(138, -40); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke();
+    const win = t > 80 ? "#ffe9a0" : "#bfe3f5"; [[tall ? 34 : 60, 24], [92, 1]].forEach(([a], i) => { const b = i ? 122 : 86; g.beginPath(); g.moveTo(a + (i ? 0 : tall ? 0 : 4), -61 - r); g.lineTo(i ? 109 : b, -61 - r); g.lineTo(b + (i ? 6 : 0), -42); g.lineTo(a - (i ? 0 : tall ? 5 : 10), -42); g.closePath(); g.fillStyle = win; g.fill(); g.lineWidth = 2; g.stroke(); });
+    box(g, 6, -43, 168, 30, [10, 18, 8, 8], col); box(g, 164, -36, 10, 9, 3, "#fff3a6", 2); box(g, 6, -36, 7, 10, 2, "#e3301b", 2); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(16, -38, 140, 3);
+    [44, 136].forEach(k => { ball(g, k, -13, 14, "#3a3140"); ball(g, k, -13, 6.5, "#d9dee2", 2); const a = now / 45; line(g, 2, "#3a3140", k - Math.cos(a) * 5, -13 - Math.sin(a) * 5, k + Math.cos(a) * 5, -13 + Math.sin(a) * 5); });
+    g.font = `15px ${F}`; const w = g.measureText(name).width + 18; box(g, 88 - w / 2, -100 - r, w, 24, 12, "#fff", 2.2); say(g, name, 88, -83 - r, 15, LN); g.restore();
+  };
+  const WIN = (g, x, w, h, lit) => { const y = FL - h, n = Math.floor((w - 12) / 26); for (let i = 0; i < n; i++) box(g, x + (w - n * 26) / 2 + i * 26 + 4, y + 12, 18, 18, 3, lit ? "#ffe682" : "#eaf6fb", 2); box(g, x + 10, y + h - 34, w * .42, 26, 4, lit ? "#ffe682" : "#dff1f7", 2); }, SIGN = (g, x, w, h, name, c, lit) => { box(g, x + 6, FL - 74, w - 12, 20, 6, lit ? "#fff6c4" : "#fffdf6"); say(g, name, x + w / 2, FL - 58.5, 15, c); };
+  const shop = (g, x, [name, w, h, c, awn]) => {
+    box(g, x, FL - h, w, h + 3, [8, 8, 0, 0], c); SIGN(g, x, w, h, name, awn);
+    const k = 6, s = (w + 8) / k; for (let i = 0; i < k; i++) { g.beginPath(); g.roundRect(x - 4 + i * s, FL - 52, s, 14, [0, 0, s / 2, s / 2]); g.fillStyle = i % 2 ? "#fffdf6" : awn; g.fill(); g.lineWidth = 2; g.strokeStyle = LN; g.stroke(); }
+    WIN(g, x, w, h); box(g, x + w - 34, FL - 36, 22, 38, [5, 5, 0, 0], "#8d5a35", 2);
+  };
+  /* 불 켜진 가게: 창과 간판은 어스름에 물들지 않고, 앞길까지 환하다 */
+  const lamp = (g, x, on) => { line(g, 4, LN, x, FL, x, FL - 150); ball(g, x, FL - 156, 9, on ? "#fff0a8" : "#d9dee2", 2); if (!on) return; const l = g.createRadialGradient(x, FL - 156, 6, x, FL - 156, 74); l.addColorStop(0, "rgba(255,226,120,.5)"); l.addColorStop(1, "rgba(255,226,120,0)"); g.fillStyle = l; g.fillRect(x - 76, FL - 232, 152, 152); };
+  const lights = (g, a, b, see, t, o, to) => {
+    rep(a - LEN, Math.min(b, to), LEN, o + 60, x => { if (x < o) return; SHOP.forEach(([name, w, h, , awn], k) => {
+      if (see(x - 14, w + 28) && x + w + 8 < to && glow(x, t)) { WIN(g, x, w, h, true); SIGN(g, x, w, h, name, awn, true); const l = g.createRadialGradient(x + w / 2, FL - 14, 6, x + w / 2, FL - 14, w * .7); l.addColorStop(0, "rgba(255,226,120,.42)"); l.addColorStop(1, "rgba(255,226,120,0)"); g.fillStyle = l; g.fillRect(x - 14, FL - 52, w + 28, 82); }
+      x += w + 10; if (k % 2 && see(x - 81, 152) && x < to) lamp(g, x - 5, glow(x, t, 74, 16)); }); });
+    rep(a - 560, b, 560, to + 10, x => { if (x < to || !see(x, 440)) return; panes(g, x + 10, 150, 232, true); panes(g, x + 300, 128, 200, true); box(g, x + 188, FL - 54, 30, 26, 4, "#ffe682", 2); });
+    for (let x = Math.ceil(to / 236) * 236; x < b + 80; x += 236) if (see(x - 76, 152)) lamp(g, x, true);
   };
   const tree = (g, x, t) => { box(g, x - 7, FL - 62, 14, 62, 3, "#8d5a35"); const c = t > 100 ? ["#3d6b58", "#4b7d63"] : t > 60 ? ["#7e9a45", "#99b257"] : ["#5fa35a", "#75b453"]; ball(g, x - 22, FL - 74, 25, c[0]); ball(g, x + 24, FL - 78, 24, c[0]); ball(g, x, FL - 102, 34, c[1]); };
-  const flat = (g, x, w, h, c, no) => { box(g, x, FL - h, w, h, [6, 6, 0, 0], c); say(g, no, x + w / 2, FL - h + 24, 18, LN, T); for (let r = 0; r < Math.floor((h - 44) / 34); r++) for (let i = 0; i < 4; i++) box(g, x + 12 + i * (w - 20) / 4, FL - h + 36 + r * 34, 20, 21, 3, (r * 7 + i * 5 + w) % 3 ? "#ffe682" : "#66719c", 2); };
+  const panes = (g, x, w, h, only) => { for (let r = 0; r < Math.floor((h - 44) / 34); r++) for (let i = 0; i < 4; i++) { const on = (r * 7 + i * 5 + w) % 3; if (on || !only) box(g, x + 12 + i * (w - 20) / 4, FL - h + 36 + r * 34, 20, 21, 3, on ? "#ffe682" : "#66719c", 2); } };
+  const flat = (g, x, w, h, c, no) => { box(g, x, FL - h, w, h, [6, 6, 0, 0], c); say(g, no, x + w / 2, FL - h + 24, 18, LN, T); panes(g, x, w, h); };
   const house = (g, x, c, roofc) => { box(g, x, FL - 74, 104, 74, 2, c); g.beginPath(); g.moveTo(x - 12, FL - 72); g.lineTo(x + 52, FL - 124); g.lineTo(x + 116, FL - 72); g.closePath(); g.fillStyle = roofc; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); box(g, x + 12, FL - 54, 30, 26, 4, "#ffe682", 2); box(g, x + 62, FL - 50, 26, 50, [6, 6, 0, 0], "#8d5a35", 2); };
   const stop = (g, x) => { g.fillStyle = LN; g.fillRect(x - 2.5, FL - 84, 5, 88); box(g, x - 25, FL - 116, 50, 38, 9, "#2f7fb5"); say(g, "버스", x, FL - 91, 15, "#fff"); };
-  /* 어두워지면 거리에 그늘을 한 겹, 가로등 불빛 */
-  const dusk = (g, a, b, t) => { const dim = Math.max(0, Math.min(.42, (t - 72) / 130)); if (!dim) return; const e = g.createLinearGradient(0, 210, 0, 370); e.addColorStop(0, "rgba(45,28,96,0)"); e.addColorStop(1, `rgba(45,28,96,${dim})`); g.fillStyle = e; g.fillRect(a, 210, b - a, FL - 210); for (let x = Math.floor(a / 236) * 236; x < b + 118; x += 236) { line(g, 4, LN, x + 56, FL, x + 56, FL - 150); ball(g, x + 56, FL - 156, 9, "#fff0a8", 2); const l = g.createRadialGradient(x + 56, FL - 156, 6, x + 56, FL - 156, 74); l.addColorStop(0, "rgba(255,226,120,.5)"); l.addColorStop(1, "rgba(255,226,120,0)"); g.fillStyle = l; g.fillRect(x - 20, FL - 232, 152, 152); } };
+  /* 어두워지면 거리에 그늘을 한 겹 */
+  const dusk = (g, a, b, t) => { const dim = Math.max(0, Math.min(.42, (t - 72) / 130)); if (!dim) return; const e = g.createLinearGradient(0, 210, 0, 370); e.addColorStop(0, "rgba(45,28,96,0)"); e.addColorStop(1, `rgba(45,28,96,${dim})`); g.fillStyle = e; g.fillRect(a, 210, b - a, FL - 210); };
   const paving = (g, a, b, t) => floor(g, a, b, t > 112 ? "#b9a6c9" : t > 84 ? "#d9bfc0" : "#f3dfc0", "rgba(74,44,23,.16)", 44);
 
   /* 하늘, 해, 달, 별, 구름, 산 */
@@ -111,29 +161,44 @@ window.SCENE = (() => {
 
   /* 보이는 범위 v = {x0, x1, y0, y1}(판 좌표). t: 게임 시간(초). W: 달리는 폭. 지금 나오는 곳이 가운데를 지날 때 이름이 바뀐다 */
   const edge = (i, W) => AT[i] + W / 2, back = (g, v, t, now, W) => {
-    const go = t * D.WALK, a = v.x0 + go, b = v.x1 + go, see = (x, w) => x < b + 4 && x + w > a - 4, OUT = edge(4, W);
+    const go = D.way(t), a = v.x0 + go, b = v.x1 + go, see = (x, w) => x < b + 4 && x + w > a - 4, OUT = edge(4, W);
     if (b > OUT) heaven(g, v, t, now, go); g.save(); g.translate(-go, 0);
     /* 바깥은 길과 어스름을 한 번에 깔고, 상가거리는 밤이 되어도 이어진다 */
-    if (b > OUT) { const A = Math.max(a, OUT); ROOM.front(g, A, b, see, t, now, OUT); ROOM.street(g, A, b, see, t, now, edge(5, W), edge(7, W)); ROOM.far(g, A, b, see, t, now, edge(7, W)); dusk(g, A, b, t); paving(g, A, b + 1, t); }
-    for (let i = 0; i < 4; i++) { const from = i ? edge(i, W) : -1e9, A = Math.max(a, from), B = Math.min(b, edge(i + 1, W)); if (A >= B) continue; g.save(); g.beginPath(); g.rect(A - (A > a ? 0 : 4), v.y0 - 4, B - A + (B < b ? 0 : 8), v.y1 - v.y0 + 70); g.clip(); ROOM[D.STAGE[i].id](g, A, B + 1, see, t, now, from); g.restore(); }
-    [[1, "2층 카페", "#d9ecdf"], [2, "계단", "#bfe0dc"], [3, "1층", "#ffe3c4"], [4, "나가는 곳", "#c9ecf9"]].forEach(([i, s, c]) => { const x = edge(i, W); if (see(x - 60, 120)) { door(g, x, s, c, i === 4 ? 92 : 74); } });
+    if (b > OUT) { const A = Math.max(a, OUT); ROOM.front(g, A, b, see, t, now, OUT); ROOM.street(g, A, b, see, t, now, edge(5, W), edge(7, W)); ROOM.far(g, A, b, see, t, now, edge(7, W)); dusk(g, A, b, t); paving(g, A, b + 1, t); lights(g, A, b, see, t, edge(5, W), edge(7, W)); }
+    for (let i = 0; i < 4; i++) { const from = i ? edge(i, W) : -1e9, A = Math.max(a, from), B = Math.min(b, edge(i + 1, W)); if (A >= B) continue; g.save(); g.beginPath(); g.rect(A - (A > a ? 1 : 4), v.y0 - 4, B - A + (B < b ? 2 : 9), v.y1 - v.y0 + 70); g.clip(); ROOM[D.STAGE[i].id](g, A - 1, B + 2, see, t, now, from); g.restore(); }
+    [[1, "계단", "#bfe0dc"], [2, "1층 카페", "#d9ecdf"], [3, "1층 로비", "#ffe3c4"], [4, "퇴근문", "#c9ecf9"]].forEach(([i, s, c]) => { const x = edge(i, W); if (see(x - 60, 120)) { door(g, x, s, c, i === 4 ? 92 : 74); } });
     g.restore();
   };
   const roof = (g, v, t, now, W) => {
-    const go = t * D.WALK, OUT = edge(4, W) - go; if (OUT > v.x0) { g.save(); g.beginPath(); g.rect(v.x0 - 2, v.y0 - 4, Math.min(OUT, v.x1) - v.x0 + 4, TOP - v.y0 + 6); g.clip(); g.translate(-go, 0); shelf(g, v.x0 + go, Math.min(OUT, v.x1) + go, v.y0); g.restore(); }
+    const go = D.way(t), OUT = edge(4, W) - go; if (OUT > v.x0) { g.save(); g.beginPath(); g.rect(v.x0 - 2, v.y0 - 4, Math.min(OUT, v.x1) - v.x0 + 4, TOP - v.y0 + 6); g.clip(); g.translate(-go, 0); shelf(g, v.x0 + go, Math.min(OUT, v.x1) + go, v.y0); g.restore(); }
     if (OUT < v.x1) { const q = Math.min(1, (v.x1 - OUT) / 200); g.save(); if (OUT > v.x0) { g.beginPath(); g.rect(OUT, v.y0 - 4, v.x1 - OUT + 4, 400); g.clip(); } g.translate(0, -60 * (1 - q)); cloud(g, v, now); g.restore(); }
   };
   /* 위에서 내다보며 말하는 얼굴과 말풍선. big: 소리 지르는 중 */
   const boss = (g, x, W, kid, f, text, big, now) => {
-    const s = big ? 108 : 84, im = face(kid, f), y = big ? 25 : 23, j = big ? Math.sin(now / 18) * 1.8 : 0; if (im) { g.save(); g.translate(x + j, y); g.rotate(big ? Math.sin(now / 40) * .07 : 0); g.drawImage(im, -s / 2, -s * .39, s, s * im.height / im.width); g.restore(); }
+    const s = big ? 108 : 84, im = face(kid, f), y = big ? 25 : 23, j = big && !still() ? Math.sin(now / 18) * 1.8 : 0; if (im) { g.save(); g.translate(x + j, y); g.rotate(big && !still() ? Math.sin(now / 40) * .07 : 0); g.drawImage(im, -s / 2, -s * .39, s, s * im.height / im.width); g.restore(); }
     if (!text) return; g.font = `${big ? 21 : 16}px ${big ? T : F}`; const w = g.measureText(text).width + 22, h = big ? 33 : 27, right = x < W / 2, X = right ? x + s * .36 : x - s * .36 - w, Y = 21 - h / 2 + 2; g.beginPath(); g.moveTo(right ? X + 4 : X + w - 4, Y + h * .36); g.lineTo(right ? X - 8 : X + w + 8, Y + h * .55); g.lineTo(right ? X + 4 : X + w - 4, Y + h * .74); g.closePath(); g.lineWidth = 5; g.lineJoin = "round"; g.strokeStyle = LN; g.stroke(); box(g, X, Y, w, h, 13, big ? "#e3301b" : "#fff"); g.fillStyle = big ? "#e3301b" : "#fff"; g.beginPath(); g.moveTo(right ? X + 5 : X + w - 5, Y + h * .36); g.lineTo(right ? X - 8 : X + w + 8, Y + h * .55); g.lineTo(right ? X + 5 : X + w - 5, Y + h * .74); g.fill(); g.fillStyle = big ? "#fff" : LN; g.textAlign = "center"; g.fillText(text, X + w / 2, Y + h * (big ? .72 : .7));
   };
   /* 넓은 화면에서 움직일 수 있는 데까지만 밝게, 양옆은 기둥 바깥으로 */
   const sides = (g, v, W) => { if (v.x0 > -6) return; g.fillStyle = "rgba(58,28,60,.3)"; g.fillRect(v.x0, v.y0, -v.x0 - 12, v.y1 - v.y0); g.fillRect(W + 12, v.y0, v.x1 - W - 12, v.y1 - v.y0); [-14, W].forEach(x => { box(g, x, v.y0 - 6, 14, v.y1 - v.y0 + 12, 0, "#fff3cf"); g.fillStyle = "#e98a63"; for (let y = v.y0; y < v.y1; y += 44) g.fillRect(x + 1.5, y, 11, 20); }); };
   const bang = (g, x, y, r, text) => { g.save(); g.translate(x, y); g.rotate(-.12); for (const [k, c] of [[1.16, LN], [1, "#ffd23f"], [.7, "#fff"]]) { g.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 11 * Math.PI, q = (i % 2 ? .66 : 1 + (i % 4 ? .1 : 0)) * r * k; g.lineTo(Math.cos(a) * q * 1.25, Math.sin(a) * q); } g.closePath(); g.fillStyle = c; g.fill(); } g.font = `${r * .78}px ${T}`; g.textAlign = "center"; g.lineWidth = 7; g.lineJoin = "round"; g.strokeStyle = LN; g.strokeText(text, 0, r * .28); g.fillStyle = "#e3301b"; g.fillText(text, 0, r * .28); g.restore(); };
-  /* 야근 경보: 판 둘레가 붉게 깜빡이고 위쪽에 빨간 등이 돈다 */
-  const alarm = (g, v, W, now) => { const q = .5 + .5 * Math.sin(now / 110), e = g.createLinearGradient(0, TOP, 0, TOP + 170); e.addColorStop(0, `rgba(227,48,27,${.22 + .2 * q})`); e.addColorStop(1, "rgba(227,48,27,0)"); g.fillStyle = e; g.fillRect(Math.max(v.x0, -12), TOP, Math.min(v.x1, W + 12) - Math.max(v.x0, -12), 170); [26, W - 26].forEach((x, i) => { box(g, x - 13, TOP + 1, 26, 7, 2, "#5b6b78", 2); g.beginPath(); g.arc(x, TOP + 8, 11, 0, Math.PI); g.closePath(); g.fillStyle = (Math.floor(now / 200) + i) % 2 ? "#ff5a3c" : "#ffd23f"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); }); };
+  /* 경보: 위쪽이 그 경보의 색으로 깜빡이고 등이 돈다. 가운데에는 속도 다섯 칸 */
+  const TINT = { late: "227,48,27", chief: "200,10,30", aroma: "150,92,48", car: "38,110,190", chat: "226,150,0" };
+  const alarm = (g, v, W, now, a) => {
+    const c = TINT[a.type], hot = a.type === "chief", q = still() ? .5 : .5 + .5 * Math.sin(now / (hot ? 60 : 110)), h = hot ? 330 : 170, e = g.createLinearGradient(0, TOP, 0, TOP + h), x0 = Math.max(v.x0, -12), w = Math.min(v.x1, W + 12) - x0; e.addColorStop(0, `rgba(${c},${.24 + (hot ? .3 : .2) * q})`); e.addColorStop(1, `rgba(${c},0)`); g.fillStyle = e; g.fillRect(x0, TOP, w, h);
+    [26, W - 26].forEach((x, i) => { box(g, x - 13, TOP + 1, 26, 7, 2, "#5b6b78", 2); g.beginPath(); g.arc(x, TOP + 8, 11, 0, Math.PI); g.closePath(); g.fillStyle = (Math.floor(now / (hot ? 110 : 200)) + i) % 2 ? "#ff5a3c" : "#ffd23f"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); });
+  };
+  const PIP = ["#7dbb4c", "#b5cf3a", "#ffd23f", "#ff9a3c", "#e3301b"], speed = (g, x, y, lv, s = 1) => { for (let i = 0; i < 5; i++) { const X = x + (i - 2) * 20 * s, on = i < lv; g.beginPath(); g.moveTo(X - 7 * s, y - 7 * s); g.lineTo(X + 1 * s, y - 7 * s); g.lineTo(X + 8 * s, y); g.lineTo(X + 1 * s, y + 7 * s); g.lineTo(X - 7 * s, y + 7 * s); g.lineTo(X, y); g.closePath(); g.fillStyle = on ? PIP[i] : "#e7dccb"; g.fill(); g.lineWidth = 2 * s; g.lineJoin = "round"; g.strokeStyle = LN; g.stroke(); } };
+  const gauge = (g, W, a, name) => { g.font = `15px ${F}`; const s = `속도 ${a.lv}`, n = g.measureText(s).width, m = g.measureText(name).width, w = n + m + 140, x = W / 2 - w / 2; box(g, x, TOP + 9, w, 27, 13, "#fffdf6", 2.5); g.textAlign = "left"; g.fillStyle = LN; g.fillText(s, x + 12, TOP + 28); speed(g, x + 12 + n + 58, TOP + 22.5, a.lv); g.fillStyle = a.lv > 3 ? "#d6341f" : LN; g.fillText(name, x + n + 127, TOP + 28); };
+  /* 커피 향기: 김이 한쪽으로 흘러가고, 그쪽 끝에 커다란 잔이 기다린다 */
+  const aroma = (g, W, a, t, now) => {
+    const k = Math.max(0, Math.min(1, (t - a.from) / .7, (a.till - t) / .35)), L = a.side < 0, X = L ? 0 : W, d = L ? 1 : -1; if (!k) return; g.save(); g.globalAlpha = k;
+    const e = g.createLinearGradient(X, 0, X + d * 120, 0); e.addColorStop(0, "rgba(120,66,28,.6)"); e.addColorStop(.32, "rgba(150,92,48,.3)"); e.addColorStop(1, "rgba(150,92,48,0)"); g.fillStyle = e; g.fillRect(L ? 0 : W - 120, D.GROUND - 190, 120, 200);
+    g.lineCap = "round"; for (let i = 0; i < 9; i++) { const q = (now / (1500 - a.lv * 190) + i * .37) % 1, x = X + d * (W * .95 * (1 - q) + 20), y = D.GROUND - 24 - (i * 37) % 118, len = 34 + i % 3 * 12; g.globalAlpha = k * Math.sin(q * Math.PI) * .9; for (const [lw, col] of [[8, "rgba(120,66,28,.35)"], [4.5, "#fff6e6"]]) { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); for (let s = 0; s <= 10; s++) g.lineTo(x + d * s / 10 * len, y + Math.sin(s / 10 * 6.3 + now / 130 + i) * 5); g.stroke(); } }
+    g.globalAlpha = k; const im = item(4), z = 92 + Math.sin(now / 120) * 4; if (im) { g.save(); g.translate(X + d * 14, D.GROUND - 34); g.rotate(d * (.16 + .05 * Math.sin(now / 90))); g.drawImage(im, -z / 2, -z / 2, z, z); g.restore(); } g.restore();
+  };
+  /* 긴급 서류가 떨어질 자리: 위에서 깜빡이고 아래로 점선 */
+  const urgent = (g, x, now) => { const on = still() || Math.floor(now / 90) % 2; g.save(); g.setLineDash([9, 9]); g.lineDashOffset = -now / 12; g.lineWidth = 4; g.strokeStyle = on ? "rgba(227,48,27,.75)" : "rgba(227,48,27,.35)"; g.beginPath(); g.moveTo(x, TOP + 40); g.lineTo(x, D.GROUND); g.stroke(); g.setLineDash([]); g.beginPath(); g.ellipse(x, D.GROUND + 2, 20, 5, 0, 0, 7); g.lineWidth = 3; g.stroke(); g.restore(); };
   /* 그림판에 쓰는 글자들(글씨체를 미리 받으려고) */
-  const words = [...Object.values(ROOM), back].map(String).concat(CHEER, SHOP.map(s => s[0]), "버스").join(""), titles = "오늘할일고마워요카페방송길86층우리복지관소식안내수고한하루춘천남부노인1234567890동";
-  return { words, titles, LN, F, T, FL, item, runner, face, box, back, roof, boss, sides, bang, alarm, pics: [ITEMS, RUN, FACES, CAFE] };
+  const words = [...Object.values(ROOM), back].map(String).concat(String(center), CHEER, SHOP.map(s => s[0]), CAR.map(s => s[0]), "버스").join(""), titles = "오늘할일고마워요카페방송길86층우리복지관소식안내수고한하루춘천남부노인1234567890동";
+  return { still, words, titles, LN, F, T, FL, item, runner, face, box, back, ride, roof, boss, sides, bang, alarm, gauge, speed, aroma, urgent, pics: [ITEMS, ITEMS2, RUN, FACES, CAFE] };
 })();
