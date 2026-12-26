@@ -5,14 +5,14 @@
 .stage:not(.go) :is(.bg,.crowd) *{animation-play-state:paused}
 
 /* 비스듬히 흐르는 무늬 */
-.tile{position:absolute;inset:-220px 0 0 -220px;background-size:220px 220px;animation:tile 15s linear infinite;will-change:transform}
+.tile{position:absolute;inset:-220px 0 0 -220px;background-size:220px 220px;animation:tile 50s linear infinite;will-change:transform}
 @keyframes tile{to{transform:translate(220px,220px)}}
 
 /* 지나가는 것 */
-.fly{position:absolute;left:-140px;width:104px;animation:fly 8.5s linear both}.fly>div{animation:sway 1.5s ease-in-out infinite alternate}.fly svg{display:block;width:100%;height:auto;overflow:visible}
-.fly.plane{animation-duration:6.5s;width:96px}.fly.lens{width:78px;animation-duration:10s}
-@keyframes fly{to{transform:translateX(var(--far))}}@keyframes sway{from{transform:translateY(-22px) rotate(-7deg)}to{transform:translateY(26px) rotate(8deg)}}
-.wing{transform-box:fill-box;transform-origin:50% 100%;animation:wing .2s ease-in-out infinite alternate}@keyframes wing{to{transform:scaleY(.45)}}
+.fly{position:absolute;left:-140px;width:104px;animation:fly 13s linear both}.fly>div{animation:sway 2.6s ease-in-out infinite alternate}.fly svg{display:block;width:100%;height:auto;overflow:visible}
+.fly.plane{animation-duration:11s;width:88px}.fly.lens{width:72px;animation-duration:15s}
+@keyframes fly{to{transform:translateX(var(--far))}}@keyframes sway{from{transform:translateY(-12px) rotate(-4deg)}to{transform:translateY(14px) rotate(4deg)}}
+.wing{transform-box:fill-box;transform-origin:50% 100%;animation:wing .45s ease-in-out infinite alternate}@keyframes wing{to{transform:scaleY(.45)}}
 .eye{animation:eye 1.1s ease-in-out infinite alternate}@keyframes eye{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
 .bla{position:absolute;max-width:calc(50% - 360px);color:var(--hot);opacity:0;font-size:1.375rem;white-space:nowrap;animation:bla 3.3s ease-out both}
 @keyframes bla{0%{opacity:0;transform:translateY(20px) scale(.7)}18%{opacity:.62}75%{opacity:.5}100%{opacity:0;transform:translateY(-54px) scale(1.12)}}
@@ -22,8 +22,10 @@
 .crowd:is([data-mode=off],[data-mode=bar]) :is(.ac,.num,.pile,.sign){display:none}.ac[hidden],.pile[hidden],.sign[hidden],.num[hidden]{display:none}
 .sp{display:block;width:100%;height:100%;background-repeat:no-repeat;background-size:800% 1200%;background-position:0 calc(var(--r,0)*100%/11);transform:translateX(var(--dx,0%));animation:fr var(--t,900ms) steps(8) infinite}
 @keyframes fr{to{background-position-x:114.2857%}}
+/* 평소: 가만히 서서 숨만 쉰다 */
+.sp.rest{animation:rest 3.8s ease-in-out infinite;transform-origin:50% 100%}.r .sp.rest{animation-delay:-1.9s}@keyframes rest{50%{transform:scaleY(1.014)}}
 /* 새 자세: 응원 동작(.sp) 대신 잠깐 나온다. 그림 칸이 조금 더 넓다 */
-.up>.ps{display:none;position:absolute;left:-12.5%;top:0;width:125%;height:100%}.up.posing>.ps{display:block}.up.posing>.sp{visibility:hidden;animation:none}.up.posing{animation:posin .22s cubic-bezier(.3,1.8,.5,1)}@keyframes posin{from{scale:.82}}
+.up>.ps{display:none;position:absolute;left:-12.5%;top:0;width:125%;height:100%}.up.posing>.ps{display:block}.up.posing>.sp{visibility:hidden;animation:none}.up.posing{animation:posin .2s ease-out}@keyframes posin{from{scale:.95}}.ac .ps,.mini.ps,.ova .ps{animation:ps 1.3s steps(1) infinite}
 .up{position:relative;width:100%;height:100%;transition:translate .2s}.away .up{translate:0 115%}.away::after{opacity:0}
 .ac::after{content:"";position:absolute;left:20%;right:20%;bottom:-1%;height:5%;border-radius:50%;background:rgb(74 44 23/.2);z-index:-1}
 /* 맨 아래 안내줄 오른쪽의 작은 응원단 */
@@ -34,18 +36,18 @@
 .stage:not(.go)~.mas .mini{animation-play-state:paused}
 /* 도시락 탑이 하늘로 올라가면 풍선을 타고, 우주에서는 어항을 쓴다 */
 .bal,.hel{display:none;position:absolute;pointer-events:none}.bal svg{display:block;width:100%;height:auto}
-[data-up=sky] .up,[data-up=space] .up{animation:float 2.2s ease-in-out infinite alternate}[data-up=space] .up{animation-duration:3.4s}[data-up=sky] .r .up,[data-up=space] .r .up{animation-delay:-1.3s}
-@keyframes float{from{transform:translateY(-6%) rotate(-4deg)}to{transform:translateY(-15%) rotate(4deg)}}
+[data-up=sky] .up,[data-up=space] .up{animation:float 4.5s ease-in-out infinite alternate}[data-up=space] .up{animation-duration:6s}[data-up=sky] .r .up,[data-up=space] .r .up{animation-delay:-1.3s}
+@keyframes float{from{transform:translateY(-8%) rotate(-1.5deg)}to{transform:translateY(-13%) rotate(1.5deg)}}
 [data-up=sky] .bal,[data-up=space] .bal{display:block;left:25%;width:50%;bottom:78%;z-index:-1}[data-up=sky] .ac::after,[data-up=space] .ac::after{display:none}
-[data-up=space] .hel{display:block;left:7%;top:7%;width:86%;aspect-ratio:1/.8;border:3px solid #fff;border-radius:50%;background:radial-gradient(circle at 30% 26%,rgb(255 255 255/.75) 0 7%,rgb(190 225 255/.24) 8%);box-shadow:0 0 0 2px var(--ln)}
+[data-up=space] .hel{display:block;left:7%;top:7%;width:86%;aspect-ratio:1/.8;border:3px solid #fff;border-radius:50%;background:radial-gradient(circle at 30% 26%,rgb(255 255 255/.8) 0 6%,rgb(190 225 255/.1) 8%);box-shadow:0 0 0 2px var(--ln)}
 
 /* 말풍선: 넓은 화면은 머리 위, 휴대폰은 두 캐릭터 사이 */
 .say{position:absolute;left:50%;bottom:97%;width:max-content;max-width:max(92px,min(calc(var(--side) - 10px),300px));padding:5px clamp(6px,calc(var(--side)*.05),14px);margin-left:var(--mv,0px);background:#fff;color:var(--ink);border:3px solid var(--ln);border-radius:18px;font-size:clamp(1rem,calc(var(--w)*.09),1.375rem);line-height:1.22;text-align:center;text-wrap:balance;word-break:keep-all;transform:translateX(-50%) scale(0);transform-origin:50% 120%;opacity:0;transition:transform .16s,opacity .16s;z-index:2}
 .say::after{content:"";position:absolute;left:calc(50% - var(--mv,0px));bottom:-8.5px;width:12px;height:12px;margin-left:-7px;background:inherit;border:3px solid var(--ln);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .say.on{opacity:1;transform:translateX(-50%) scale(1);transition:transform .26s cubic-bezier(.3,1.8,.5,1),opacity .1s}
 .say.bad{background:#ffe14d}.say.gold{background:var(--hot);color:#fff;font-family:var(--title);font-weight:400}
-.say.red{background:#e3301b;color:#fff;font:400 clamp(1.125rem,calc(var(--w)*.125),2rem)/1.12 var(--title);animation:shout .16s ease-in-out infinite alternate}
-@keyframes shout{to{rotate:2deg;scale:1.06}}
+.say.red{white-space:nowrap;background:#e3301b;color:#fff;font:400 clamp(1.125rem,calc(var(--w)*.125),2rem)/1.12 var(--title);animation:shout .4s ease-in-out infinite alternate}
+@keyframes shout{to{scale:1.03}}
 :is([data-mode=floor],[data-mode=corner]) .say{bottom:34%;left:auto;max-width:calc(100vw - var(--w)*2 - 12px);font-size:1rem;padding:3px 11px}
 :is([data-mode=floor],[data-mode=corner]) .l .say{left:88%;transform:scale(0);transform-origin:0 60%}:is([data-mode=floor],[data-mode=corner]) .r .say{right:88%;transform:scale(0);transform-origin:100% 60%}
 :is([data-mode=floor],[data-mode=corner]) .r .ps{left:-29%}/* 손에 든 것이 화면 밖으로 잘리지 않게 */
@@ -60,7 +62,7 @@
 .num{position:absolute;top:6%;translate:-50% 0;font:400 clamp(7rem,21vh,13rem)/1 var(--title);color:#e3301b;opacity:0;text-shadow:5px 0 #fff,-5px 0 #fff,0 5px #fff,0 -5px #fff,4px 4px #fff,-4px 4px #fff,4px -4px #fff,-4px -4px #fff;z-index:-1}
 .crowd.top .num{z-index:1}
 .num.on{animation:num .95s ease-out both}[data-mode=floor] .num,[data-mode=corner] .num{display:none}
-@keyframes num{0%{transform:scale(2.1) rotate(-12deg);opacity:0}22%{transform:none;opacity:1}72%{opacity:1}100%{transform:scale(.8);opacity:0}}
+@keyframes num{0%{transform:scale(1.25);opacity:0}18%{transform:none;opacity:1}78%{opacity:1}100%{opacity:0}}
 
 /* 쌓이는 서류 */
 .pile{position:absolute;bottom:0;width:120px;height:100%}.pile b{position:absolute;left:0;right:0;bottom:10px;height:42px;display:grid;place-items:center;background:#c98b4e;color:#fff;border:3px solid var(--ln);border-radius:6px 6px 12px 12px;font-size:1.125rem;font-weight:400}
@@ -68,20 +70,13 @@
 .heap{position:absolute;left:10px;right:10px;bottom:50px;display:flex;flex-direction:column-reverse;align-items:center}.heap i{flex:none;width:94px;height:11px;margin-top:-2px;border:2.5px solid var(--ln);border-radius:3px;animation:land .2s cubic-bezier(.3,1.7,.5,1)}
 @keyframes land{from{transform:translateY(-12px) scale(1.2,.7)}}
 .heap.go{transform:translateX(70vw) rotate(9deg);transition:transform .6s cubic-bezier(.6,-.3,.8,.6)}.pile.l .heap.go{transform:translateX(-70vw) rotate(-9deg)}
-.sheet{position:absolute;width:44px;height:56px;margin:-28px 0 0 -22px;background:linear-gradient(#0000 26%,#d9c6a4 0 32%,#0000 0 46%,#d9c6a4 0 52%,#0000 0 66%,#d9c6a4 0 72%,#0000 0),#fff;border:3px solid var(--ln);border-radius:4px 12px 4px 4px}
 .bit{position:absolute;width:13px;height:9px;border:2px solid var(--ln);border-radius:2px}.bit.o{width:13px;height:13px;border-radius:50%}
 
-/* 옆에서 빼꼼 */
-.peek{position:absolute;display:flex;align-items:center;gap:0;animation:peekl 2.5s cubic-bezier(.3,1.3,.5,1) both}.peek .fc{--s:210px}.peek b{position:relative;padding:5px 14px;background:#fff;border:3px solid var(--ln);border-radius:18px;font-size:1.1875rem;white-space:nowrap}
-.peek.l{left:-34px}.peek.r{right:-34px;flex-direction:row-reverse;animation-name:peekr}
-@keyframes peekl{0%{transform:translateX(-120%) rotate(24deg)}20%{transform:rotate(9deg)}50%{transform:rotate(3deg)}80%{transform:rotate(9deg)}100%{transform:translateX(-120%) rotate(24deg)}}
-@keyframes peekr{0%{transform:translateX(120%) rotate(-24deg)}20%{transform:rotate(-9deg)}50%{transform:rotate(-3deg)}80%{transform:rotate(-9deg)}100%{transform:translateX(120%) rotate(-24deg)}}
-
 /* 달리기: 퇴근까지 남은 초 */
-.sign{position:absolute;translate:-50% 0;min-width:150px;padding:8px 18px 12px;display:grid;justify-items:center;background:#fffdf6;border:4px solid var(--ln);border-radius:18px;font-size:1.25rem;line-height:1.2;animation:hang 1.8s ease-in-out infinite alternate;transform-origin:50% -60px}
+.sign{position:absolute;translate:-50% 0;min-width:150px;padding:8px 18px 12px;display:grid;justify-items:center;background:#fffdf6;border:4px solid var(--ln);border-radius:18px;font-size:1.25rem;line-height:1.2;animation:hang 3.6s ease-in-out infinite alternate;transform-origin:50% -60px}
 .sign::before,.sign::after{content:"";position:absolute;bottom:100%;height:70px;width:4px;background:var(--ln);left:24%}.sign::after{left:auto;right:24%}
-.sign b{font:400 4rem/1 var(--title);color:var(--hot);font-variant-numeric:tabular-nums}.sign.hot{background:#ffe14d}.sign.hot b{animation:beat .5s ease-in-out infinite alternate}
-@keyframes hang{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.sign b{white-space:nowrap;font:400 3.25rem/1.1 var(--title);color:var(--hot);font-variant-numeric:tabular-nums}.sign.hot{background:#ffe14d}.sign.hot b{animation:beat .5s ease-in-out infinite alternate}
+@keyframes hang{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
 
 /* 끝 화면 양옆 */
 .ova{position:fixed;inset:0;pointer-events:none;z-index:0}.ova .ps{position:absolute;bottom:0;width:min(29vw,52vh,410px);height:auto;aspect-ratio:330/315;left:calc(25% - 115px);translate:-50% 0}.ova .ps:last-child{animation-delay:-.28s;left:auto;right:calc(25% - 115px);translate:50% 0}

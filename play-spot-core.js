@@ -4,14 +4,14 @@
   /* count: 그림마다 숨길 곳. time: 한 그림 시간. loss, late: 잘못 누르면 깎이는 점수와 시간(ms). 멈추거나 다음 그림으로 넘기지는 않는다.
      heavy: 차례마다 어려운 정도(v 1~3)별로 덜 뽑히는 값. apart: 덜 나온 곳을 같은 어려움끼리만 견준다(한쪽으로 치우친 난이도에서, 안 나온 어려운 곳이 쌓였다가 쉬운 판에 튀어나오지 않게). again: 한 그림만 할 때 이번 판에 나온 곳을 미루는 정도 */
   const LEVELS = {
-    easy: { count: [5, 7, 9], time: 60000, loss: 20, late: 2000, apart: false, again: 1, heavy: [{ 1: 0, 2: .15, 3: .9 }, { 1: .6, 2: 0, 3: .1 }, { 1: 1, 2: .3, 3: 0 }] },
-    normal: { count: [7, 8, 9], time: 45000, loss: 30, late: 3000, apart: true, again: 1.8, heavy: [{ 1: 1.5, 2: .5, 3: 0 }, { 1: 1.5, 2: .5, 3: 0 }, { 1: 1.5, 2: .5, 3: 0 }] },
-    hard: { count: [8, 9, 10], time: 35000, loss: 50, late: 4000, apart: true, again: 1.8, heavy: [{ 1: 2.5, 2: .7, 3: 0 }, { 1: 2.5, 2: .7, 3: 0 }, { 1: 2, 2: .7, 3: 0 }] }
+    easy: { count: [5, 5, 5], time: 75000, loss: 10, late: 1000, apart: true, again: 1, heavy: [1, 2, 3].map(() => ({ 1: 0, 2: .5, 3: 9 })) },
+    normal: { most: 3, count: [7, 7, 7], time: 60000, loss: 20, late: 2000, apart: true, again: 1.2, heavy: [1, 2, 3].map(() => ({ 1: .2, 2: .1, 3: .7 })) },
+    hard: { count: [9, 9, 9], time: 50000, loss: 30, late: 3000, apart: true, again: 1.8, heavy: [1, 2, 3].map(() => ({ 1: 1.5, 2: .5, 3: 0 })) }
   };
   /* used: 자리마다 나온 횟수. 덜 나온 곳을 앞세우되 많이 흔든다(너무 고르게 하면 두 판마다 같은 묶음이 돌아온다). now: 이번 판에 나온 횟수(한 그림만 할 때), 두 번까지만. last: 지난번 같은 차례에 나온 자리들, 되도록 피한다. side: 바뀐 모습이 들어갈 그림(0, 1) */
-  const pick = (p, n, heavy, used, rnd, now = [], last = [], { apart, again } = LEVELS.normal) => {
+  const pick = (p, n, heavy, used, rnd, now = [], last = [], { apart, again, most = 99 } = LEVELS.normal) => { /* most: 아주 찾기 어려운 곳은 많아야 이만큼 */
     const low = v => Math.min(...p.spots.map((s, i) => apart && s.v !== v ? Infinity : used[i] || 0));
-    return p.spots.map((s, i) => ({ i, s, k: ((used[i] || 0) - low(s.v)) * .25 + rnd() * 1.6 + heavy[s.v] + (now[i] > 1 ? 99 : (now[i] || 0) * again) + (last.includes(i) ? .8 : 0) })).sort((a, b) => a.k - b.k).slice(0, n).map(({ i, s }) => ({ ...s, i, side: rnd() < .5 ? 0 : 1 }));
+    return p.spots.map((s, i) => ({ i, s, k: ((used[i] || 0) - low(s.v)) * .25 + rnd() * 1.6 + heavy[s.v] + (now[i] > 1 ? 99 : (now[i] || 0) * again) + (last.includes(i) ? .8 : 0) })).sort((a, b) => a.k - b.k).filter(o => o.s.v < 3 || most-- > 0).slice(0, n).map(({ i, s }) => ({ ...s, i, side: rnd() < .5 ? 0 : 1 }));
   };
   /* 바탕 그림 a 위에, 이쪽(side)에서 바뀔 자리만 b 에서 오려 붙인다. 그림을 잴 때 자리마다 둘레를 띄워 두어서 서로 섞이지 않는다. cut: 누르는 자리와 오릴 자리가 다를 때 */
   const mix = (a, b, spots, side) => {

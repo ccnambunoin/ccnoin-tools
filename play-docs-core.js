@@ -1,12 +1,12 @@
-/* 합이 10이면 결재!: 화면과 상관없는 규칙. 브라우저와 node 시험에서 같이 씁니다. */
+/* 결재해주세요!(더해서 10이 되게 묶기): 화면과 상관없는 규칙. 브라우저와 node 시험에서 같이 씁니다. */
 (root => {
   const COLS = 8, ROWS = 12, N = COLS * ROWS, TIME = 90000, HOLD = 99; /* HOLD: 보류 서류. 어떤 합과도 10이 안 되니 네모에 들어가면 저절로 안 묶인다 */
   /* keep: 이 안에 또 묶으면 연속(ms). hint: 이만큼 막히면 알려 준다(0은 안 알려 줌). kind: 틀려도 연속이 안 끊긴다.
-     miss: 틀리면 줄어드는 시간(ms). pair: 옆에 짝을 심어 두는 정도. hold: 보류 서류 수. most: 처음에 붙어 있는 두 장 짝이 이보다 많으면 다시 만든다. least: 처음에 묶을 곳이 적어도 이만큼 */
+     miss: 틀리면 줄어드는 시간(ms). pair: 옆에 짝을 심어 두는 정도. hold: 보류 서류 수. most: 처음에 붙어 있는 두 장 짝이 이보다 많으면 다시 만든다. least: 처음에 묶을 곳이 적어도 이만큼. low: 묶을 곳이 이보다 적으면 새 서류로 바꾼다(판 뒤쪽만 갑자기 어려워지지 않게) */
   const LEVELS = {
-    easy: { keep: 3500, hint: 7000, kind: false, miss: 0, pair: 0, hold: 0, most: 999, least: 24 },
-    normal: { keep: 2500, hint: 0, kind: false, miss: 0, pair: 0, hold: 12, most: 12, least: 16 },
-    hard: { keep: 2000, hint: 0, kind: false, miss: 2000, pair: 0, hold: 18, most: 6, least: 10 }
+    easy: { low: 14, keep: 7000, hint: 4000, kind: false, miss: 1000, pair: .25, hold: 0, most: 999, least: 34 },
+    normal: { low: 10, keep: 3500, hint: 7000, kind: false, miss: 1000, pair: 0, hold: 0, most: 999, least: 24 },
+    hard: { low: 6, keep: 2500, hint: 0, kind: false, miss: 1000, pair: 0, hold: 10, most: 14, least: 16 }
   };
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const norm = (a, b) => ({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
@@ -55,7 +55,7 @@
       this.streak = now - this.last <= this.lv.keep ? this.streak + 1 : 1; this.last = now; this.bestStreak = Math.max(this.bestStreak, this.streak);
       const got = gain(cells.length, this.streak), was = cells.map(i => this.board[i]); cells.forEach(i => { this.board[i] = 0; });
       this.score += got; this.sheets += cells.length; this.stamps++;
-      let fresh = false; if (!moves(this.board, 1).length) { this.board = board(this.rnd, this.lv); this.boards++; fresh = true; }
+      let fresh = false; if (moves(this.board, this.lv.low).length < this.lv.low) { this.board = board(this.rnd, this.lv); this.boards++; fresh = true; }
       return { got, cells, was, streak: this.streak, fresh };
     }
   }

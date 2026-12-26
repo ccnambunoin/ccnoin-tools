@@ -10,90 +10,118 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=5">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=2">
-<link rel="stylesheet" href="play-crowd.css?v=1">
+<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play-crowd.css?v=2">
 <style>
-/* 위에는 오늘의 규칙, 가운데 서류, 아래 단추 두 개 */
+/* 위에는 확인할 것, 가운데 서류, 아래 단추 두 개. 서류에서 이상한 곳을 직접 짚으면 빨간펜 */
 .stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;place-items:stretch;background:#e2f1fd}
-.rules{list-style:none;margin:10px auto 0;padding:0 10px;width:min(100%,640px);display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.rules li{padding:3px 12px;background:#fff3a6;border:3px solid var(--ln);border-radius:12px;font-size:clamp(1.0625rem,4.6vw,1.375rem);line-height:1.35}
-.rules li.new{animation:rule .5s ease-in-out 4 alternate}.rules li.free{background:#c9f0c0}
-@keyframes rule{to{transform:scale(1.09) rotate(-2deg);background:#ffb02e}}
+.rules{list-style:none;margin:9px auto 0;padding:0 8px;width:min(100%,760px);display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.rules li{padding:1px 11px;background:#fff3a6;border:3px solid var(--ln);border-radius:12px;font-size:1.0625rem;line-height:1.45;transition:background .2s}.rules li.on{background:#ff8d7a}.rules span{display:none}
 .desk{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden;touch-action:none}
-.doc{--u:min(1px,calc((var(--vh) - 372px)/262));position:absolute;left:50%;top:50%;width:270px;height:262px;margin:-131px 0 0 -135px;scale:var(--k,1);padding:12px 16px;background:#fff;border:3px solid var(--ln);border-radius:6px 22px 6px 6px;box-shadow:6px 6px 0 #ffd23f,6px 6px 0 3px var(--ln);font-size:1.25rem;line-height:1.3}
+.doc{--w:344px;position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);margin:calc(var(--h)/-2 + 8px) 0 0 calc(var(--w)/-2);scale:var(--k,1);padding:10px 16px 12px;background:#fff;border:3px solid var(--ln);border-radius:6px;box-shadow:6px 6px 0 #ffd23f,6px 6px 0 3px var(--ln);font-size:1.0625rem;line-height:1.25;display:flex;flex-direction:column;color:#2b2019;user-select:none;-webkit-user-select:none;cursor:pointer}
+.doc.easy{--h:316px}.doc.normal{--h:384px}.doc.hard{--h:414px}.doc.easy .r{font-size:1.3125rem}
 .doc.in{animation:docin .2s ease-out}
 @keyframes docin{from{transform:translateY(30px) scale(.8);opacity:0}}
-.doc .who{position:absolute;left:-14px;top:-26px;display:flex;align-items:center}.doc .fc{--s:98px}
-.doc h2{margin:2px 0 8px 78px;font:400 1.625rem/1.2 var(--title);white-space:nowrap}
-.doc dl{margin:0;display:grid;gap:5px}.doc dl div{display:grid;grid-template-columns:62px 1fr;align-items:center;border-top:2px dashed #dcc9a8;padding-top:5px;min-height:36px}.doc dt{color:var(--soft)}.doc dd{margin:0;font-size:1.4375rem}
-.doc.red h2,.doc.red dd{color:#e3301b}
-.doc .sg{height:34px;display:block}.doc .none{display:inline-block;width:104px;height:30px;border:2.5px dashed #c5b190;border-radius:7px}
-.doc .clip{position:absolute;right:-12px;top:58px;width:62px;height:92px;rotate:7deg}
-.doc .stain{position:absolute;right:14px;bottom:4px;width:86px;height:86px}
-.doc .st{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px;border:9px solid #e3301b;border-radius:50%;display:grid;place-items:center;font:400 3rem/1 var(--title);color:#e3301b;background:#ffffffc9;rotate:-14deg;animation:pop .16s ease-out}.doc .st.x{border-color:#2f5fb5;color:#2f5fb5;border-radius:18px;height:96px;margin-top:-48px}
-.doc.gor{animation:gor .5s .12s cubic-bezier(.5,0,.8,.4) both}.doc.gol{animation:gol .5s .12s cubic-bezier(.5,0,.8,.4) both}.doc.gor,.doc.gol{z-index:2;pointer-events:none}
+.doc .who{position:absolute;left:-16px;top:-34px}.doc .fc{--s:78px}
+.doc .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;margin-bottom:7px}
+.doc h2{margin:0;font:400 1.5rem/1.15 var(--title);white-space:nowrap}
+.sgn{flex:none;display:grid;grid-template-columns:repeat(3,48px);border:2px solid var(--ln);text-align:center}.sgn>div+div{border-left:2px solid var(--ln)}.sgn b{display:block;font:400 .8125rem/1.35 "Jua","Malgun Gothic",sans-serif;background:#f3ead9;border-bottom:2px solid var(--ln)}.sgn i{display:grid;place-items:center;height:36px;font-style:normal;color:#d9cdb8;font-size:.875rem}.sgn svg{width:42px;height:28px}
+.doc .r{flex:1;display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;border-top:2px dashed #dcc9a8;min-height:0;max-height:64px}.doc .r>span{color:var(--soft);font-size:1.0625rem}.doc .r>b{font-weight:400;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.gap{display:inline-block;width:112px;height:25px;border:2.5px dashed #d2bf9d;border-radius:7px}
+.tb{flex:none;display:grid;border:2px solid var(--ln);margin:2px 0 5px;font-variant-numeric:tabular-nums}.tb>div{display:grid;grid-template-columns:1.25fr .62fr 1fr 1.18fr;align-items:center;min-height:27px;border-top:1.5px solid #c9b791}.tb>div:first-child{border-top:0;background:#f3ead9;font-size:.9375rem;min-height:23px}.tb>div>*{padding:0 7px;text-align:right}.tb>div>:first-child{text-align:left}.tb .tt{grid-template-columns:1fr 1.7fr;background:#fff8d8;border-top:2px solid var(--ln)}
+.cp{display:flex;gap:3px}.cp svg{width:25px;height:32px}.cp .no{width:22px;height:28px;border:2.5px dashed #d2bf9d;border-radius:4px;position:static;transform:none}.cp .no::before,.cp .no::after{content:none}
+.doc .stain{position:absolute;width:92px;height:92px}
+/* 빨간펜 동그라미와 까닭 */
+.oops::after{content:"";position:absolute;inset:-5px -7px;border:4px solid #e3301b;border-radius:48% 52% 46% 54%/56% 48% 52% 44%;rotate:-1.5deg;pointer-events:none;animation:pen .22s ease-out}.oops{position:relative}.stain.oops{position:absolute;outline:4px solid #e3301b;outline-offset:6px;border-radius:50%}
+@keyframes pen{from{transform:scale(1.25);opacity:0}}
+.why{position:absolute;left:50%;bottom:-16px;translate:-50% 0;z-index:3;padding:5px 15px;white-space:nowrap;background:#e3301b;color:#fff;border:3px solid var(--ln);border-radius:14px;font-size:1.1875rem;line-height:1.35;animation:pop .16s ease-out}.why.fine{background:#1f7a45}
+.nah{animation:nah .22s ease-in-out}@keyframes nah{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.doc .st{position:absolute;right:6px;top:-26px;z-index:2;width:112px;height:112px;border:8px solid #e3301b;border-radius:50%;display:grid;place-items:center;font:400 2.25rem/1 var(--title);color:#e3301b;background:#ffffffd9;rotate:-14deg;animation:pop .16s ease-out;pointer-events:none}.doc .st.x{border-color:#2f5fb5;color:#2f5fb5;border-radius:18px;height:78px;top:-10px}
+.doc.gor{animation:gor .5s .16s cubic-bezier(.5,0,.8,.4) both}.doc.gol{animation:gol .5s .22s cubic-bezier(.5,0,.8,.4) both}.doc.gor,.doc.gol{z-index:2;pointer-events:none}
 @keyframes gor{to{transform:translate(130vw,-40px) rotate(24deg)}}@keyframes gol{to{transform:translate(-130vw,40px) rotate(-30deg)}}
 .pick2{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,560px);margin:0 auto;padding:4px 12px 14px}
-.pick2 button{min-height:72px;border:3px solid var(--ln);border-radius:20px;font:400 1.75rem/1.1 var(--title);color:#fff;box-shadow:0 6px 0 var(--ln);touch-action:manipulation}.pick2 .n{background:#2f5fb5}.pick2 .y{background:#e3301b}.pick2 button:active,.pick2 .dn{transform:translateY(5px);box-shadow:0 1px 0 var(--ln)}
-.fresh .rules .new{box-shadow:0 0 0 4px var(--hot)}
-/* 세로로 긴 휴대폰: 아래를 비워 응원단이 선다 */
-@media (orientation:portrait) and (max-width:1099px) and (min-height:740px){.stage{padding-bottom:104px}}
-@media (orientation:landscape) and (max-height:480px){.stage{grid-template:minmax(0,1fr) auto/minmax(0,38%) minmax(0,1fr)}.rules{flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:3px;margin:0;grid-row:1/3}.rules li{font-size:1rem;padding:1px 10px}.desk{grid-column:2}.pick2{grid-column:2;padding-bottom:8px}.pick2 button{min-height:46px;font-size:1.25rem}}
+.pick2 button{min-height:68px;border:3px solid var(--ln);border-radius:20px;font:400 1.75rem/1.1 var(--title);color:#fff;box-shadow:0 6px 0 var(--ln);touch-action:manipulation}.pick2 .n{background:#2f5fb5}.pick2 .y{background:#e3301b}.pick2 button:active,.pick2 .dn{transform:translateY(5px);box-shadow:0 1px 0 var(--ln)}
+@media (hover:hover){.doc [data-f]:hover{background:#fff3a6}.doc .stain:hover{background:none}}
+@media (min-width:1700px){.rules{width:min(100%,1000px)}}
+@media (max-width:1699px){.rules.many b{display:none}.rules.many span{display:inline}}
+@media (max-width:640px){.rules{gap:4px;padding:0 4px}.rules li{padding:0 7px;font-size:1rem}.rules b{display:none}.rules span{display:inline}.pick2 button{min-height:60px}}
+@media (max-width:420px){.rules{gap:2px;padding:0 2px}.rules li{padding:0 4px;font-size:.9375rem;border-width:2.5px}}
+@media (orientation:landscape) and (max-height:480px){body.game{grid-template:"bar bar" 12px "head stage" minmax(0,1fr) "tip stage" auto/calc(150px + env(safe-area-inset-left,0px)) minmax(0,1fr)}.bar{grid-area:bar}.gh{grid-area:head}.stage{grid-area:stage;margin:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) 0}.gh>div{height:100%;grid-template-columns:1fr;align-content:space-evenly;justify-items:center;padding-right:14px}.gh .sc{text-align:center}.gh .lft{justify-self:center;gap:5px}.gh button{white-space:nowrap;padding:0 7px;font-size:.9375rem}.mas{grid-area:tip;flex-direction:column;border:0;padding-left:calc(8px + env(safe-area-inset-left,0px))}.mas .tip::before{display:none}.mas .tip{min-width:0;width:100%;padding:3px 6px;font-size:.9375rem}body.g-pass[data-boss] .mas>*{visibility:hidden}body.g-pass .boss{left:calc(4px + env(safe-area-inset-left,0px));top:auto;bottom:4px;width:142px;flex-direction:column-reverse;gap:7px;transform-origin:50% 100%}body.g-pass .boss .fc{--s:88px}body.g-pass .boss b{max-width:140px}body.g-pass .boss b::before{left:50%;top:auto;bottom:-9px;margin:0 0 0 -7px;border-width:0 3px 3px 0}.stage{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,190px)}.rules{grid-area:1/2;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:3px;margin:0}.rules li{font-size:1rem;line-height:1.3;text-align:center}.rules b{display:none}.rules span{display:inline}.desk{grid-area:1/1/3/2}.pick2{grid-area:2/2;gap:6px;padding:4px 8px 8px}.pick2 button{min-height:54px;white-space:nowrap;font-size:1rem}}
 </style>
 </head>
 <body class="game g-pass">
-<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">60초</b><div class="sc"><strong id="score">0</strong><span id="sub">연속 0번</span></div></div></header>
+<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">90초</b><div class="sc"><strong id="score">0</strong><span id="sub">연속 0번</span></div></div></header>
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
-<main class="stage" id="stage"><ul class="rules" id="rules" aria-live="polite"></ul><div class="desk" id="desk"></div><div class="pick2"><button class="n" type="button" data-v="0">← 반려</button><button class="y" type="button" data-v="1">도장 쾅 →</button></div></main>
-<div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">규칙에 걸리면 반려, 아니면 도장!</p></div>
-<script src="play.js?v=2"></script>
-<script src="play-rank.js?v=1"></script>
-<script src="play-art.js?v=1"></script>
-<script src="play-crowd.js?v=1"></script>
-<script src="play-pass-core.js?v=1"></script>
+<main class="stage" id="stage"><ul class="rules" id="rules" aria-label="확인할 것"></ul><div class="desk" id="desk"></div><div class="pick2"><button class="n" type="button" data-v="0">← 반려</button><button class="y" type="button" data-v="1">결재 쾅 →</button></div></main>
+<div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">이상한 데가 있으면 반려!</p></div>
+<script src="play-sound.js?v=1"></script>
+<script src="play.js?v=3"></script>
+<script src="play-rank.js?v=2"></script>
+<script src="play-art.js?v=2"></script>
+<script src="play-crowd.js?v=2"></script>
+<script src="play-pass-core.js?v=2"></script>
 <script>
 (() => {
-  const D = PASS, $ = s => document.querySelector(s), stage = $("#stage"), desk = $("#desk"), T = D.TIME * 1000;
-  const SIGN = ["M4 24c10-22 16-22 14-8s6 12 12-2 10-8 8 4 10 8 18-8 8 14 20 6 14-10 22-6", "M4 18c14-20 24-10 12 4s10 12 22-6 14-6 10 6 16 4 24-8 10 12 28 4", "M6 8c-2 22 6 20 14 6s14-10 10 4 12 10 20-4 12-10 10 2 16 6 38-4"];
-  const ASK = ["잘 부탁해요~", "저 잘 썼죠?", "두근두근…", "이번엔 되겠죠?", "꼼꼼히 봐 주세요!", "도장 주세요~", "다음 서류예요!"], MONEY = d => `${d.money}만 원`;
-  let game = null, clock = null, raf = 0, lost = 0, tick = 0, held = 0, swap = 0, drag = null; const now = () => performance.now(), left = () => clock ? Math.max(0, clock.left - lost) : T, tip = t => { $("#tip").textContent = t; };
-  const paper = d => `<span class="who">${PLAY.face(d.kid, d.kid === "koni" ? "의기양양" : "웃음")}</span><h2>${d.kind} 신청서</h2><dl><div><dt>요일</dt><dd>${d.day}요일</dd></div><div><dt>금액</dt><dd>${MONEY(d)}</dd></div><div><dt>서명</dt><dd>${d.sign ? `<svg class="sg" viewBox="0 0 110 34" aria-label="있음"><path d="${SIGN[d.no % 3]}" fill="none" stroke="${d.red ? "#e3301b" : "#24324f"}" stroke-width="4" stroke-linecap="round"/></svg>` : `<span class="none" aria-label="비어 있음"></span>`}</dd></div><div><dt>신청인</dt><dd>${D.NAME[d.kid]}</dd></div></dl>${d.clip ? `<svg class="clip" viewBox="0 0 62 92" aria-label="영수증 있음"><path d="M5 14h52v72l-6.500-5-6.500 5-6.500-5-6.500 5-6.500-5-6.500 5-6.500-5L5 86z" fill="#fffbe6" stroke="#4a2c17" stroke-width="3" stroke-linejoin="round"/><text x="31" y="36" font-size="15" text-anchor="middle" fill="#4a2c17">영수증</text><path d="M13 47h36M13 57h36M13 67h22" stroke="#a58a70" stroke-width="3"/><path d="M24 24V8a6 6 0 0 1 12 0v13a3.500 3.500 0 0 1-7 0V9" fill="none" stroke="#7a8796" stroke-width="3" stroke-linecap="round"/></svg>` : ""}${d.stain ? `<svg class="stain" viewBox="0 0 86 86" aria-label="커피 자국"><circle cx="43" cy="43" r="33" fill="#a5672a22" stroke="#a5672a" stroke-width="6" stroke-opacity=".62" stroke-dasharray="150 9 40 6"/><circle cx="76" cy="14" r="5" fill="#a5672a99"/><circle cx="10" cy="74" r="3.500" fill="#a5672a99"/></svg>` : ""}`;
-  const size = () => { desk.style.setProperty("--k", Math.max(.5, Math.min(1.35, (desk.clientHeight - 30) / 292, (desk.clientWidth - 40) / 292))); if (PLAY.replace) PLAY.replace(); };
-  PLAY.hint = () => { const L = [...document.querySelectorAll("#rules li")]; return L.length ? PLAY.any(L).textContent + "!" : ""; }; /* 응원단이 지금 규칙을 읽어 준다 */
+  const D = PASS, $ = s => document.querySelector(s), stage = $("#stage"), desk = $("#desk"), T = D.TIME * 1000; PLAY.total = D.TIME;
+  const SHORT = { blank: "빈칸", date: "날짜", clip: "붙임", stain: "커피", calc: "계산", han: "한글", dup: "겹침", priv: "전화" }, HINT = { blank: ["빈칸 없나 봐!", "서명했나?"], date: ["날짜 잘 봐!", "그런 날이 있나?"], clip: ["붙임 세어 봐!", "빠진 거 없나?"], stain: ["커피 조심!"], calc: ["곱하기 해 봐!", "다 더하면 얼마?"], han: ["한글 금액도 봐!"], dup: ["두 번 적은 거 없나?"], priv: ["전화번호 가렸나?"] };
+  const ASK = ["잘 부탁해요~", "저 잘 썼죠?", "두근두근…", "이번엔 되겠죠?", "꼼꼼히 봐 주세요!", "결재해 주세요~", "다음 서류예요!", "이유는 묻지 마세요"];
+  const SIGN = ["M4 24c10-22 16-22 14-8s6 12 12-2 10-8 8 4 10 8 18-8 8 14 20 6 14-10 22-6", "M4 18c14-20 24-10 12 4s10 12 22-6 14-6 10 6 16 4 24-8 10 12 28 4", "M6 8c-2 22 6 20 14 6s14-10 10 4 12 10 20-4 12-10 10 2 16 6 38-4"], line = i => `<svg viewBox="0 0 110 34" aria-hidden="true"><path d="${SIGN[i % 3]}" fill="none" stroke="#24324f" stroke-width="5" stroke-linecap="round"/></svg>`;
+  const SLIP = `<svg viewBox="0 0 50 64" aria-hidden="true"><path d="M4 9h42v50l-6-4-6 4-6-4-6 4-6-4-6 4-6-4z" fill="#fffbe6" stroke="#4a2c17" stroke-width="4" stroke-linejoin="round"/><path d="M12 28h26M12 37h26M12 46h16" stroke="#a58a70" stroke-width="4"/><path d="M20 19V6a5 5 0 0 1 10 0v11" fill="none" stroke="#7a8796" stroke-width="4" stroke-linecap="round"/></svg>`;
+  let game = null, clock = null, raf = 0, lost = 0, tick = 0, swap = 0, drag = null, stop = 0; /* stop: 틀린 서류를 보여 주는 동안(시계도 선다). 누르면 바로 넘어간다 */
+  const now = () => performance.now(), left = () => clock ? Math.max(0, clock.left - lost) : T, tip = t => { $("#tip").textContent = t; };
+  const row = (f, k, v) => `<div class="r" data-f="${f}"><span>${k}</span><b>${v}</b></div>`, GAP = `<i class="gap" aria-label="비어 있음"></i>`, won = v => D.won(v) + "원";
+  const paper = d => {
+    const K = D.KIND[d.kind], o = [], money = d.blank === "sum" ? GAP : won(d.sum);
+    o.push(row("what", K.what, d.what), row("when", d.to ? "기간" : K.when, d.blank === "when" ? GAP : d.to ? `${D.day(d.from, d.wd)} ~ ${D.day(d.to, d.wd)}` : D.day(d.from))); if (d.stay) o.push(row("stay", "일수", d.stay)); if (d.mate) o.push(row("mate", "업무 대행", d.mate));
+    if (d.items) o.push(`<div class="tb"><div><span>품명</span><span>수량</span><span>단가</span><span>금액</span></div>${d.items.map((r, i) => `<div data-f="row${i}"><span>${r.n}</span><span>${r.q}</span><span>${D.won(r.p)}</span><span>${D.won(r.a)}</span></div>`).join("")}<div class="tt" data-f="sum"><span>합계</span><span>${money}</span></div></div>`);
+    if (d.men) o.push(row("each", "1인당", won(d.each)), row("men", "인원", d.men + "명")); if (d.bus) o.push(row("bus", d.to[1] > d.from[1] ? "교통·숙박" : "교통비", won(d.bus)), row("meal", "식비", won(d.meal))); if (d.sum && !d.items) o.push(row("sum", d.bus || d.men ? "합계" : K.cost || "금액", money));
+    if (d.han) o.push(row("han", "한글 금액", `금 ${d.han}원`)); if (d.clip) o.push(row("clip", "붙임", `${d.clip} ${d.need}장 <i class="cp" aria-label="${d.got}장 붙어 있음">${d.got ? SLIP.repeat(d.got) : '<i class="no"></i>'}</i>`)); if (d.call) o.push(row("call", "연락처", d.call));
+    const at = [[20, 150], [214, 118], [120, 190], [230, 212]][d.no % 4]; return `<span class="who">${PLAY.face(d.kid, { dia: "웃음", koni: "의기양양", ru: "미소" }[d.kid])}</span><div class="hd"><h2>${d.title}</h2><div class="sgn"><div data-f="sign"><b>담당</b><i>${d.sign ? line(d.no) : ""}</i></div><div data-f="sign2"><b>검토</b><i>${line(d.no + 1)}</i></div><div data-f="mine"><b>결재</b><i>쾅!</i></div></div></div>${o.join("")}${d.stain ? `<svg class="stain" data-f="stain" style="left:${at[0]}px;top:${at[1]}px" viewBox="0 0 86 86" aria-label="커피 자국"><circle cx="43" cy="43" r="33" fill="#a5672a33" stroke="#a5672a" stroke-width="7" stroke-opacity=".72" stroke-dasharray="150 9 40 6"/><circle cx="76" cy="14" r="5" fill="#a5672aaa"/><circle cx="10" cy="74" r="4" fill="#a5672aaa"/></svg>` : ""}`;
+  };
+  const size = () => { const h = { easy: 316, normal: 384, hard: 414 }[game ? game.level : "normal"]; desk.style.setProperty("--k", Math.max(.45, Math.min(1.45, (desk.clientHeight - 14) / (h + 48), (desk.clientWidth - 14) / 370))); if (PLAY.replace) PLAY.replace(); };
+  PLAY.hint = () => PLAY.any(HINT[PLAY.any(game ? game.lv.look : ["blank"])]);
   /* 판의 자리: 서류와 단추. 양옆의 빈 책상은 바깥으로 친다 */
-  PLAY.board = () => { const [l, , r, b] = PLAY.box($(".pick2")), c = (l + r) / 2, half = Math.max((r - l) / 2, 160 * (parseFloat(desk.style.getPropertyValue("--k")) || 1)); return [c - half, 0, c + half, b]; };
-  const show = () => { desk.querySelectorAll(".doc:not(.gor):not(.gol)").forEach(e => e.remove()); if (!game) return; const e = document.createElement("div"); e.className = "doc in" + (game.doc.red ? " red" : ""); e.innerHTML = paper(game.doc); desk.prepend(e); };
-  const rules = () => { $("#rules").innerHTML = game ? [...game.rules, ...(game.free ? [game.free] : [])].map(r => `<li class="${r.id === game.fresh && held ? "new" : ""}${r.id === "free" ? " free" : ""}">${r.text}</li>`).join("") : ""; size(); };
-  const hud = () => { const l = left(), sec = Math.ceil(l / 1000); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / T})`; $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = `연속 ${game ? game.streak : 0}번`; if (flow.state === "play") { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec, [20, 10, 5]); } };
-  /* 규칙이 늘면 읽을 시간을 준다: 그동안 시계도 단추도 멈춘다 */
-  /* 새 규칙이 나오면 시계를 잠깐 세우고 읽을 틈을 준다. 다 읽었으면 기다리지 않고 바로 눌러도 된다(서류가 바뀐 직후 0.35초만 빼고) */
-  const hold = ms => { held = now() + ms; swap = now() + 350; clock.stop(); stage.classList.add("fresh"); }, free = () => { held = 0; clock.run(); stage.classList.remove("fresh"); };
-  const loop = () => {
-    if (flow.state !== "play") return; if (held && now() > held) free();
-    if (!held) { const r = game.tick((T - left()) / 1000); if (r) { hold(1500); rules(); show(); PLAY.boss(r.id === "free" ? "하나 더 있어요!!" : PLAY.any(["규칙이 늘었어요!!", "새 규칙이에요!!", "하나 더 있어요!!"]), 1300); PLAY.mood("턱빠짐"); tip(`새 규칙! ${r.text}`); } }
-    hud(); if (left() <= 0) { finish(); return; } raf = requestAnimationFrame(loop);
+  PLAY.board = () => { const [l, , r, b] = PLAY.box($(".pick2")), c = (l + r) / 2, half = Math.max((r - l) / 2, 196 * (parseFloat(desk.style.getPropertyValue("--k")) || 1)); return [c - half, 0, c + half, b]; };
+  const cur = () => desk.querySelector(".doc:not(.gor):not(.gol)");
+  const show = () => { const old = cur(); if (old) old.remove(); if (!game) return; const e = document.createElement("div"); e.className = `doc in ${game.level}`; e.innerHTML = paper(game.doc); desk.prepend(e); };
+  const rules = () => { $("#rules").classList.toggle("many", !!game && game.lv.look.length > 6); $("#rules").innerHTML = (game ? game.lv.look : D.LEVELS.easy.look).map(k => `<li data-k="${k}"><b>${D.LOOK[k]}</b><span>${SHORT[k]}</span></li>`).join(""); size(); };
+  const hud = () => { const l = left(), sec = Math.ceil(l / 1000); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / T})`; $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = `연속 ${game ? game.streak : 0}번`; if (flow.state === "play" && !stop) { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec); } };
+  const loop = () => { if (flow.state !== "play") return; if (stop && now() > stop) next(); hud(); if (!stop && left() <= 0) { finish(); return; } raf = requestAnimationFrame(loop); };
+  const leave = (e, right) => { if (!e) return; e.classList.remove("in"); e.style.transform = ""; e.classList.add(right ? "gor" : "gol"); setTimeout(() => e.remove(), 800); };
+  const next = () => { if (!stop) return; stop = 0; const e = cur(); leave(e, e && e.dataset.go === "1"); show(); swap = now() + 180; if (flow.state === "play") clock.run(); };
+  const circle = (e, err) => { const f = e && e.querySelector(`[data-f="${err.at}"]`); if (f) f.classList.add("oops"); const c = $(`#rules [data-k=${err.what}]`); if (c) { c.classList.add("on"); setTimeout(() => c.classList.remove("on"), 1300); } };
+  const judge = (pass, at) => {
+    if (flow.state !== "play") return; if (stop) { if (now() > stop - 1500) next(); return; } if (now() < swap || left() <= 0) return; drag = null; const had = game.score, e = cur(), r = game.judge(pass, at), d = r.doc, x = desk.offsetLeft + desk.clientWidth / 2, y = desk.offsetTop + desk.clientHeight * .5; PLAY.sound(pass ? "stamp" : r.pen ? "pen" : "swish");
+    if (e) { e.classList.remove("in"); e.style.transform = ""; e.insertAdjacentHTML("beforeend", `<b class="st${pass ? "" : " x"}">${pass ? "결재" : "반려"}</b>`); const f = e.querySelector(".fc"); f.style.cssText = PLAY.at(d.kid, pass ? PLAY.any(["별눈", "배꼽웃음", "신남", "사랑"]) : r.ok ? PLAY.any(["머쓱", "삐침", "턱빠짐", "당황"]) : "눈물폭포"); if (r.err) circle(e, r.err); }
+    if (r.ok) {
+      leave(e, pass); PLAY.sound("good", r.streak); PLAY.hit(r.streak, { to: pass ? "r" : "l", red: !pass }); PLAY.plus(x, y - 96, "+" + r.got); if (r.pen) PLAY.say(x, y - 20, "빨간펜 +10!"); else if ([5, 10, 15, 20, 30, 40].includes(r.streak)) PLAY.good(x, y, `${r.streak}번 연속, 최고!!`); else PLAY.mood(PLAY.any(PLAY.GLAD), 700);
+      tip(r.err ? r.err.why : PLAY.any(ASK)); show(); swap = now() + 120;
+    } else { /* 어디가 이상했는지 잠깐 보여 준다. 그동안 시계는 서고, 아무 데나 누르면 바로 다음 서류 */
+      const cut = PLAY.fine(left(), game.lv.late * 1000); lost += cut; clock.stop(); stop = now() + 1900; PLAY.sound("bad"); PLAY.tell("miss"); if (e) { e.dataset.go = pass ? "1" : "0"; e.insertAdjacentHTML("beforeend", `<span class="why${r.err ? "" : " fine"}">${r.err ? r.err.why : PLAY.any(["멀쩡한 서류였어요", "괜찮은 거였어요!", "이상한 데 없었어요"])}</span>`); const f = e.querySelector(".oops"), y = f ? (f.closest(".tb") && f.closest(".tb") !== f ? f.offsetTop + (f.offsetParent === e ? 0 : f.offsetParent.offsetTop) : f.offsetTop) : 0; if (f && f.offsetHeight) { const w = e.querySelector(".why"), low = y + f.offsetHeight + 9; w.style.bottom = "auto"; w.style.top = (low + 26 > e.clientHeight ? y - 47 : low) + "px"; } /* 견줘 볼 윗줄이 보이게 아래에 붙이고, 맨 아랫줄만 위에 붙인다 */ }
+      const cost = [cut >= 1000 ? `-${Math.round(cut / 1000)}초` : "", had > game.score ? `-${had - game.score}점` : ""].filter(Boolean).join(", "); tip(`${cost ? cost + ". " : ""}누르면 다음 서류`);
+    } hud();
   };
-  const judge = pass => {
-    if (flow.state !== "play" || now() < swap || left() <= 0) return; if (held) free(); drag = null; /* 끌던 서류는 여기서 끝난다 */ const had = game.score, e = desk.querySelector(".doc:not(.gor):not(.gol)"), r = game.judge(pass), x = desk.offsetLeft + desk.clientWidth / 2, y = desk.offsetTop + desk.clientHeight * .56; PLAY.sound("stamp");
-    if (e) { e.classList.remove("in"); e.style.transform = ""; e.insertAdjacentHTML("beforeend", `<b class="st${pass ? "" : " x"}">${pass ? "통과" : "반려"}</b>`); const f = e.querySelector(".fc"), sad = !pass; f.style.cssText = PLAY.at(r.doc.kid, sad ? PLAY.any(["눈물폭포", "삐침", "턱빠짐"]) : PLAY.any(["별눈", "배꼽웃음"])); e.classList.add(pass ? "gor" : "gol"); setTimeout(() => e.remove(), 700); }
-    if (r.ok) { PLAY.sound("good"); PLAY.hit(r.streak, { to: pass ? "r" : "l", red: !pass }); PLAY.plus(x, y - 96, "+" + r.got); if ([5, 10, 15, 20, 30, 40, 50].includes(r.streak)) PLAY.good(x, y, `${r.streak}번 연속, 최고!!`); else PLAY.mood(PLAY.any(PLAY.GLAD), 700); tip(PLAY.any(ASK)); }
-    else { lost += PLAY.fine(left(), game.lv.late * 1000); PLAY.sound("bad"); { const [l, t, rr] = PLAY.box($(".pick2")); PLAY.bad(l + (rr - l) * (pass ? .75 : .25), t + 4, pass ? r.why + "!" : Math.random() < .6 ? PLAY.any(["괜찮은 거였어요!", "통과였어요, 아까워!"]) : ""); } tip((had > game.score ? `-${had - game.score}점! ` : "") + (pass ? r.why.replace("면 반려", "면 반려예요") : game.free && r.doc.kid === game.free.who ? `${D.NAME[r.doc.kid]}는 무조건 통과예요` : "이건 통과였어요")); }
-    show(); hud();
+  /* 서류에서 이상한 곳을 직접 짚기. 멀쩡한 곳을 짚으면 시간만 조금 줄어든다 */
+  const point = f => {
+    if (stop) { judge(false); return; } if (flow.state !== "play" || now() < swap || left() <= 0) return; const e = cur(); if (!f || !e) return; const at = f.dataset.f, d = game.doc; /* 어느 쪽이 틀렸는지 알 수 없는 짝(합계와 그 위의 금액, 일수와 기간, 두 번 적은 두 줄)은 둘 다 맞는 것으로 */ const same = r => d.items && d.items[+r.slice(3)] ? d.items[+r.slice(3)].n : r; if (d.err && (at === d.err.at || d.err.at === "sum" && d.err.what === "calc" && /^(each|men|bus|meal)$/.test(at) || d.err.at === "stay" && at === "when" || d.err.what === "dup" && /^row/.test(at) && same(at) === same(d.err.at))) { judge(false, d.err.at); return; }
+    if (at === "mine") { judge(true); return; } /* 결재 칸을 누르면 결재 */
+    const cut = PLAY.fine(left(), game.lv.late * 1000); lost += cut; f.classList.remove("nah"); void f.offsetWidth; f.classList.add("nah"); PLAY.sound("pop"); tip(`여긴 멀쩡해요${cut >= 1000 ? `, -${Math.round(cut / 1000)}초` : ""}`); swap = now() + 200; hud();
   };
+  stage.addEventListener("keydown", e => { if (e.repeat && e.target.closest("[data-v]")) e.preventDefault(); }); /* 엔터를 누르고만 있는 것은 치지 않는다 */
   stage.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b && e.detail === 0) judge(b.dataset.v === "1"); });
-  stage.addEventListener("pointerdown", e => { const b = e.target.closest("[data-v]"); if (b) { if (e.button > 0) return; e.preventDefault(); judge(b.dataset.v === "1"); return; } if (flow.state === "play" && now() >= swap && e.target.closest(".desk")) { drag = { id: e.pointerId, x: e.clientX, e: desk.querySelector(".doc:not(.gor):not(.gol)") }; } });
-  addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.id || !drag.e) return; const d = e.clientX - drag.x; drag.e.classList.remove("in"); drag.e.style.transform = `translateX(${d}px) rotate(${d / 18}deg)`; });
-  const drop = e => { if (!drag || e.pointerId !== drag.id) return; const d = e.clientX - drag.x, el = drag.e; drag = null; if (e.type === "pointerup" && Math.abs(d) > 56 && el && el.isConnected) judge(d > 0); else if (el) el.style.transform = ""; }; addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
-  addEventListener("keydown", e => { if (flow.state !== "play" || e.repeat) return; if (e.key === "ArrowLeft") { e.preventDefault(); judge(false); } else if (e.key === "ArrowRight") { e.preventDefault(); judge(true); } });
-  const finish = () => { cancelAnimationFrame(raf); clock.stop(); drag = null; const n = game.right + game.wrong; flow.end({ score: game.score, title: !n ? "서류가 기다려요!" : game.wrong ? "서류 끝! 수고했어요!" : "하나도 안 틀렸어요!", mood: game.score < 60 ? "어질어질" : "", say: game.score < 60 ? PLAY.any(["규칙이 많았지? 다시 해 보자!", "괜찮아, 한 판 더!"]) : PLAY.any(["꼼꼼하다, 꼼꼼해!", "너무 잘했어!", "도장 진짜 잘 찍는다!"]), lines: [n ? `서류 ${n}장 중 ${game.right}장 맞힘, 최고 ${game.best}번 연속` : "왼쪽은 반려, 오른쪽은 도장이에요"] }); };
-  const run = () => { if (!held) clock.run(); else held = now() + 900; loop(); };
+  stage.addEventListener("pointerdown", e => { const b = e.target.closest("[data-v]"); if (e.button > 0) return; if (b) { e.preventDefault(); judge(b.dataset.v === "1"); return; } if (flow.state !== "play" || !e.target.closest(".desk")) return; if (stop) { judge(false); return; } if (now() >= swap) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, e: cur(), f: e.target.closest("[data-f]") }; });
+  addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.id || !drag.e) return; const d = e.clientX - drag.x; if (!drag.go && Math.abs(d) < 10) return; drag.go = true; drag.e.classList.remove("in"); drag.e.style.transform = `translateX(${d}px) rotate(${d / 18}deg)`; });
+  const drop = e => { if (!drag || e.pointerId !== drag.id) return; const g = drag, d = e.clientX - g.x; drag = null; if (e.type === "pointerup" && g.e && g.e === cur()) { if (g.go && Math.abs(d) > 56) { judge(d > 0); return; } if (!g.go && Math.abs(e.clientY - g.y) < 14) { point(g.f); return; } } if (g.e) g.e.style.transform = ""; }; addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
+  addEventListener("keydown", e => { if (flow.state !== "play" || e.repeat) return; const go = { ArrowLeft: false, ArrowRight: true }[e.key]; if (go !== undefined) { e.preventDefault(); judge(go); } else if (stop && (e.key === " " || e.key === "Enter") && !(e.target.closest && e.target.closest("button"))) { e.preventDefault(); next(); } });
+  const finish = () => { cancelAnimationFrame(raf); clock.stop(); drag = null; const n = game.right + game.wrong; flow.end({ score: game.score, title: !n ? "서류가 기다려요!" : game.wrong ? "서류 끝! 수고했어요!" : "하나도 안 틀렸어요!", mood: game.score < 100 ? "어질어질" : "", say: game.score < 100 ? PLAY.any(["서류가 많았지? 다시 해 보자!", "괜찮아, 한 판 더!"]) : PLAY.any(["꼼꼼하다, 꼼꼼해!", "너무 잘했어!", "눈이 정말 좋다!"]), lines: [n ? `서류 ${n}장 중 ${game.right}장 맞힘, 최고 ${game.best}번 연속${game.pens ? `, 빨간펜 ${game.pens}번` : ""}` : "이상하면 왼쪽 반려, 멀쩡하면 오른쪽 결재예요"] }); };
+  const run = () => { if (!stop) clock.run(); else stop = now() + 700; loop(); };
   const flow = PLAY.flow({
     id: "pass", title: "도장 쾅, 반려 휙", cast: ["웃음", "의기양양", "눈물폭포"], kids: ["dia", "ru", "koni"],
-    how: lv => ["규칙에 걸리면 <b>반려</b>, 아니면 <b>도장 쾅!</b>", "시간은 <b>60초</b>, 규칙이 점점 늘어나요", { easy: "규칙은 1개에서 3개까지", normal: "규칙은 2개에서 4개까지", hard: "규칙은 5개, <b>무조건 통과</b>도 나와요" }[lv], `틀리면 <b>-${D.LEVELS[lv].late}초, -${D.LEVELS[lv].loss}점</b>. 단추를 누르거나 서류를 양옆으로 밀어요`],
-    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); clock = new PLAY.Clock(T); lost = tick = held = swap = 0; drag = null; stage.classList.remove("fresh"); desk.replaceChildren(); rules(); show(); tip("규칙에 걸리면 반려, 아니면 도장!"); hud(); },
-    start: run, pause() { cancelAnimationFrame(raf); clock.stop(); if (drag && drag.e) drag.e.style.transform = ""; drag = null; }, resume: run, stop() { cancelAnimationFrame(raf); game = clock = null; held = 0; stage.classList.remove("fresh"); desk.replaceChildren(); rules(); hud(); }
+    how: lv => ["서류가 멀쩡하면 <b>결재 쾅!</b> 이상하면 <b>반려!</b>", "이상한 곳을 <b>콕 짚으면</b> 빨간펜 점수를 더 줘요", { easy: "<b>빈칸, 이상한 날짜, 빠진 붙임, 커피 자국</b>만 봐요", normal: "<b>계산</b>이 맞는지, <b>한글 금액</b>이 같은지도 봐요", hard: "작은 계산 실수, <b>두 번 적은 물건, 안 가린 전화번호</b>까지 봐요" }[lv], `시간은 <b>${D.TIME}초</b>. 틀리면 -${D.LEVELS[lv].late}초, -${D.LEVELS[lv].loss}점`],
+    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); clock = new PLAY.Clock(T); lost = tick = swap = stop = 0; drag = null; desk.replaceChildren(); rules(); show(); tip("이상한 데가 있으면 반려!"); hud(); },
+    start: run, pause() { cancelAnimationFrame(raf); clock.stop(); if (drag && drag.e) drag.e.style.transform = ""; drag = null; }, resume: run, stop() { cancelAnimationFrame(raf); game = clock = null; stop = 0; desk.replaceChildren(); rules(); hud(); }
   });
-  PLAY.kid = "ru"; addEventListener("resize", size); new ResizeObserver(size).observe(desk); size(); hud(); window.GAME = { get game() { return game; }, get clock() { return clock; }, get held() { return held; }, get left() { return left(); }, flow, core: D };
+  PLAY.kid = "ru"; addEventListener("resize", size); new ResizeObserver(size).observe(desk); rules(); hud(); window.GAME = { get game() { return game; }, get clock() { return clock; }, get held() { return stop; }, get left() { return left(); }, flow, core: D };
 })();
 </script>
 </body>

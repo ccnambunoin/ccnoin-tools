@@ -10,8 +10,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=5">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=2">
-<link rel="stylesheet" href="play-crowd.css?v=1">
+<link rel="stylesheet" href="play.css?v=3">
+<link rel="stylesheet" href="play-crowd.css?v=2">
 <style>
 /* 좁은 화면: 안내 글이 길어져도 그림이 커졌다 작아졌다 하지 않게, 점과 글 자리를 두 줄로 잡아 둔다 */
 @media (max-width:520px){body.mini .tip{min-height:88px}.tip{min-height:66px;min-width:250px;flex-direction:column;gap:3px}}
@@ -28,12 +28,13 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><div class="spot" id="spot"><div class="pane" data-p="0"><canvas></canvas></div><div class="pane" data-p="1"><canvas></canvas></div></div></main>
 <div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip" aria-live="polite"></p></div>
-<script src="play.js?v=2"></script>
-<script src="play-rank.js?v=1"></script>
-<script src="play-art.js?v=1"></script>
-<script src="play-crowd.js?v=1"></script>
+<script src="play-sound.js?v=1"></script>
+<script src="play.js?v=3"></script>
+<script src="play-rank.js?v=2"></script>
+<script src="play-art.js?v=2"></script>
+<script src="play-crowd.js?v=2"></script>
 <script src="play-spots.js?v=2"></script>
-<script src="play-spot-core.js?v=2"></script>
+<script src="play-spot-core.js?v=3"></script>
 <script>
 (() => {
   const S = SPOT, $ = s => document.querySelector(s), box = $("#spot"), panes = [...document.querySelectorAll(".pane")], stage = $("#stage");
@@ -49,17 +50,17 @@
   const say = t => { const n = game ? game.found.size : 0; $("#tip").innerHTML = `<span class="dots" aria-hidden="true">${Array.from({ length: game ? game.size : 5 }, (_, i) => `<i class="${i < n ? "f" : ""}"></i>`).join("")}</span>${t}`; };
   const hud = () => {
     const T = game ? game.lv.time : 60000, l = clock ? clock.left : T, sec = Math.ceil(l / 1000); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / T})`;
-    if (phase === "find" && sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } if (phase === "find" && flow.state === "play") PLAY.hurry(sec, [12, 5]); $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = `그림 ${game ? Math.min(S.PICS, game.at + 1) : 1}/${S.PICS}`;
+    if (phase === "find" && sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } if (phase === "find" && flow.state === "play") PLAY.hurry(sec); $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = `그림 ${game ? Math.min(S.PICS, game.at + 1) : 1}/${S.PICS}`;
   };
   /* 그림 두 장이 다 온 뒤에 시계를 켠다 */
   const show = () => {
-    phase = "load"; slip = null; tick = 0; clock = new PLAY.Clock(game.lv.time); PLAY.calmDown(); const my = ++load, src = S.files(game.pic.id); mixed = null; say("그림을 가져오는 중이에요"); hud(); marks();
+    phase = "load"; slip = null; tick = 0; clock = new PLAY.Clock(game.lv.time); PLAY.total = game.lv.time / 1000; PLAY.calmDown(true); const my = ++load, src = S.files(game.pic.id); mixed = null; say("그림 가져오는 중"); hud(); marks();
     panes.forEach(p => { p.style.visibility = "hidden"; });
     Promise.all(src.map(s => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = s; }))).then(L => Promise.all(L.map(im => im.decode().catch(() => {}))).then(() => L)).then(L => {
-      if (my !== load || !game) return; mixed = [0, 1].map(k => S.mix(L[0], L[1], game.pic.spots, k)); lay(); panes.forEach(p => { p.style.visibility = ""; }); phase = "find"; PLAY.write(PLAY.key("spotSeen", game.level), seen[game.level] = game.look()); if (flow.state === "play") clock.run(); say(game.only && game.at ? `같은 그림에 새로 숨긴 ${NUM[game.size]} 군데` : `${game.pic.title}, 다른 곳 ${NUM[game.size]} 군데`);
+      if (my !== load || !game) return; mixed = [0, 1].map(k => S.mix(L[0], L[1], game.pic.spots, k)); lay(); panes.forEach(p => { p.style.visibility = ""; }); phase = "find"; PLAY.write(PLAY.key("spotSeen", game.level), seen[game.level] = game.look()); if (flow.state === "play") clock.run(); say(game.only && game.at ? `같은 그림, 이번엔 다른 데 ${NUM[game.size]} 군데` : `${game.pic.title}, 다른 곳 ${NUM[game.size]} 군데`);
     }, () => { if (my !== load || !game) return; phase = "fail"; say(`그림을 못 가져왔어요 <button class="btn" type="button" id="again">다시 가져오기</button>`); });
   };
-  const close = () => { if (phase !== "find") return; clock.stop(); game.close(clock.left); phase = "show"; PLAY.calmDown(); PLAY.mood(game.left ? PLAY.any(["눈물폭포", "영혼가출", "머쓱", "감동"]) : PLAY.any(["별눈", "축하나팔"]), 2200); marks(); wait = new PLAY.Clock(game.left ? 2600 + 200 * game.left : 1200).run(); say(!game.left ? `다 찾았어요! 남은 시간 +${game.last.bonus}` : "점선이 못 찾은 곳이에요. 누르면 다음 그림!"); PLAY.sound(game.left ? "end" : "win"); };
+  const close = () => { if (phase !== "find") return; clock.stop(); game.close(clock.left); phase = "show"; PLAY.calmDown(true); PLAY.mood(game.left ? PLAY.any(["눈물폭포", "영혼가출", "머쓱", "감동"]) : PLAY.any(["별눈", "축하나팔"]), 2200); marks(); wait = new PLAY.Clock(game.left ? 2600 + 200 * game.left : 1200).run(); say(!game.left ? `다 찾았어요! 남은 시간 +${game.last.bonus}` : "점선이 못 찾은 곳이에요. 누르면 다음 그림!"); PLAY.sound(game.left ? "end" : "win"); };
   const loop = () => {
     if (flow.state !== "play") return;
     if (phase === "find" && clock.left <= 0) close(); hud();
@@ -71,7 +72,7 @@
     if (!can()) return; const b = p.querySelector("canvas").getBoundingClientRect(), x = (cx - b.left) / b.width * 100, y = (cy - b.top) / b.height * 100, had = game.score; if (slip && performance.now() - slip.t < 350 && Math.hypot(cx - slip.x, cy - slip.y) < 24) return; /* 손이 떨려 두 번 눌린 것은 한 번으로 */ const r = game.tap(x, y, b.width, b.height);
     if (r === "again") return;
     const s = stage.getBoundingClientRect(), X = cx - s.left, Y = cy - s.top;
-    if (r === "hit") { marks(); PLAY.sound("good"); PLAY.hit(++run); if (game.found.size % 2) { PLAY.mark(X, Y, true); PLAY.plus(X, Y - 34, "+100"); PLAY.mood(PLAY.any(PLAY.GLAD)); } else PLAY.good(X, Y, "", true); /* 얼굴이 매번 나오면 바로 옆을 못 본다 */ if (!game.left) close(); else say(`찾았다! ${NUM[game.left]} 곳 남았어요`); return; }
+    if (r === "hit") { marks(); PLAY.sound("find", ++run); PLAY.hit(run); if (game.found.size % 2) { PLAY.mark(X, Y, true); PLAY.plus(X, Y - 34, "+100"); PLAY.mood(PLAY.any(PLAY.GLAD)); } else PLAY.good(X, Y, "", true); /* 얼굴이 매번 나오면 바로 옆을 못 본다 */ if (!game.left) close(); else say(`찾았다! ${NUM[game.left]} 곳 남았어요`); return; }
     run = 0; slip = { t: performance.now(), x: cx, y: cy }; const cut = PLAY.fine(clock.left, game.lv.late), took = cut >= 1000 ? `-${Math.round(cut / 1000)}초` : ""; clock.sum += cut; PLAY.sound("bad"); PLAY.bad(X, Y); if (took) PLAY.plus(X, Y - 34, took); say(["거기는 똑같아요", took, had > game.score ? `-${had - game.score}점` : ""].filter(Boolean).join(", ")); /* 멈추지 않고 바로 이어서 찾는다 */
   };
   /* 마우스는 누를 때, 손가락은 뗄 때 센다. 두 손가락으로 그림을 키우거나 밀면 누른 것으로 치지 않는다 */
@@ -83,7 +84,7 @@
   $("#tip").addEventListener("click", e => { if (e.target.id === "again" && phase === "fail" && flow.state === "play") show(); });
   const flow = PLAY.flow({
     id: "spot", rec: () => only ? "spotOne" : "", title: "틀린그림찾기", cast: ["썩소", "별눈", "턱빠짐"], kids: ["dia", "ru", "koni"],
-    how: k => { const v = S.LEVELS[k]; return [`그림은 세 개, 하나에 <b>${v.time / 1000}초</b>씩`, `다른 곳 <b>${v.count.join(", ")}군데</b>, ${{ easy: "자리는 할 때마다 바뀌어요", normal: "작은 것도 있어요", hard: "아주 작은 것도 있어요" }[k]}`, "하나 찾으면 100점, 빨리 다 찾으면 점수를 더 줘요", `잘못 누르면 <b>-${v.late / 1000}초</b>, -${v.loss}점`]; },
+    how: k => { const v = S.LEVELS[k]; return [`그림은 세 개, 하나에 <b>${v.time / 1000}초</b>씩`, `다른 곳은 <b>${v.count[0]}군데씩</b>, ${{ easy: "눈에 잘 띄어요", normal: "작은 것도 있어요", hard: "아주 작은 것도 있어요" }[k]}`, "하나 찾으면 100점, 빨리 다 찾으면 점수를 더 줘요", `잘못 누르면 <b>-${v.late / 1000}초</b>, -${v.loss}점`]; },
     prepare(lv) { game = new S.Game(SOLO, PLAY.read(PLAY.key("spotSeen", lv)) || seen[lv], Math.random, only, lv); mixed = null; clock = new PLAY.Clock(game.lv.time); phase = "off"; run = 0; load++; panes.forEach(p => { p.style.visibility = "hidden"; }); game.all().forEach(f => { new Image().src = f; }); $("#tip").textContent = ""; fit(); hud(); },
     start() { show(); loop(); },
     pause() { cancelAnimationFrame(raf); clock.stop(); if (wait) wait.stop(); }, resume() { if (phase === "fail") show(); else if (phase === "find") clock.run(); else if (phase === "show") wait.run(); loop(); },

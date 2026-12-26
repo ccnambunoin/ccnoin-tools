@@ -15,8 +15,17 @@ window.PLAY = (() => {
     for (const g of ["docs", "spot"]) { const n = read(g), h = read(g + ".hard"); [g, g + ".easy", g + ".hard"].forEach(drop); if (n) write(g + ".easy", n); if (h) write(g, h); }
     ["dodge", "dodge.easy", "dodge.hard"].forEach(drop); write("v", 2);
   }
+  /* 2026년 12월 26일에 난이도를 한 단계씩 다시 내렸다: 예전 쉬움은 지금의 보통, 예전 보통은 지금의 어려움. 피하기는 버틴 시간으로, 도장은 새 서류로, 도시락은 멀리서 오게 바뀌어 새로 시작한다 */
+  /* 끝낸 표시는 따로 적는다(v3). v 를 3으로 바꾸면 브라우저에 남아 있던 옛 화면이 새 기록을 다시 옮겨 버린다 */
+  if (read("v3") !== true) {
+    const more = (a, b) => !a ? b : !b ? a : (Number(b.best) || 0) > (Number(a.best) || 0) ? b : a;
+    for (const g of ["docs", "spot", "doze", "spotOne"]) { const e = read(g + ".easy"), n = read(g), h = more(n, read(g + ".hard")); [g, g + ".easy", g + ".hard"].forEach(drop); if (e) write(g, e); if (h) write(g + ".hard", h); }
+    ["dodge", "pass", "lunch"].forEach(g => [g, g + ".easy", g + ".hard"].forEach(drop)); write("v3", true);
+  }
   P.read = read; P.write = write; P.n = v => Math.round(v).toLocaleString("ko-KR");
   /* 난이도: 최고 점수는 난이도마다 따로 남긴다. 보통은 난이도 없이 게임 이름 그대로 */
+  /* 오래 버티기 게임은 점수 대신 버틴 시간(0.1초 단위)을 적는다 */
+  P.TIMED = ["dodge"]; P.show = (id, v) => P.TIMED.includes(id) ? v >= 600 ? `${Math.floor(v / 600)}분 ${(v % 600 / 10).toFixed(1)}초` : (v / 10).toFixed(1) + "초" : P.n(v); P.unit = (id, v) => P.TIMED.includes(id) ? P.show(id, v) : P.n(v) + "점"; P.levels = id => P.TIMED.includes(id) ? ["normal"] : ["easy", "normal", "hard"];
   P.LEVELS = { easy: "쉬움", normal: "보통", hard: "어려움" }; P.key = (id, lv = "normal") => lv === "normal" ? id : `${id}.${lv}`;
   P.best = (id, lv) => { const r = read(P.key(id, lv)); return r && Number.isFinite(r.best) ? r.best : null; };
   P.record = (game, score, lv) => {
@@ -36,26 +45,17 @@ window.PLAY = (() => {
     get left() { return Math.max(0, this.ms - this.used); }
   };
 
-  /* 소리: 사무실이라 처음에는 꺼 둔다 */
-  let ac = null, snd = !!read("sound");
-  P.sound = kind => {
-    if (kind === "stamp" && navigator.vibrate) try { navigator.vibrate(18); } catch { /* 진동이 없는 기기 */ }
-    if (!snd) return;
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume();
-      const t = ac.currentTime, [type, f0, f1, len, vol] = { stamp: ["triangle", 190, 60, .13, .5], good: ["sine", 660, 990, .16, .22], bad: ["square", 170, 110, .2, .1], tick: ["sine", 880, 880, .05, .14], end: ["sine", 520, 260, .5, .25], win: ["sine", 520, 1040, .5, .25], boss: ["sawtooth", 330, 150, .28, .12], pop: ["triangle", 420, 760, .09, .25], drop: ["triangle", 300, 90, .12, .4] }[kind];
-      const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
-    } catch { /* 소리가 안 나도 게임은 된다 */ }
-  };
+  /* 소리(play-sound.js): 사무실이라 처음 한 번은 물어보고, 그다음부터는 고른 대로 */
+  const SN = window.SND, snd = () => !!read("sound"); P.sound = (k, n) => { if (SN) SN.play(k, n); }; if (SN) SN.set(snd());
 
   /* 캐릭터 얼굴: play/faces.webp(웃긴 얼굴 14가지)와 play/faces2.webp(귀여운 얼굴 18가지). 세로로 디아·코니·루 */
   const KID = ["dia", "koni", "ru"], FACE = ["웃음", "미소", "의기양양", "별눈", "메롱", "배꼽웃음", "턱빠짐", "영혼가출", "눈물폭포", "삐침", "썩소", "화남", "버럭", "버럭눈"], MORE = ["사랑", "윙크", "하트보내기", "축하나팔", "콧노래", "번뜩", "궁금", "냠냠", "영차", "어질어질", "머쓱", "당황", "감동", "안도", "반가움", "결심", "신남", "비밀지킴"];
-  const any = L => L[Math.floor(Math.random() * L.length)], at = (kid, face) => { const i = MORE.indexOf(face); return `--c:${i < 0 ? Math.max(0, FACE.indexOf(face)) : i};--r:${Math.max(0, KID.indexOf(kid))}${i < 0 ? "" : ";--n:18;background-image:url(play/faces2.webp)"}`; };
+  const any = L => L[Math.floor(Math.random() * L.length)], at = (kid, face) => { const i = MORE.indexOf(face); return `--c:${i < 0 ? Math.max(0, FACE.indexOf(face)) : i};--r:${Math.max(0, KID.indexOf(kid))}${i < 0 ? "" : ";--n:18;background-image:url(play/faces2.webp?v=6)"}`; };
   P.any = any; P.KID = KID; P.FACE = FACE; P.at = at; P.kid = "dia"; /* kid: 아래 말풍선에서 말하는 캐릭터 */
-  P.face = (kid, face, cls = "") => `<i class="fc ${cls}" style="${at(kid, face)}" aria-hidden="true"></i>`; ["", "2"].forEach(n => { new Image().src = `play/faces${n}.webp`; });
-  /* 온몸 자세: play/pose-<묶음>-<캐릭터>.webp 한 장에 가로로 자세 넷(두 장씩 까딱까딱). all 은 모든 게임이 같이 쓰고, 나머지는 게임마다 하나씩 */
-  const POSE = {all:  ["쌍엄지", "하트안기", "트로피받기", "박수", "쌍브이", "부채춤", "난타치기", "안아드리기", "양손인사", "화이팅", "폴짝", "마음전하기", "깜짝", "걱정", "땀닦기", "마음흐림", "감동눈물", "수줍어요", "미안해요", "마감시간"], docs:  ["결재도장", "서류나르기", "컴퓨터업무", "커피나르기", "아이디어", "업무도구함", "퍼즐맞추기", "체크하기"], spot:  ["사진찍어주기", "생각하기", "큰글씨로보기", "정답", "쉿", "셀카찍기", "그림그리기", "위쪽안내"], doze:  ["회의메모", "확성기", "장구치기", "텀블러쓰기", "커피내리기", "기타배우기", "노래교실", "강의하기"], pass:  ["체크하기", "결재도장", "신청서쓰기", "전화상담", "회원증보이기", "택배배달", "말_확인했어요", "정답"], lunch:  ["맛있게냠냠", "급식나누기", "도시락배달", "요리교실", "붕어빵", "팥빙수", "수박", "군고구마"], dodge:  ["퇴근길", "여행가방", "버스나들이", "자전거타기", "전화상담", "택배배달", "운전하기", "영화보기"]};
-  P.POSE = POSE; P.poseAt = (kid, name, set, small) => { const s = POSE.all.includes(name) ? "all" : set, i = POSE[s].indexOf(name), rows = Math.ceil(POSE[s].length / 4); return { u: `play/pose-${s}-${kid}${small ? "-s" : ""}.webp`, c: i % 4 * 2, y: (i >> 2) / (rows - 1) * 100, z: rows * 100 }; };
+  P.face = (kid, face, cls = "") => `<i class="fc ${cls}" style="${at(kid, face)}" aria-hidden="true"></i>`; ["", "2"].forEach(n => { new Image().src = `play/faces${n}.webp?v=6`; });
+  /* 온몸 자세: play/pose-<묶음>-<캐릭터>.webp 한 장에 가로로 자세 넷(두 장씩 까딱까딱), 세로로 여러 줄. all 은 모든 게임이 같이 쓰고, 나머지는 게임마다 하나씩 */
+  const POSE = {all:  ["쌍엄지", "하트안기", "트로피받기", "박수", "쌍브이", "부채춤", "난타치기", "안아드리기", "양손인사", "화이팅", "폴짝", "마음전하기", "깜짝", "걱정", "땀닦기", "마음흐림", "감동눈물", "수줍어요", "미안해요", "마감시간"], docs:  ["결재도장", "서류나르기", "컴퓨터업무", "커피나르기", "아이디어", "업무도구함", "퍼즐맞추기", "체크하기", "책읽기", "개인정보", "인공지능묻기", "온라인신청"], spot:  ["사진찍어주기", "생각하기", "큰글씨로보기", "정답", "쉿", "셀카찍기", "그림그리기", "위쪽안내", "벽화그리기", "작품전시", "꽃꽂이", "도예교실"], doze:  ["회의메모", "확성기", "장구치기", "텀블러쓰기", "커피내리기", "기타배우기", "노래교실", "강의하기", "사회보기", "옆구리체조", "훌라후프", "책읽기"], pass:  ["체크하기", "결재도장", "신청서쓰기", "전화상담", "회원증보이기", "택배배달", "말_확인했어요", "정답", "접수창구", "묻고답하기", "상담기록", "안전점검"], lunch:  ["맛있게냠냠", "급식나누기", "도시락배달", "요리교실", "붕어빵", "팥빙수", "수박", "군고구마", "채소썰기", "도시락전하기", "반찬나눔", "김장나눔"], dodge:  ["퇴근길", "여행가방", "버스나들이", "자전거타기", "전화상담", "택배배달", "운전하기", "영화보기", "파크골프", "달리기", "물놀이", "노르딕걷기"]};
+  P.POSE = POSE; P.poseAt = (kid, name, set, small) => { const s = POSE.all.includes(name) ? "all" : set, i = POSE[s].indexOf(name), rows = Math.ceil(POSE[s].length / 4); return { u: `play/pose-${s}-${kid}${small ? "-s" : ""}.webp?v=6`, c: i % 4 * 2, y: (i >> 2) / (rows - 1) * 100, z: rows * 100 }; };
   P.pose = (kid, name, cls = "", small = true) => { const p = P.poseAt(kid, name, "all", small); return `<i class="ps ${cls}" style="background-image:url(${p.u});--pc:${p.c};--py:${p.y}%;--pz:${p.z}%" aria-hidden="true"></i>`; };
   /* 화면 아래 캐릭터의 표정을 바꾼다. 잠깐 뒤에 웃는 얼굴로 돌아온다 */
   let rest = 0; const wear = f => document.querySelectorAll("[data-mas]").forEach(e => { e.style.cssText = at(e.dataset.mas || P.kid, f); });
@@ -80,14 +80,14 @@ window.PLAY = (() => {
   /* 판 위에는 작은 엑스만 남긴다(그림을 가리거나 누르기를 막지 않게). 놀라는 것은 판 바깥 응원단과 아래 얼굴. text: 응원단이 할 말 */
   P.bad = (x, y, text) => { P.tell("miss", text); P.mark(x, y, false); P.mood(any(SORRY)); };
   /* 시간이 얼마 안 남으면 코니가 아래에서 불쑥 나와 재촉한다(코니로 놀 때는 루). 숫자는 남은 초 */
-  const LINE = { 20: ["서둘러요, 서둘러!!", "어서 어서!!", "힘내요, 힘!!"], 15: ["어서 어서!!", "눈 크게 뜨고!!"], 30: ["벌써 반 왔어요!!", "더 쌓아요, 더!!"], 12: ["어서 찾아요!!", "조금 남았어요!!"], 10: ["빨리 빨리!!", "조금만 더!!", "할 수 있어요!!"], 5: ["으아아, 힘내요!!", "끝까지 화이팅!!", "아자아자!!"] };
+  const LINE = { 10: ["어서어서!!", "빨리빨리!!", "조금만 더!!", "10초 남았어요!!"] };
   let boss = null, told = new Set(), prev = 1e9; const hush = () => { if (boss) boss.remove(); boss = null; delete document.body.dataset.boss; };
   P.boss = (text, ms = 1700) => {
     if (P.tell("boss", { text, ms })) { P.sound("boss"); return null; } /* 양옆이 넓으면 응원단이 확성기로 소리친다 */ if (boss) boss.remove(); const who = P.kid === "koni" ? "ru" : "koni", b = document.createElement("div"); b.className = "boss"; b.style.setProperty("--h", ($(".mas") || b).offsetHeight + "px"); document.body.dataset.boss = who; b.setAttribute("aria-hidden", "true"); b.innerHTML = `${P.face(who, any(["버럭", "버럭눈", "화남"]))}<b>${text}</b>`; document.body.append(b); boss = b; P.sound("boss"); setTimeout(() => { b.remove(); if (boss === b) hush(); }, ms); return b;
   };
-  P.hurry = (sec, when = [20, 10, 5]) => { /* 남은 초가 늘 때(새 그림)는 다시 재촉할 수 있게 */ /* 틀려서 몇 초가 한꺼번에 깎여도 그 초를 지났으면 재촉한다 */ const k = when.filter(w => sec > 0 && sec <= w && prev > w && !told.has(w)).pop(); prev = sec; document.body.classList.toggle("panic", sec > 0 && sec <= 10); P.tell("sec", sec); if (k) { when.forEach(w => { if (w >= k) told.add(w); }); P.boss(any(LINE[k])); } };
+  P.hurry = (sec, when = [10]) => { /* 남은 초가 늘 때(새 그림)는 다시 재촉할 수 있게 */ /* 틀려서 몇 초가 한꺼번에 깎여도 그 초를 지났으면 재촉한다 */ const k = when.filter(w => sec > 0 && sec <= w && prev > w && !told.has(w)).pop(); prev = sec; document.body.classList.toggle("panic", sec > 0 && sec <= 10); if (SN) SN.heat(1 - sec / (P.total || 60), sec > 0 && sec <= 10); P.tell("sec", sec); if (k) { when.forEach(w => { if (w >= k) told.add(w); }); P.boss(any(LINE[k])); } };
   P.fine = (left, ms) => Math.max(0, Math.min(ms, left - 1000)); /* 틀려서 깎는 시간. 그 한 번으로 판이 끝나 버리지 않게 1초는 남긴다 */
-  P.calmDown = () => { told = new Set(); prev = 1e9; document.body.classList.remove("panic"); hush(); P.tell("calm"); };
+  P.calmDown = keep => { if (SN) keep ? SN.heat(0) : SN.stop(); /* keep: 노래는 그대로 두고 다시 천천히 */ told = new Set(); prev = 1e9; document.body.classList.remove("panic"); hush(); P.tell("calm"); };
 
   /* 덮개 화면 */
   let cover = null;
@@ -96,13 +96,15 @@ window.PLAY = (() => {
   P.cover = (html, on = {}, cls = "", hold = 0) => {
     P.uncover(); hush(); cover = document.createElement("section"); cover.className = "cover " + cls; cover.innerHTML = `<div class="in">${html}</div>`;
     const from = performance.now() + hold; cover.addEventListener("click", e => { if (performance.now() < from) { e.preventDefault(); return; } const b = e.target.closest("[data-do]"); if (!b) return; const f = on[b.dataset.do]; if (f) f(b); });
-    document.body.append(cover); const b = cover.querySelector(".primary"); if (b) b.focus({ preventScroll: true }); return cover;
+    document.body.append(cover); if (hold) { const it = cover; it.classList.add("hold"); setTimeout(() => it.classList.remove("hold"), hold); } const b = cover.querySelector(".primary"); if (b) b.focus({ preventScroll: true }); return cover;
   };
-  P.soundButton = () => `<button class="snd" type="button" data-do="snd">${snd ? "소리 끄기" : "소리 켜기"}</button>`;
-  P.soundToggle = b => { snd = !snd; write("sound", snd); b.textContent = snd ? "소리 끄기" : "소리 켜기"; if (snd) P.sound("good"); };
+  const SPK = v => `<svg viewBox="0 0 32 28" width="26" height="23" aria-hidden="true"><path d="M3 10h6l8-7v22l-8-7H3z" fill="currentColor"/>${v ? '<path d="M21 9q4 5 0 10M25 5q7 9 0 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' : '<path d="M21 10l8 8M29 10l-8 8" stroke="#d6341f" stroke-width="3.4" stroke-linecap="round"/>'}</svg>`;
+  P.soundButton = () => `<button class="snd" type="button" data-do="snd">${snd() ? "소리 끄기" : "소리 켜기"}</button>`;
+  P.setSound = v => { write("sound", v); if (SN) SN.set(v); document.querySelectorAll("[data-do=snd]").forEach(b => { b.textContent = v ? "소리 끄기" : "소리 켜기"; }); document.querySelectorAll(".spk").forEach(b => { b.innerHTML = SPK(v); b.setAttribute("aria-label", v ? "소리 끄기" : "소리 켜기"); }); };
+  P.soundToggle = () => { const v = !snd(); P.setSound(v); if (v) P.sound("good"); };
   /* 3, 2, 1. 돌려주는 함수를 부르면 취소된다 */
   P.count = done => {
-    let n = 3, id; const show = () => { if (!n) { P.uncover(); done(); return; } P.cover(`<b aria-live="assertive">${n}</b>`, {}, "count"); P.sound("tick"); n--; id = setTimeout(show, 600); };
+    let n = 3, id; const note = P.note || "", show = () => { if (!n) { P.uncover(); P.sound("go"); done(); return; } P.cover(`<b aria-live="assertive">${n}</b>${note ? `<p class="yell">${note}</p>` : ""}`, {}, "count"); P.sound("count"); n--; id = setTimeout(show, 600); };
     show(); return () => clearTimeout(id);
   };
   P.copy = async (text, b) => {
@@ -111,6 +113,9 @@ window.PLAY = (() => {
     }
     b.textContent = ok ? "복사했어요" : "복사가 안 돼요"; setTimeout(() => { if (b.isConnected) b.textContent = "결과 복사"; }, 1800);
   };
+  /* 직원에게 건네는 말. 아침, 점심, 퇴근 무렵, 금요일에는 그때 어울리는 말이 섞인다. 방금 한 말은 또 하지 않는다 */
+  const CHEER = ["선생님 덕분에 오늘도 복지관이 잘 돌아가요", "전화 많이 받았죠? 물 한 잔 마시고 해요", "어르신이 웃고 가셨으면 오늘은 성공이에요", "서류는 도망 안 가요. 어깨부터 쭉 펴요!", "힘들 땐 옆자리 선생님한테 기대도 돼요", "오늘 할 일 하나 끝냈으면 벌써 잘한 거예요", "반려되면 어때요, 다시 쓰면 되죠!", "안부 한마디에 어르신 얼굴이 환해져요", "행사 준비하느라 고생 많았어요, 정말로요", "모니터 그만! 창밖 한 번 보고 와요", "잘 쉬는 것도 실력이에요", "방송길86에서 커피 한 잔 어때요?", "저희는 언제나 선생님 편!", "남만 챙기지 말고 내 간식도 챙겨요!", "저희가 먼저 말할래요. 수고했어요!", "급한 것부터 하나씩! 천천히 해도 돼요", "선생님이 웃으면 저희도 신나요", "오늘 베푼 친절, 꼭 돌아올 거예요", "눈 한 번 꼭 감았다 떠요. 눈도 쉬어야죠", "같이 일해서 참 좋아요!", "어깨 힘 빼고, 후~", "선생님, 정말 잘하고 있어요"];
+  let told0 = ""; P.cheer = (max = 99) => { const d = new Date(), h = d.getHours(), w = d.getDay(), L = [...CHEER], X = h < 10 ? ["좋은 아침이에요! 오늘도 살살 시작해요"] : h >= 11 && h < 13 ? ["점심은 꼭 챙겨 드세요, 약속!"] : h >= 13 && h < 15 ? ["졸릴 시간이에요. 기지개 한 번 쭉!"] : h >= 17 ? ["조금만 더 하면 퇴근이에요!", "오늘 하루도 다 갔어요. 고생했어요!"] : []; if (w === 1) X.push("월요일에 출근한 것만으로 대단해요!"); if (w === 5) X.push("금요일이다! 오늘만 지나면 주말!"); const m = any((X.some(t => t.length <= max) && Math.random() < .35 ? X : L).filter(t => t !== told0 && t.length <= max)); told0 = m; return m; };
   P.link = "https://ccnambunoin.github.io/ccnoin-tools/play.html";
 
   /*
@@ -120,12 +125,13 @@ window.PLAY = (() => {
   */
   P.flow = game => {
     let state = "ready", cancel = null, back = false; /* back: 멈췄다가 이어서 셋을 세는 중 */
-    const ask = new URLSearchParams(location.search).get("lv"), saved = P.read("lv." + game.id), rec = () => game.rec && game.rec() || game.id; let lv = [ask, saved].find(k => Object.keys(P.LEVELS).includes(k)) || "normal", played = lv; /* lv: 고른 난이도(다음 판), played: 지금 하는 판의 난이도 */
-    const row = () => `<div class="lv" role="group" aria-label="난이도">${Object.entries(P.LEVELS).map(([k, t]) => `<button type="button" data-do="lv" data-lv="${k}" aria-pressed="${k === lv}">${t}</button>`).join("")}</div>`;
-    const how = () => game.how(lv).map(h => `<li>${h}</li>`).join(""), mine = () => { const b = P.best(rec(), lv); return b === null ? `${P.LEVELS[lv]} 난이도는 처음이에요` : `${P.LEVELS[lv]} 최고 <b>${P.n(b)}점</b>`; };
+    const ask = new URLSearchParams(location.search).get("lv"), saved = P.read("lv." + game.id), rec = () => game.rec && game.rec() || game.id; const solo = P.TIMED.includes(game.id); let lv = solo ? "normal" : [ask, saved].find(k => Object.keys(P.LEVELS).includes(k)) || "normal", played = lv; /* lv: 고른 난이도(다음 판), played: 지금 하는 판의 난이도 */
+    const N = v => P.show(game.id, v), L_ = k => solo ? "" : P.LEVELS[k] + " ";
+    const row = () => solo ? "" : `<div class="lv" role="group" aria-label="난이도">${Object.entries(P.LEVELS).map(([k, t]) => `<button type="button" data-do="lv" data-lv="${k}" aria-pressed="${k === lv}">${t}</button>`).join("")}</div>`;
+    const how = () => game.how(lv).map(h => `<li>${h}</li>`).join(""), mine = () => { const b = P.best(rec(), lv); return b === null ? `${solo ? "오늘이" : P.LEVELS[lv] + "은"} 첫 도전!${P.first ? P.first(lv) : ""}` : `${solo ? "내 " : L_(lv)}최고 <b>${P.unit(game.id, b)}</b>${P.first ? P.first(lv) : ""}`; };
     /* 난이도를 고르면 설명과 내 최고(시작 화면), 단추 글(끝 화면)만 바꾼다 */
     const level = b => {
-      lv = b.dataset.lv; P.write("lv." + game.id, lv); cover.querySelectorAll("[data-lv]").forEach(x => x.setAttribute("aria-pressed", x === b)); const h = cover.querySelector(".how"), m = cover.querySelector(".mine"), g = cover.querySelector("[data-do=go]");
+      lv = b.dataset.lv; P.write("lv." + game.id, lv); if (P.ranks) P.ranks(lv); cover.querySelectorAll("[data-lv]").forEach(x => x.setAttribute("aria-pressed", x === b)); const h = cover.querySelector(".how"), m = cover.querySelector(".mine"), g = cover.querySelector("[data-do=go]");
       if (h) h.innerHTML = how(); if (m) m.innerHTML = mine(); if (state === "end") g.textContent = lv === played ? "한 판 더" : `${P.LEVELS[lv]}으로 한 판`;
     };
     /* 시작 화면의 세 얼굴: 가운데가 크고 양옆이 빼꼼 */
@@ -133,30 +139,32 @@ window.PLAY = (() => {
     const ready = () => {
       state = "ready";
       const art = window.ART && ART[game.id] && matchMedia("(min-width:960px) and (min-height:600px)").matches ? `<div class="art" aria-hidden="true"><svg viewBox="0 0 340 230">${ART[game.id][1]}</svg></div>` : "";
-      P.calmDown(); P.cover(`${art}${cast(game)}<h1>${game.title}</h1>${row()}<ul class="how" aria-live="polite">${how()}</ul><p class="mine">${mine()}</p><div class="acts"><button class="btn primary" type="button" data-do="go">시작하기</button><a class="btn" href="play.html">다른 게임 고르기</a></div>${P.soundButton()}`, { go: begin, lv: level, snd: P.soundToggle }, art ? "first" : ""); P.tell("ready");
+      P.calmDown(); P.cover(`${art}${cast(game)}<h1>${game.title}</h1>${row()}<ul class="how" aria-live="polite">${how()}</ul><p class="mine">${mine()}</p><div class="acts">${read("sound") === null && SN ? `<button class="btn primary" type="button" data-do="loud">소리 켜고 시작</button><button class="btn" type="button" data-do="mute">조용히 시작</button>` : `<button class="btn primary" type="button" data-do="go">시작하기</button>`}<a class="btn" href="play.html">다른 게임 고르기</a></div>${read("sound") === null && SN ? "" : P.soundButton()}`, { go: begin, lv: level, snd: P.soundToggle, loud: () => { P.setSound(true); begin(); }, mute: () => { P.setSound(false); begin(); } }, art ? "first" : ""); P.tell("ready"); if (P.ranks) P.ranks(lv);
     };
-    const begin = () => { if (state === "count" || state === "play") return; state = "count"; back = false; played = lv; P.calmDown(); document.querySelectorAll(".fx").forEach(l => l.replaceChildren()); P.tell("count"); game.prepare && game.prepare(lv); cancel = P.count(() => { state = "play"; P.tell("play"); game.start(); }); };
+    const begin = () => { if (state === "count" || state === "play") return; state = "count"; back = false; played = lv; if (P.ranks) P.ranks(played); P.calmDown(); document.querySelectorAll(".fx").forEach(l => l.replaceChildren()); P.tell("count"); game.prepare && game.prepare(lv); P.note = ""; cancel = P.count(() => { state = "play"; if (SN) SN.music(game.id); P.tell("play"); game.start(); }); };
     const pause = why => {
-      if (state !== "play") return; state = "pause"; game.pause(); P.tell("pause");
-      P.cover(`<div class="cast one">${P.face(P.kid, why === "quit" ? any(["눈물폭포", "감동", "당황"]) : any(["궁금", "안도", "냠냠"]), "mid")}</div><h1>${why === "quit" ? "그만할까요?" : "잠깐 멈췄어요"}</h1><p>${why === "quit" ? "지금 그만하면 이번 판 점수는 남지 않아요." : "셋을 세고 다시 시작할게요."}</p><div class="acts"><button class="btn primary" type="button" data-do="on">이어서 하기</button><button class="btn" type="button" data-do="off">그만하기</button></div>`, { on: resume, off: () => { if (state !== "pause") return; game.stop(); ready(); } });
+      if (state !== "play") return; state = "pause"; if (SN) SN.hush(); game.pause(); P.tell("pause");
+      P.cover(`<div class="cast one rest">${P.face(P.kid, why === "quit" ? any(["눈물폭포", "감동", "당황"]) : any(["궁금", "안도", "냠냠"]), "mid")}${P.pose(P.kid, why === "quit" ? any(["감동눈물", "걱정"]) : any(["양손인사", "화이팅"]))}</div><h1>${why === "quit" ? "그만할까요?" : "잠깐 멈췄어요"}</h1><p>${why === "quit" ? "이번 판 점수는 사라져요." : "3, 2, 1 세고 이어서 가요!"}</p><p class="yell">${P.cheer()}</p><div class="acts"><button class="btn primary" type="button" data-do="on">이어서 하기</button><button class="btn" type="button" data-do="off">그만하기</button></div>`, { on: resume, off: () => { if (state !== "pause") return; if (SN) SN.stop(); game.stop(); ready(); } });
     };
-    const resume = () => { if (state !== "pause") return; state = "count"; back = true; cancel = P.count(() => { state = "play"; P.tell("play"); game.resume(); }); };
+    const resume = () => { if (state !== "pause") return; state = "count"; back = true; cancel = P.count(() => { state = "play"; if (SN) SN.again(); P.tell("play"); game.resume(); }); };
     /* say: 결과 화면의 말풍선, mood: 그 얼굴 */
     const end = ({ score, title, lines = [], bad = false, copy, mood, say }) => {
       if (state !== "play") return; state = "end"; P.calmDown(); const r = P.record(rec(), score, played), L = P.LEVELS[played], zero = score <= 0, best = !bad && r.up && r.before !== null; /* 첫판은 신기록으로 치지 않는다 */
       P.sound(bad ? "end" : "win");
-      const news = r.before === null ? `${L} 첫 기록이에요!` : r.up ? `${L} 최고보다 ${P.n(score - r.before)}점 올랐어요!` : score === r.before ? `${L} 최고 점수와 같아요!` : `${L} 최고까지 ${P.n(r.before - score)}점 남았어요`;
-      const face = mood || (bad || zero ? any(["눈물폭포", "영혼가출", "어질어질", "머쓱"]) : best ? any(["별눈", "축하나팔", "사랑"]) : any(["의기양양", "웃음", "배꼽웃음", "윙크", "신남", "하트보내기"])), line = say || (zero ? any(["괜찮아, 다시 해 보자!", "몸 풀었으니까 이제 시작!", "한 판 더 하자, 응?"]) : bad ? any(["괜찮아, 한 번 더!", "아깝다! 또 하자!", "다음엔 될 거야!"]) : best ? any(["신기록이야!!", "우와, 최고야!!", "너무 잘했어!!"]) : r.before === null ? any(["첫판인데 잘했어!", "우와, 처음 맞아?", "좋아, 한 판 더!"]) : any(["잘했어!", "오늘도 화이팅!", "신기록까지 조금 남았어!", "멋지다! 한 판 더?"]));
+      const M = solo ? "내" : L, news = r.before === null ? `${solo ? "내" : L} 첫 기록이에요!` : r.up ? `${M} 최고보다 ${solo ? N(score - r.before) + " 더 버텼어요!" : P.n(score - r.before) + "점 올랐어요!"}` : score === r.before ? `${M} 최고 기록과 같아요!` : `${M} 최고까지 ${P.unit(game.id, r.before - score)} 남았어요`;
+      const face = mood || (bad || zero ? any(["눈물폭포", "영혼가출", "어질어질", "머쓱"]) : best ? any(["별눈", "축하나팔", "사랑"]) : any(["의기양양", "웃음", "배꼽웃음", "윙크", "신남", "하트보내기"])), line = say || (zero ? any(["괜찮아, 다시 해 보자!", "몸 풀었으니까 이제 시작!", "한 판 더 하자, 응?"]) : bad ? any(["괜찮아, 한 번 더!", "아깝다! 또 하자!", "다음엔 될 거야!"]) : best ? any(["신기록이야!!", "우와, 최고야!!", "너무 잘했어!!"]) : r.before === null ? any(["첫판인데 잘했어!", "우와, 처음 맞아?", "좋아, 한 판 더!"]) : any(["잘했어!", "오늘도 화이팅!", "다음엔 신기록 가자!", "멋지다! 한 판 더?"]));
       const body = bad || zero ? any(["마음흐림", "감동눈물", "화이팅", "걱정"]) : best ? any(["트로피받기", "하트안기", "안아드리기"]) : any(["쌍엄지", "쌍브이", "박수", "양손인사", "폴짝", "부채춤"]); /* 키 큰 화면은 온몸, 낮은 화면은 얼굴(play.css) */
-      P.cover(`<div class="cast one">${P.face(P.kid, face, "mid")}${P.pose(P.kid, body)}<b class="talk">${line}</b></div><h1>${title}</h1><p class="big">${P.n(score)}</p><p><b>${news}</b></p>${lines.map(l => `<p>${l}</p>`).join("")}<div class="extra"></div>${row()}<div class="acts"><button class="btn primary" type="button" data-do="go">한 판 더</button><div class="two"><button class="btn" type="button" data-do="copy">결과 복사</button><a class="btn" href="play.html">다른 게임</a></div></div>`,
-        { go: begin, lv: level, copy: b => P.copy(`쉬는 시간 게임, ${game.title}(${L})\n${copy || `${P.n(score)}점`}\n${P.link}`, b) }, bad ? "bad" : best ? "best" : "", 900);
-      P.tell("end", { cover, bad: bad || zero, best });
+      P.cover(`<div class="cast one">${P.face(P.kid, face, "mid")}${P.pose(P.kid, body)}<b class="talk">${line}</b></div><h1>${title}</h1><p class="big${solo ? " sec" : ""}">${N(score)}</p><p><b>${news}</b></p>${lines.map(l => `<p>${l}</p>`).join("")}<p class="yell">${P.cheer()}</p><div class="extra"></div>${row()}<div class="acts"><button class="btn primary" type="button" data-do="go">한 판 더</button><div class="two"><button class="btn" type="button" data-do="copy">결과 복사</button><a class="btn" href="play.html">다른 게임</a></div></div>`,
+        { go: begin, lv: level, copy: b => P.copy(`쉬는 시간 게임, ${game.title}${solo ? "" : `(${L})`}\n${copy || P.unit(game.id, score)}\n${P.link}`, b) }, bad ? "bad" : best ? "best" : "", 450);
+      P.tell("end", { cover, bad: bad || zero, best }); if (P.ranks) P.ranks(played, cover);
       if (P.after && rec() === game.id) P.after({ id: game.id, title: game.title, lv: played, level: L, score, box: cover.querySelector(".extra") }); /* 순위에 올리기(play-rank.js) */
     };
-    $("#quit").addEventListener("click", () => pause("quit"));
+    /* 위쪽 띠의 소리 단추. M 자를 눌러도 된다 */
+    const q = $("#quit"), spk = document.createElement("button"), pair = document.createElement("div"); pair.className = "lft"; q.before(pair); pair.append(q); if (SN) { spk.type = "button"; spk.className = "spk"; pair.append(spk); P.setSound === undefined || (spk.innerHTML = SPK(snd()), spk.setAttribute("aria-label", snd() ? "소리 끄기" : "소리 켜기")); spk.addEventListener("click", () => { P.soundToggle(); spk.blur(); }); addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M" || e.key === "ㅡ") && !e.repeat && !(e.target.closest && e.target.closest("input"))) P.soundToggle(); }); }
+    q.addEventListener("click", () => pause("quit"));
     document.addEventListener("visibilitychange", () => { if (!document.hidden) return; if (state === "play") pause("away"); else if (state === "count") { if (cancel) cancel(); if (back) { state = "play"; pause("away"); } else ready(); } });
     addEventListener("keydown", e => { if (e.key === "Escape") pause("quit"); });
-    wear("미소"); ready(); return { ready, end, pause, mine: () => { const m = cover && cover.querySelector(".mine"); if (m) m.innerHTML = mine(); }, kids: () => game.kids || KID, get state() { return state; }, get level() { return state === "ready" ? lv : played; } };
+    P.renew = () => { const m = cover && cover.querySelector(".mine"); if (m) m.innerHTML = mine(); }; wear("미소"); ready(); return { ready, end, pause, mine: P.renew, kids: () => game.kids || KID, get state() { return state; }, get level() { return state === "ready" ? lv : played; } };
   };
   return P;
 })();

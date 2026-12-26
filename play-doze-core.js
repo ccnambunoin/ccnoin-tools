@@ -3,9 +3,9 @@
   const N = 9, TIME = 60, KID = ["dia", "koni", "ru"];
   /* gap: 조는 사람이 나오는 사이(처음 → 끝, 초). nap: 깨울 수 있는 시간. most: 한꺼번에 조는 수. open: 눈 뜨고 자는 비율. fake: 하품만 하고 마는 비율. yawn: 하품하는 시간. life: 놓쳐도 되는 횟수 */
   const LEVELS = {
-    easy: { gap: [1.1, .52], nap: [2.3, 1.35], most: 3, open: .1, fake: .1, yawn: .75, life: 5, loss: 10 },
-    normal: { gap: [.82, .37], nap: [1.75, .98], most: 4, open: .25, fake: .22, yawn: .6, life: 4, loss: 15 },
-    hard: { gap: [.68, .3], nap: [1.4, .78], most: 5, open: .4, fake: .34, yawn: .45, life: 3, loss: 20 }
+    easy: { gap: [1.25, 1], nap: [3, 2.5], most: 2, open: 0, fake: 0, yawn: .9, life: 6, loss: 5 },
+    normal: { gap: [1, .76], nap: [2.2, 1.75], most: 3, open: .1, fake: .1, yawn: .75, life: 5, loss: 10 },
+    hard: { gap: [.78, .56], nap: [1.75, 1.3], most: 4, open: .22, fake: .2, yawn: .6, life: 4, loss: 15 }
   };
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   /* 자리의 상태. awake: 멀쩡, yawn: 하품, nap: 자는 중, woke: 방금 깸, sulk: 안 졸았는데 눌려서 삐짐, busted: 깨우지 못해 들킴 */

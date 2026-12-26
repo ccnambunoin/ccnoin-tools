@@ -10,13 +10,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=5">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=2">
+<link rel="stylesheet" href="play.css?v=3">
 <style>
 /* 게임 고르는 화면. 카드마다 그 게임의 색과 그 게임에 실제로 나오는 장면을 씁니다 */
 body.look{background:var(--mat)}
 .hi{position:relative;overflow:hidden;background:var(--sky);border-bottom:4px solid var(--ln)}
 .hi::before{content:"";position:absolute;left:50%;top:70%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(var(--ray) 0 8.85deg,transparent 9deg 17.85deg,var(--ray) 18deg)}
-.hi .wrap{position:relative;padding-top:14px;display:grid;justify-items:center;text-align:center}
+.hi .wrap{position:relative;padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
 .hi nav{justify-self:stretch;display:flex;justify-content:space-between;gap:10px}.hi nav .btn{min-height:46px;padding:4px 16px;background:var(--page);font-size:1.0625rem}
 .hi .pt{font-size:clamp(2.5rem,8.5vw,4.25rem);margin:8px 0 12px}
 .hi p{margin:0;padding:5px 18px;background:#fff;border:3px solid var(--ln);border-radius:18px;font-size:1.125rem;line-height:1.35}
@@ -32,35 +32,38 @@ main.wrap{padding-top:28px!important;padding-bottom:44px}
 .games p{margin:3px 0 10px;color:var(--soft);font-size:1.0625rem;line-height:1.35}
 .games .me,.games .no1{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:1.0625rem;line-height:1.35}.games .me{margin-top:auto}.games .me strong{font:400 1.25rem/1.1 var(--title);margin-left:4px;font-variant-numeric:tabular-nums}
 .games .no1{margin:0 0 6px;padding:4px 12px;background:#ffe14d;border:2.5px solid var(--ln);border-radius:12px;color:var(--ink);justify-content:space-between;overflow-wrap:anywhere}.games .no1:empty{display:none}
+.cup{display:flex;align-items:center;gap:4px 14px;margin:0 0 26px;padding:6px 20px 6px 10px;background:#ffe14d;border:4px solid var(--ln);border-radius:26px;box-shadow:0 7px 0 var(--ln);color:var(--ink);text-decoration:none;transition:transform .12s,box-shadow .12s}.cup:hover{transform:translateY(-3px);box-shadow:0 10px 0 var(--ln)}.cup:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ln)}.cup:focus-visible{outline:4px solid var(--hot);outline-offset:5px}.cup .fc{--s:96px}.cup span{display:grid;gap:2px;min-width:0}.cup b{font:400 1.375rem/1.25 var(--title);text-wrap:balance}.cup small{font-size:1.0625rem;line-height:1.35}
 .memo{margin:30px 0 0;color:var(--soft);max-width:44em}
 @media (max-width:900px){.games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.games a{border-width:3px;border-radius:20px}.games a>svg{border-bottom-width:3px}.games div{padding:9px 11px 11px}.games h2{font-size:clamp(1.1875rem,5.4vw,1.625rem)}.games p{font-size:1rem;margin-bottom:7px}}
-@media (max-width:560px){main.wrap{padding-top:20px!important}.games .me span:not(:last-child){display:none}.games .no1{padding:3px 8px;font-size:.9375rem}.memo{margin-top:24px}}
+@media (max-width:560px){.cup{margin-bottom:20px;padding-right:14px;border-width:3px}.cup .fc{--s:70px}.cup b{font-size:1.125rem}.cup small{font-size:1rem}main.wrap{padding-top:20px!important}.games .me span:not(:last-child){display:none}.games .no1{padding:3px 8px;font-size:.9375rem}.memo{margin-top:24px}}
 </style>
 </head>
 <body class="look g-home">
 <header class="hi"><div class="wrap">
-  <nav aria-label="다른 화면"><a class="btn" href="index.html">업무도구함으로</a><a class="btn" id="board" href="play-rank.html" hidden>순위판</a></nav>
+  <nav aria-label="다른 화면"><a class="btn" href="index.html">업무도구함으로</a><a class="btn" href="play-rank.html">명예의 전당</a></nav>
   <h1 class="pt">쉬는 시간 게임</h1>
   <p id="tip">한 판 하고 힘내요!</p>
   <div class="cast" id="cast" aria-hidden="true"></div>
 </div></header>
 <main class="wrap">
+  <a class="cup" href="play-rank.html"><i class="fc" id="cup" aria-hidden="true"></i><span><b id="gift"></b><small id="sum"></small></span></a>
   <ul class="games" id="games"></ul>
-  <p class="memo" id="memo">점수는 지금 쓰는 기기에만 남아요. 이름을 묻거나 다른 곳으로 보내지 않아요.</p>
+  <p class="memo" id="memo">점수는 이 기기에 저장돼요.</p>
 </main>
-<script src="play.js?v=2"></script>
-<script src="play-rank.js?v=1"></script>
-<script src="play-art.js?v=1"></script>
+<script src="play.js?v=3"></script>
+<script src="play-rank.js?v=2"></script>
+<script src="play-art.js?v=2"></script>
 <script>
 (() => {
   const G = ART, $ = s => document.querySelector(s);
   $("#cast").innerHTML = PLAY.KID.map((k, i) => [k, PLAY.any(["메롱", "배꼽웃음", "의기양양", "윙크", "신남", "사랑", "반가움", "하트보내기", "축하나팔", "별눈"]), i === 1 ? "mid" : ""]).map(a => PLAY.face(...a)).join("");
-  $("#tip").textContent = PLAY.any(["한 판 하고 힘내요!", "오늘도 수고 많아요!", "잠깐 쉬었다 가요~", "같이 놀자!"]);
-  $("#games").innerHTML = RANK.GAMES.map(([id, t]) => { const b = Object.entries(PLAY.LEVELS).map(([k, n]) => [n, PLAY.best(id, k)]).filter(a => a[1] !== null); return `<li><a class="g-${id}" href="play-${id}.html"><svg viewBox="0 0 340 230" aria-hidden="true">${G[id][1]}</svg><div><h2>${t}</h2><p>${G[id][0]}</p><span class="no1" data-no1="${id}"></span><span class="me">${b.length ? "내 최고 " + b.map(a => `<span>${a[0]}<strong>${PLAY.n(a[1])}</strong></span>`).join("") : "한번 해 봐요!"}</span></div></a></li>`; }).join("");
+  $("#tip").textContent = PLAY.cheer(); $("#cup").outerHTML = PLAY.face("koni", "축하나팔"); $("#gift").textContent = RANK.GIFT;
+  const sum = d => { const [n, by] = RANK.mine(d), left = RANK.GAMES.filter(([g]) => !by[g]).length; $("#sum").textContent = n ? `내 종합 점수 ${PLAY.n(n)}점${left ? `, 아직 안 해 본 게임 ${left}개` : ""}` : "여섯 게임 점수를 모두 더해요"; }; sum();
+  $("#games").innerHTML = RANK.GAMES.map(([id, t]) => { const one = PLAY.TIMED.includes(id), b = PLAY.levels(id).map(k => [one ? "" : PLAY.LEVELS[k], PLAY.best(id, k)]).filter(a => a[1] !== null); return `<li><a class="g-${id}" href="play-${id}.html"><svg viewBox="0 0 340 230" aria-hidden="true">${G[id][1]}</svg><div><h2>${t}</h2><p>${G[id][0]}</p><span class="no1" data-no1="${id}"></span><span class="me">${b.length ? "내 최고 " + b.map(a => `<span>${a[0]}<strong>${PLAY.show(id, a[1])}</strong></span>`).join("") : "한번 해 봐요!"}</span></div></a></li>`; }).join("");
   /* 순위판이 켜져 있으면 게임마다 이번 주 1등(사람이 있는 가장 어려운 난이도) */
   if (RANK.on) {
-    $("#board").hidden = false; $("#memo").textContent = "내 기록은 지금 쓰는 기기에 남아요. 순위에 올리면 별명과 점수, 기기를 구별하는 번호만 저장하고, 여덟 주 뒤에 지워요.";
-    RANK.load().then(d => { if (d.ok) for (const [id] of RANK.GAMES) { const lv = ["hard", "normal", "easy"].find(k => d.now[`${id}.${k}`]?.top.length); if (lv) $(`[data-no1=${id}]`).innerHTML = `<span>${PLAY.LEVELS[lv]} 1등 ${RANK.esc(d.now[`${id}.${lv}`].top[0][0])}</span><span>${PLAY.n(d.now[`${id}.${lv}`].top[0][1])}</span>`; } });
+    $("#memo").textContent = "순위에 올리면 별명, 점수, 기기 번호가 저장되고 8주 뒤에 지워져요. 실명은 쓰지 마세요.";
+    RANK.load().then(d => { if (d.ok) sum(d.now); if (d.ok) for (const [id] of RANK.GAMES) { const lv = ["hard", "normal", "easy"].find(k => d.now[`${id}.${k}`]?.top.length); if (lv) $(`[data-no1=${id}]`).innerHTML = `<span>${PLAY.TIMED.includes(id) ? "" : PLAY.LEVELS[lv] + " "}1등 ${RANK.esc(d.now[`${id}.${lv}`].top[0][0])}</span><span>${PLAY.show(id, Number(d.now[`${id}.${lv}`].top[0][1]) || 0)}</span>`; } });
   }
   /* 게임에서 뒤로 돌아오면 새 점수를 보여 준다 */
   addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
