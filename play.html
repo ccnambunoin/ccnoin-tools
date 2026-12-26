@@ -4,54 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>쉬는 시간 게임 | 업무도구함</title>
-<meta name="theme-color" content="#a4c95c" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2a4022" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#a4c95c">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="play-font.css?v=1">
+<link rel="stylesheet" href="play.css?v=2">
 <style>
-/* 게임 고르는 화면. 그림마다 그 게임에 실제로 나오는 장면을 씁니다. */
-main{padding-top:36px!important;padding-bottom:44px}
-.games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 30px}
-.games a{display:block;color:inherit;text-decoration:none}
-.games .scene{display:block;width:100%;height:auto;aspect-ratio:340/230;border-radius:var(--shape);overflow:hidden}
-.games h2{margin:14px 0 2px;font-size:1.375rem;letter-spacing:-.045em;line-height:1.3}
-.games p{margin:0;color:var(--soft)}
-.games .me{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:12px}
-.games .me b{flex:1;min-width:0;font-size:1.0625rem;display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}.games .me b span{white-space:nowrap}.games .me b strong{font-size:1.375rem;letter-spacing:-.03em;margin-left:4px;font-variant-numeric:tabular-nums}
-.games .go{flex:none;min-height:48px;padding:0 22px;display:inline-flex;align-items:center;background:var(--brand);color:var(--on-brand);font-weight:700;border-radius:10px 20px 10px 2px}
-.games a:hover .go{filter:brightness(1.1)}.games a:hover h2{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
-.memo{margin:36px 0 0;color:var(--soft);max-width:44em}
-@media (max-width:900px){.games{grid-template-columns:minmax(0,1fr);gap:26px}.games a{display:grid;grid-template-columns:minmax(120px,38%) minmax(0,1fr);gap:0 18px;align-items:start}.games h2{margin-top:0}}
-@media (max-width:560px){main{padding-top:22px!important}.games a{grid-template-columns:minmax(0,1fr)}.games .scene{aspect-ratio:340/222}.games h2{margin-top:10px}}
+/* 게임 고르는 화면. 카드마다 그 게임의 색과 그 게임에 실제로 나오는 장면을 씁니다 */
+body.look{background:var(--mat)}
+.hi{position:relative;overflow:hidden;background:var(--sky);border-bottom:4px solid var(--ln)}
+.hi::before{content:"";position:absolute;left:50%;top:70%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(var(--ray) 0 8.85deg,transparent 9deg 17.85deg,var(--ray) 18deg)}
+.hi .wrap{position:relative;padding-top:14px;display:grid;justify-items:center;text-align:center}
+.hi nav{justify-self:stretch;display:flex;justify-content:space-between;gap:10px}.hi nav .btn{min-height:46px;padding:4px 16px;background:var(--page);font-size:1.0625rem}
+.hi .pt{font-size:clamp(2.5rem,8.5vw,4.25rem);margin:8px 0 12px}
+.hi p{margin:0;padding:5px 18px;background:#fff;border:3px solid var(--ln);border-radius:18px;font-size:1.125rem;line-height:1.35}
+.hi .cast{margin:2px 0 -20px}.hi .cast .fc{--s:clamp(120px,19vw,190px)}.hi .cast .mid{--s:clamp(160px,26vw,260px)}
+main.wrap{padding-top:28px!important;padding-bottom:44px}
+.games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 24px}
+.games a{display:grid;grid-template-rows:auto 1fr;height:100%;color:var(--ink);text-decoration:none;background:var(--page);border:4px solid var(--ln);border-radius:26px;overflow:hidden;box-shadow:0 7px 0 var(--ln);transition:transform .12s,box-shadow .12s}
+.games a:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 11px 0 var(--ln)}.games a:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ln)}
+.games a:focus-visible{outline:4px solid var(--hot);outline-offset:5px}
+.games a>svg{display:block;width:100%;height:auto;border-bottom:4px solid var(--ln)}
+.games div{display:flex;flex-direction:column;padding:12px 16px 14px}
+.games h2{margin:0;font:400 1.75rem/1.15 var(--title);text-wrap:balance}
+.games p{margin:3px 0 10px;color:var(--soft);font-size:1.0625rem;line-height:1.35}
+.games .me,.games .no1{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:1.0625rem;line-height:1.35}.games .me{margin-top:auto}.games .me strong{font:400 1.25rem/1.1 var(--title);margin-left:4px;font-variant-numeric:tabular-nums}
+.games .no1{margin:0 0 6px;padding:4px 12px;background:#ffe14d;border:2.5px solid var(--ln);border-radius:12px;color:var(--ink);justify-content:space-between;overflow-wrap:anywhere}.games .no1:empty{display:none}
+.memo{margin:30px 0 0;color:var(--soft);max-width:44em}
+@media (max-width:900px){.games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.games a{border-width:3px;border-radius:20px}.games a>svg{border-bottom-width:3px}.games div{padding:9px 11px 11px}.games h2{font-size:clamp(1.1875rem,5.4vw,1.625rem)}.games p{font-size:1rem;margin-bottom:7px}}
+@media (max-width:560px){main.wrap{padding-top:20px!important}.games .me span:not(:last-child){display:none}.games .no1{padding:3px 8px;font-size:.9375rem}.memo{margin-top:24px}}
 </style>
 </head>
-<body>
-<nav class="th-bar" aria-label="업무도구함"><div class="wrap"><a class="th-go" href="index.html" title="도구가 모두 보이는 첫 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/></svg>홈으로</a><a class="th-home" href="index.html" tabindex="-1" aria-hidden="true"><img src="img/emblem.png" alt="" width="38" height="36"><span><i>춘천남부노인복지관 </i>업무도구함</span></a></div></nav>
-<header class="th" data-tool="play"><div class="wrap">
-  <h1>쉬는 시간 게임</h1>
-  <p class="lead">한 판에 1~3분, 난이도는 쉬움, 보통, 어려움 세 가지예요.</p>
+<body class="look g-home">
+<header class="hi"><div class="wrap">
+  <nav aria-label="다른 화면"><a class="btn" href="index.html">업무도구함으로</a><a class="btn" id="board" href="play-rank.html" hidden>순위판</a></nav>
+  <h1 class="pt">쉬는 시간 게임</h1>
+  <p id="tip">한 판 하고 힘내요!</p>
+  <div class="cast" id="cast" aria-hidden="true"></div>
 </div></header>
 <main class="wrap">
   <ul class="games" id="games"></ul>
-  <p class="memo">점수는 지금 쓰는 기기에만 남아요. 이름을 묻거나 다른 곳으로 보내지 않아요.</p>
+  <p class="memo" id="memo">점수는 지금 쓰는 기기에만 남아요. 이름을 묻거나 다른 곳으로 보내지 않아요.</p>
 </main>
-<script src="play.js?v=1"></script>
-<script src="shared.js?v=1"></script>
-<script src="tools.js?v=5"></script>
-<script src="tool.js?v=5"></script>
+<script src="play.js?v=2"></script>
+<script src="play-rank.js?v=1"></script>
+<script src="play-art.js?v=1"></script>
 <script>
 (() => {
-  const L = "#24451f", F = 'font-family="var(--font)" font-weight="700" text-anchor="middle"';
-  /* 서류 묶기: 합 10이 되는 7과 3을 묶고 도장을 찍은 순간 */
-  const N = [4, 1, 6, 2, 8, 5, 7, 3, 9, 1, 2, 8, 5, 6, 4], paper = (n, i) => { const x = 40 + (i % 5) * 54, y = 28 + Math.floor(i / 5) * 60; return `<path d="M${x + 4} ${y + 4}h44v50h-44z" fill="#fff" stroke="${L}" stroke-width="2.5"/><path d="M${x} ${y}h34l10 10v40h-44z" fill="#fff" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x + 34} ${y}v10h10" fill="none" stroke="${L}" stroke-width="2.5"/><text x="${x + 21}" y="${y + 35}" font-size="26" fill="${L}" ${F}>${n}</text>`; };
-  const docs = `<rect width="340" height="230" fill="var(--f-lime)"/>${N.map(paper).join("")}<rect x="88" y="82" width="112" height="62" rx="12" fill="#75b45344" stroke="#376b33" stroke-width="5"/><g transform="rotate(-12 232 158)"><circle cx="232" cy="158" r="41" fill="#ffffffd9" stroke="#e24a33" stroke-width="6"/><circle cx="232" cy="158" r="32" fill="none" stroke="#e24a33" stroke-width="2"/><text x="232" y="168" font-size="28" fill="#e24a33" ${F}>결재</text></g>`;
-  const it = (i, x, y, s, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><svg x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" viewBox="${i * 128} 0 128 128"><image href="play/items.webp" width="640" height="128"/></svg></g>`;
-  const dodge = `<rect width="340" height="230" fill="#dcebf1"/><g fill="#c4dae2"><rect x="24" y="52" width="70" height="16" rx="8"/><rect x="232" y="34" width="82" height="16" rx="8"/><rect x="250" y="130" width="60" height="14" rx="7"/></g><rect y="204" width="340" height="30" fill="#c2e077"/><path d="M0 204h340" stroke="${L}" stroke-width="2.5"/><image href="play/run-dia.webp" x="112" y="70" width="108" height="138"/>${it(0, 72, 112, 58, -14)}${it(1, 262, 86, 62, 10)}${it(2, 126, 40, 50, 22)}${it(3, 298, 164, 50, -8)}<g><path d="M176 22h112a15 15 0 0 1 0 30h-98l-14 9z" fill="#fff" stroke="${L}" stroke-width="2.5" stroke-linejoin="round" transform="translate(0 -8)"/><text x="236" y="35" font-size="17" fill="${L}" ${F}>잠깐만요~</text></g>`;
-  const spot = `<rect width="340" height="230" fill="var(--f-blush)"/>${["a", "b"].map((k, i) => `<svg x="${i ? 172 : 0}" y="0" width="168" height="230" viewBox="365 235 595 815" preserveAspectRatio="xMidYMid slice"><image href="play/spot/office-${k}.webp" width="1440" height="1088"/></svg>`).join("")}<path d="M170 0v230" stroke="#fff" stroke-width="8"/><ellipse cx="258" cy="86" rx="62" ry="56" fill="none" stroke="#fff" stroke-width="10"/><ellipse cx="258" cy="86" rx="62" ry="56" fill="none" stroke="#cb410b" stroke-width="5"/>`;
-  const G = [["docs", "열 장 묶어 결재", "합이 10이 되게 서류를 묶어 도장 쾅! 90초", docs], ["dodge", "금요일 5시 59분", "쏟아지는 일감을 피해 6시까지 버티기", dodge], ["spot", "틀린그림찾기", "그림 세 쌍, 숨은 곳은 할 때마다 바뀌어요", spot]];
-  document.querySelector("#games").innerHTML = G.map(([id, t, d, s]) => { const b = Object.entries(PLAY.LEVELS).map(([k, n]) => [n, PLAY.best(id, k)]).filter(a => a[1] !== null); return `<li><a href="play-${id}.html"><svg class="scene" viewBox="0 0 340 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg><div><h2>${t}</h2><p>${d}</p><div class="me"><b>${b.length ? b.map(a => `<span>${a[0]}<strong>${PLAY.n(a[1])}</strong></span>`).join("") : "아직 안 해 봤어요"}</b><span class="go">${b.length ? "또 하기" : "해 보기"}</span></div></div></a></li>`; }).join("");
+  const G = ART, $ = s => document.querySelector(s);
+  $("#cast").innerHTML = PLAY.KID.map((k, i) => [k, PLAY.any(["메롱", "배꼽웃음", "의기양양", "윙크", "신남", "사랑", "반가움", "하트보내기", "축하나팔", "별눈"]), i === 1 ? "mid" : ""]).map(a => PLAY.face(...a)).join("");
+  $("#tip").textContent = PLAY.any(["한 판 하고 힘내요!", "오늘도 수고 많아요!", "잠깐 쉬었다 가요~", "같이 놀자!"]);
+  $("#games").innerHTML = RANK.GAMES.map(([id, t]) => { const b = Object.entries(PLAY.LEVELS).map(([k, n]) => [n, PLAY.best(id, k)]).filter(a => a[1] !== null); return `<li><a class="g-${id}" href="play-${id}.html"><svg viewBox="0 0 340 230" aria-hidden="true">${G[id][1]}</svg><div><h2>${t}</h2><p>${G[id][0]}</p><span class="no1" data-no1="${id}"></span><span class="me">${b.length ? "내 최고 " + b.map(a => `<span>${a[0]}<strong>${PLAY.n(a[1])}</strong></span>`).join("") : "한번 해 봐요!"}</span></div></a></li>`; }).join("");
+  /* 순위판이 켜져 있으면 게임마다 이번 주 1등(사람이 있는 가장 어려운 난이도) */
+  if (RANK.on) {
+    $("#board").hidden = false; $("#memo").textContent = "내 기록은 지금 쓰는 기기에 남아요. 순위에 올리면 별명과 점수, 기기를 구별하는 번호만 저장하고, 여덟 주 뒤에 지워요.";
+    RANK.load().then(d => { if (d.ok) for (const [id] of RANK.GAMES) { const lv = ["hard", "normal", "easy"].find(k => d.now[`${id}.${k}`]?.top.length); if (lv) $(`[data-no1=${id}]`).innerHTML = `<span>${PLAY.LEVELS[lv]} 1등 ${RANK.esc(d.now[`${id}.${lv}`].top[0][0])}</span><span>${PLAY.n(d.now[`${id}.${lv}`].top[0][1])}</span>`; } });
+  }
   /* 게임에서 뒤로 돌아오면 새 점수를 보여 준다 */
   addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 })();

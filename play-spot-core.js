@@ -1,12 +1,12 @@
 /* 틀린그림찾기: 화면과 상관없는 규칙. 그림마다 다른 곳을 열네 군데쯤 만들어 두고, 할 때마다 몇 곳을 뽑아 두 장에 섞어 넣는다 */
 (root => {
-  const PICS = 3, REST = 1500;
-  /* count: 그림마다 숨길 곳. time: 한 그림 시간. wrong: 이만큼 잘못 누르면 다음 그림. loss: 잘못 누르면 깎이는 점수.
+  const PICS = 3;
+  /* count: 그림마다 숨길 곳. time: 한 그림 시간. loss, late: 잘못 누르면 깎이는 점수와 시간(ms). 멈추거나 다음 그림으로 넘기지는 않는다.
      heavy: 차례마다 어려운 정도(v 1~3)별로 덜 뽑히는 값. apart: 덜 나온 곳을 같은 어려움끼리만 견준다(한쪽으로 치우친 난이도에서, 안 나온 어려운 곳이 쌓였다가 쉬운 판에 튀어나오지 않게). again: 한 그림만 할 때 이번 판에 나온 곳을 미루는 정도 */
   const LEVELS = {
-    easy: { count: [3, 4, 5], time: 60000, wrong: 5, loss: 10, apart: true, again: 1, heavy: [{ 1: 0, 2: .3, 3: 9 }, { 1: 0, 2: .2, 3: 9 }, { 1: .1, 2: 0, 3: 2.2 }] },
-    normal: { count: [5, 7, 9], time: 60000, wrong: 5, loss: 20, apart: false, again: 1, heavy: [{ 1: 0, 2: .15, 3: .9 }, { 1: .6, 2: 0, 3: .1 }, { 1: 1, 2: .3, 3: 0 }] },
-    hard: { count: [7, 8, 9], time: 45000, wrong: 3, loss: 30, apart: true, again: 1.8, heavy: [{ 1: 1.5, 2: .5, 3: 0 }, { 1: 1.5, 2: .5, 3: 0 }, { 1: 1.5, 2: .5, 3: 0 }] }
+    easy: { count: [5, 7, 9], time: 60000, loss: 20, late: 2000, apart: false, again: 1, heavy: [{ 1: 0, 2: .15, 3: .9 }, { 1: .6, 2: 0, 3: .1 }, { 1: 1, 2: .3, 3: 0 }] },
+    normal: { count: [7, 8, 9], time: 45000, loss: 30, late: 3000, apart: true, again: 1.8, heavy: [{ 1: 1.5, 2: .5, 3: 0 }, { 1: 1.5, 2: .5, 3: 0 }, { 1: 1.5, 2: .5, 3: 0 }] },
+    hard: { count: [8, 9, 10], time: 35000, loss: 50, late: 4000, apart: true, again: 1.8, heavy: [{ 1: 2.5, 2: .7, 3: 0 }, { 1: 2.5, 2: .7, 3: 0 }, { 1: 2, 2: .7, 3: 0 }] }
   };
   /* used: 자리마다 나온 횟수. 덜 나온 곳을 앞세우되 많이 흔든다(너무 고르게 하면 두 판마다 같은 묶음이 돌아온다). now: 이번 판에 나온 횟수(한 그림만 할 때), 두 번까지만. last: 지난번 같은 차례에 나온 자리들, 되도록 피한다. side: 바뀐 모습이 들어갈 그림(0, 1) */
   const pick = (p, n, heavy, used, rnd, now = [], last = [], { apart, again } = LEVELS.normal) => {
@@ -53,5 +53,5 @@
     close(left) { if (this.done) return; this.done = true; const bonus = this.left ? 0 : Math.floor(left / 200); this.score += bonus; this.last = { id: this.pic.id, size: this.size, found: this.found.size, wrong: this.wrong, bonus }; this.log.push(this.last); }
     next() { if (this.at + 1 >= this.order.length) return false; this.at++; this.open(); return true; }
   }
-  root.SPOT = { LEVELS, PICS, REST, pick, mix, lay, files, radius, find, Game };
+  root.SPOT = { LEVELS, PICS, pick, mix, lay, files, radius, find, Game };
 })(typeof window !== "undefined" ? window : globalThis);

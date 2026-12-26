@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>순위판 | 쉬는 시간 게임</title>
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="tool.css?v=5">
+<link rel="stylesheet" href="play-font.css?v=1">
+<link rel="stylesheet" href="play.css?v=2">
+<style>
+/* 순위판: 시상대에 1~3등, 그 아래 20등까지. 바탕색은 고른 게임의 색 */
+body.look{min-height:100vh;min-height:100dvh;background:var(--sky);transition:background .25s}
+.top{display:flex;align-items:center;gap:12px;max-width:720px;margin:auto;padding:14px 16px 0}.top .btn{min-height:46px;padding:4px 16px;background:var(--page);font-size:1.0625rem}
+main{max-width:720px;margin:auto;padding:14px 16px 48px;display:grid;gap:14px}
+.pt{text-align:center;margin-bottom:8px}
+.gm{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0;padding:0;border:0}
+.gm button{display:grid;justify-items:center;align-content:start;gap:1px;padding:6px 2px 7px;border:3px solid var(--ln);border-radius:16px;background:var(--page);color:var(--ink);font-size:1rem;line-height:1.2}
+.gm .fc{--s:60px}.gm [aria-pressed=true]{background:var(--ln);color:#fff}
+.board{background:var(--page);border:3px solid var(--ln);border-radius:22px;padding:16px 16px 18px;min-height:380px}
+.wk{display:flex;justify-content:center;gap:6px 22px;margin:0 0 6px}.wk button{min-height:44px;padding:0 4px;border:0;border-bottom:4px solid transparent;background:none;color:var(--soft);font-size:1.125rem}.wk [aria-pressed=true]{color:var(--ink);border-color:var(--hot)}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;max-width:520px;margin:8px auto 0;padding:0;list-style:none;border-bottom:3px solid var(--ln)}
+.pod li{display:grid;justify-items:center;text-align:center;min-width:0}.pod .fc{--s:92px;margin-bottom:-7px;z-index:1}.pod li:first-child .fc{--s:124px;margin-bottom:-9px}
+.pod li:nth-child(1){order:2}.pod li:nth-child(2){order:1}.pod li:nth-child(3){order:3}
+.pod div{width:100%;border:3px solid var(--ln);border-bottom:0;border-radius:14px 14px 0 0;padding:9px 4px 8px;background:#ffd23f}.pod li:nth-child(1) div{padding-bottom:44px}.pod li:nth-child(2) div{background:#dfe6ea;padding-bottom:22px}.pod li:nth-child(3) div{background:#f0b27a}
+.pod em,.rest em{font:400 1.75rem/1 var(--title)}.pod b,.rest b{display:block;font-size:1.125rem;line-height:1.25;overflow-wrap:anywhere}.pod strong{font:400 1.375rem/1.15 var(--title);font-variant-numeric:tabular-nums}
+.rest{list-style:none;margin:0 auto;padding:0;max-width:520px}.rest li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;align-items:center;min-height:46px;padding:4px 10px;border-bottom:2px dashed var(--rule)}.rest em{font-size:1.25rem}.rest strong{font:400 1.25rem/1 var(--title);font-variant-numeric:tabular-nums}
+.rest .me{background:#fff0a8;border-radius:12px;border-bottom-color:transparent}.pod .me b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:var(--hot)}
+.none{display:grid;justify-items:center;gap:8px;padding:24px 0 8px;text-align:center;font-size:1.1875rem}.none .fc{--s:150px}.none p{margin:0}.none .btn{min-width:200px;margin:8px 0 5px}
+.sum{margin:12px 0 0;text-align:center;color:var(--soft)}
+.mine{background:var(--page);border:3px solid var(--ln);border-radius:22px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.mine p{margin:0}.mine>p:first-child{flex:1 1 200px;font-size:1.125rem}.mine button{min-height:46px;padding:4px 16px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink)}.mine input{flex:1 1 150px;min-width:0;height:46px;padding:0 12px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink);font-size:1.125rem}.mine form{display:contents}.mine .memo{flex-basis:100%;color:var(--soft)}.mine .say{flex-basis:100%;color:var(--warn)}.mine .say:empty{display:none}
+@media (max-width:560px){.gm{grid-template-columns:repeat(3,1fr)}.gm button{grid-template-columns:auto 1fr;justify-items:start;align-items:center;align-content:center;gap:4px;padding:2px 6px 2px 2px;min-height:50px;text-align:left;font-size:.9375rem;line-height:1.15}.gm .fc{--s:44px}.board{padding:12px 10px 16px}.pod .fc{--s:76px}.pod li:first-child .fc{--s:104px}}
+</style>
+</head>
+<body class="look g-docs">
+<div class="top"><a class="btn" href="play.html">게임 고르기로</a></div>
+<main>
+  <h1 class="pt">순위판</h1>
+  <div class="gm" id="gm" role="group" aria-label="게임"></div>
+  <div class="lv" id="lv" role="group" aria-label="난이도"></div>
+  <section class="board" aria-label="순위"><div class="wk" id="wk" role="group" aria-label="언제"><button type="button" data-wk="now" aria-pressed="true">이번 주</button><button type="button" data-wk="last" aria-pressed="false">지난주</button></div><div id="list" aria-live="polite"></div></section>
+  <section class="mine" id="mine" aria-label="내 별명"></section>
+</main>
+<script src="play.js?v=2"></script>
+<script src="play-rank.js?v=1"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), P = PLAY, R = RANK, q = new URLSearchParams(location.search), SHORT = { docs: "결재", dodge: "퇴근", spot: "틀린그림", doze: "졸지 마", pass: "도장", lunch: "도시락" }, WHO = { docs: ["dia", "의기양양"], dodge: ["koni", "턱빠짐"], spot: ["ru", "별눈"], doze: ["dia", "영혼가출"], pass: ["koni", "버럭"], lunch: ["ru", "배꼽웃음"] };
+  let game = SHORT[q.get("game")] ? q.get("game") : "docs", lv = P.LEVELS[q.get("lv")] ? q.get("lv") : "normal", wk = "now", data = null, again = false;
+  $("#gm").innerHTML = R.GAMES.map(([id]) => `<button type="button" data-game="${id}">${P.face(...WHO[id])}${SHORT[id]}</button>`).join("");
+  $("#lv").innerHTML = Object.entries(P.LEVELS).map(([k, t]) => `<button type="button" data-lv="${k}">${t}</button>`).join("");
+  const FACES = [["dia", "별눈"], ["koni", "의기양양"], ["ru", "웃음"]], none = (kid, face, text, btn) => `<div class="none">${P.face(kid, face)}<p>${text}</p>${btn || ""}</div>`;
+  const list = () => {
+    document.body.className = `look g-${game}`; document.querySelectorAll("[data-game]").forEach(b => b.setAttribute("aria-pressed", b.dataset.game === game)); document.querySelectorAll("[data-lv]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lv === lv)); document.querySelectorAll("[data-wk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.wk === wk));
+    const name = R.GAMES.find(g => g[0] === game)[1], play = `<a class="btn primary" href="play-${game}.html?lv=${lv}">${name} 하러 가기</a>`;
+    if (!R.on) { $("#list").innerHTML = none("ru", "미소", "순위판을 준비하고 있어요", `<a class="btn primary" href="play.html">게임 고르기</a>`); return; }
+    if (!data) { $("#list").innerHTML = none("dia", "미소", "순위를 가져오고 있어요"); return; }
+    if (!data.ok) { $("#list").innerHTML = none("koni", "눈물폭포", R.why(data.code), `<button class="btn primary" type="button" data-again>다시 불러오기</button>`); return; }
+    const d = data[wk][`${game}.${lv}`], mine = R.nick();
+    if (!d || !d.top.length) { $("#list").innerHTML = wk === "now" ? none("ru", "의기양양", `${P.LEVELS[lv]} 난이도는 아직 비어 있어요<br>지금 올리면 1등이에요!`, play) : none("koni", "삐침", "지난주에는 올린 점수가 없어요"); return; }
+    let rank = 0, last = null; const row = d.top.map(([n, s], i) => { if (s !== last) { rank = i + 1; last = s; } return { rank, n: String(n), s: Number(s) || 0, me: n === mine }; }), one = r => `<b>${R.esc(r.n)}</b><strong>${P.n(r.s)}</strong>`;
+    $("#list").innerHTML = `<ol class="pod">${row.slice(0, 3).map((r, i) => `<li class="${r.me ? "me" : ""}">${P.face(...FACES[i])}<div><em>${r.rank}등</em>${one(r)}</div></li>`).join("")}</ol>${row.length > 3 ? `<ol class="rest" start="4">${row.slice(3).map(r => `<li class="${r.me ? "me" : ""}"><em>${r.rank}</em>${one(r)}</li>`).join("")}</ol>` : ""}<p class="sum">${d.n > row.length ? `${P.n(d.n)}명 가운데 ${row.length}등까지 보여요` : `${P.n(d.n)}명이 올렸어요`}${wk === "now" ? ", 월요일마다 새로 시작해요" : ""}</p>`;
+  };
+  const load = async () => { if (!R.on || again) return; again = true; const d = await R.load(); again = false; if (d.ok || !data || !data.ok) data = d; list(); };
+  const who = (edit = false, say = "") => {
+    const n = R.nick(), m = $("#mine"); m.hidden = !R.on; if (!R.on) return;
+    if (edit) { m.innerHTML = `<form novalidate><input id="nick" type="text" aria-label="새 별명" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 커피요정" value="${R.esc(n)}"><button type="submit">정하기</button><p class="say" role="alert">${say}</p></form><p class="memo">이름은 적지 마세요. 이미 올린 점수의 별명도 함께 바뀌어요.</p>`; const f = m.querySelector("form"); f.nick.focus(); f.addEventListener("submit", async e => { e.preventDefault(); const say = f.querySelector(".say"), b = f.querySelector("button"), v = R.tidy(f.nick.value), no = R.check(v); if (no) { say.textContent = no; return; } if (v === n) { who(); return; } b.disabled = true; say.textContent = "바꾸는 중이에요"; const r = await R.rename(v); if (!r.ok) { b.disabled = false; say.textContent = R.why(r.code); return; } who(); list(); load(); }); return; }
+    if (edit === null) { m.innerHTML = `<p>올린 점수도 지울까요?</p><button type="button" data-wipe>점수도 지우기</button><button type="button" data-leave>점수는 남기기</button><button type="button" data-keep>취소</button><p class="memo" role="alert">${say || "어느 쪽이든 앞으로는 점수를 올리지 않아요."}</p>`; return; }
+    m.innerHTML = n ? `<p>내 별명 <b>${R.esc(n)}</b></p><button type="button" data-edit>바꾸기</button><button type="button" data-stop>그만 올리기</button><p class="memo">별명과 점수, 기기를 구별하는 번호만 저장해요. 언제 했는지는 남기지 않고, 여덟 주 뒤에 지워요.</p>` : `<p>아직 별명이 없어요</p><button type="button" data-edit>별명 정하기</button><p class="memo">정하지 않으면 점수가 올라가지 않아요.</p>`;
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; const s = b.dataset;
+    if (s.game) game = s.game; else if (s.lv) lv = s.lv; else if (s.wk) wk = s.wk; else if ("again" in s) { data = null; list(); load(); return; } else if ("edit" in s) { who(true); return; } else if ("stop" in s) { who(null); return; } else if ("keep" in s) { who(); return; } else if ("leave" in s) { R.forget(); who(); list(); return; } else if ("wipe" in s) { b.disabled = true; R.leave().then(r => { if (r.ok) { who(); list(); load(); } else who(null, R.why(r.code)); }); return; } else return;
+    history.replaceState(null, "", `?game=${game}&lv=${lv}`); list();
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  list(); who(); load();
+})();
+</script>
+</body>
+</html>
