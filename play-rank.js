@@ -4,7 +4,7 @@
   WHERE 가 비어 있으면 순위와 관련된 화면은 모두 숨습니다.
 */
 window.RANK = (() => {
-  const WHERE = ""; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
+  const WHERE = "https://script.google.com/macros/s/AKfycby3kVINwg3q22CuVR9IFWhVewNCjj4P1d-WrOaKmixEH1HdYOQI181vi12LT0ea7y8n/exec"; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
   const P = window.PLAY, R = { on: /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 };
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
   R.GAMES = [["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"]];
