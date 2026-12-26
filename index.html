@@ -95,6 +95,10 @@ ul,ol{list-style:none}
 .pg{border-bottom:1px solid var(--rule)}.pg:first-of-type{margin-top:12px}.pg summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none}.pg summary::-webkit-details-marker{display:none}.pg summary::after{content:"+";margin-left:auto;font-size:1.25rem;color:var(--soft)}.pg[open] summary::after{content:"−"}
 .pg ul{display:grid;gap:8px;padding-bottom:16px}.pg li{padding-left:16px;position:relative}.pg li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:2px 5px 2px 1px;background:var(--leaf)}
 .dlg h4{margin:22px 0 0;font-size:1rem}
+.pg .by{display:block;margin-top:2px;font-size:.875rem;color:var(--soft)}.pg .by a,.src a{color:inherit;text-underline-offset:3px;padding-block:3px}.pg .by a:hover{color:var(--ink)}
+.pvtop{margin-top:14px;padding:12px 14px;border-radius:3px 3px 18px 3px;background:var(--note);color:var(--note-ink);font-size:.9375rem;line-height:1.5}.pvtop .txt{color:inherit;font-size:inherit;font-weight:700;min-height:28px}
+#pvSrc{outline:0;scroll-margin-top:20px}.srcnote{margin-top:4px;font-size:.9375rem;color:var(--soft)}
+.src{display:grid;gap:14px;margin-top:14px;font-size:.9375rem}.src li{display:grid;gap:1px;padding-left:12px;border-left:3px solid var(--leaf)}.src a{font-size:1rem;font-weight:700;justify-self:start}.src b{font-weight:700;color:var(--brand)}.src span{color:var(--soft)}
 /* 카테고리: 그림 단추. 도구가 10개쯤 될 때부터 나온다. 고른 것은 흰 종이가 되어 아래 도구들과 이어진다 */
 .cats{background:var(--field);color:var(--field-ink)}
 .cats .wrap{display:grid;grid-template-columns:minmax(0,1fr) 240px;column-gap:44px}
@@ -180,6 +184,7 @@ body:not(.many) .top .wrap{min-height:146px}
 .note h2{font-size:1.0625rem;letter-spacing:-.02em}
 .note li{text-wrap:balance;position:relative;padding-left:16px;margin-top:10px;font-size:.9375rem;line-height:1.45}
 .note li::before{content:"";position:absolute;left:0;top:.5em;width:7px;height:7px;border-radius:2px 5px 2px 1px;background:#75b453}
+.note .basis{margin-top:12px;padding-right:74px;font-size:.875rem;line-height:1.4}
 .note .txt{min-width:44px;color:inherit;font-weight:700;font-size:.9375rem;text-decoration-color:currentColor}
 .recent h2{font-size:1rem;font-weight:700;margin-bottom:4px}
 .recent li{position:relative}
@@ -396,6 +401,8 @@ const IDEA = "idea.html";
 
 /* 개인정보 안내 문구. 바꿀 때는 여기만 고치세요.
    side: 화면 한켠에 늘 보이는 세 줄 / groups: '자세히' 창 / states: 도구의 privacy 칸에 적는 이름
+   sources: 근거 자료와 개정일. 법이 바뀌면 rev·no 와 checked(확인한 날), nextDay(다음 개정 시행일)를 함께 고칩니다.
+   groups 의 [문구, "근거", ...] 에서 근거는 "sources 이름:조문"(예: law:제21조). 근거가 없으면 '권하는 습관'으로 보입니다.
    '소속 팀장님' 자리는 개인정보 담당자와 내선이 정해지면 바꿉니다. */
 const PRIVACY = {
   title: "어르신 정보, 이렇게 지켜요",
@@ -403,53 +410,67 @@ const PRIVACY = {
   more: "자세히",
   side: ["‘이름 빼기’가 붙은 도구에는 명부를 넣지 않아요", "AI와 의견 글에는 이름을 빼요", "잘못 보냈다면 바로 알려 주세요"],
   dialogTitle: "개인정보, 이것만 기억해 주세요",
+  basis: "2026. 9. 11. 시행본",
+  checked: "2026. 12. 26.",
+  nextDay: "2027-03-09",
   states: {
     local:  { label: "내 기기에서만",           detail: "넣은 파일과 글은 지금 쓰는 컴퓨터나 휴대폰 안에서만 처리되고 밖으로 전송되지 않습니다." },
     online: { label: "인터넷으로 보냄, 이름 빼기", short: "이름 빼기", detail: "적은 내용이 인터넷으로 전송되고 누구나 볼 수 있습니다. 어르신 이름이나 연락처는 적지 마세요." },
-    ai:     { label: "AI로 보냄, 이름 빼기", short: "이름 빼기",      detail: "묻는 글이 내 Claude 계정을 거쳐 AI 회사로 전송됩니다. 이름, 연락처, 건강 이야기는 빼고 물어보세요." },
+    ai:     { label: "AI로 보냄, 이름 빼기", short: "이름 빼기",      detail: "묻는 글이 내 Claude 계정을 거쳐 외국 AI 회사로 전송됩니다. 이름, 연락처, 건강 이야기는 빼고 물어보세요." },
     check:  { label: "확인 전, 이름 빼기", short: "이름 빼기", detail: "아직 확인하지 않은 도구입니다. 개인정보는 넣지 마세요." }
   },
+  sources: {
+    law:     { name: "개인정보 보호법", rev: "2026. 3. 10. 개정, 2026. 9. 11. 시행", no: "법률 제21445호", url: "https://www.law.go.kr/법령/개인정보보호법", more: "다음 개정은 2027. 3. 9.과 2027. 7. 1.에 시행돼요. AI 개발과 큰 기관의 보호 인증에 관한 내용이에요." },
+    dec:     { name: "개인정보 보호법 시행령", rev: "2026. 11. 10. 개정·시행", no: "대통령령 제36804호", url: "https://www.law.go.kr/법령/개인정보보호법시행령", more: "유출을 알리는 기준은 2026. 9. 10.에 바뀌었어요." },
+    std:     { name: "개인정보의 안전성 확보조치 기준", rev: "2026. 7. 1. 개정·시행", no: "개인정보보호위원회고시 제2026-9호", url: "https://www.law.go.kr/행정규칙/개인정보의안전성확보조치기준" },
+    welfare: { name: "사회복지사업법", rev: "2025. 4. 1. 개정, 2025. 10. 2. 시행", no: "법률 제20883호", url: "https://www.law.go.kr/법령/사회복지사업법" },
+    leak:    { name: "개인정보 유출등 대응 안내서", rev: "2026년 9월판", no: "개인정보보호위원회", url: "https://www.privacy.go.kr/front/bbs/bbsView.do?bbsNo=BBSMSTR_000000000049&bbscttNo=20918" },
+    ai:      { name: "생성형 AI 서비스 이용자를 위한 개인정보 보호 가이드", rev: "2026년 5월판", no: "개인정보보호위원회", url: "https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS074&mCode=C020010000&nttId=12084" },
+    field:   { name: "분야별 개인정보 보호 안내서, 사회복지시설 편", rev: "2024년 12월판", no: "개인정보보호위원회·보건복지부", url: "https://www.privacy.go.kr/front/bbs/bbsView.do?bbsNo=BBSMSTR_000000000049&bbscttNo=20786", more: "2026년 개정 전에 나온 책이라, 유출 부분은 위의 대응 안내서를 봐 주세요." }
+  },
   groups: [
-      {
-          "t": "넣어도 되는 것, 넣으면 안 되는 것",
-          "items": [
-              "이름이 든 명부와 사진은 ‘이름 빼기’ 표시가 없는 도구에만 넣어 주세요.",
-              "주민등록번호, 계좌번호, 건강·상담 기록은 어느 도구에도 넣지 않습니다. 비밀번호도 글이나 파일에 적지 마세요.",
-              "이름을 지워도 사는 곳, 병명, 가족 이야기가 모이면 누구인지 알 수 있어요."
-          ]
-      },
-      {
-          "t": "결과 파일은 이렇게",
-          "items": [
-              "보관할 파일은 정해진 업무 폴더로 옮기고, 이름이 들었다면 비밀번호를 걸어 주세요.",
-              "다운로드 폴더에 남은 복사본은 지우고 휴지통도 비웁니다.",
-              "개인 메일, 개인 메신저, 개인 클라우드로는 보내지 않습니다."
-          ]
-      },
-      {
-          "t": "함께 쓰는 컴퓨터에서는",
-          "items": [
-              "자리를 뜰 때는 윈도우 키와 L을 눌러 화면을 잠가 주세요.",
-              "다 쓰면 내려받은 파일을 지우고, 로그인한 곳은 로그아웃합니다.",
-              "비밀번호 저장을 묻는 창이 뜨면 ‘저장 안 함’을 눌러 주세요."
-          ]
-      },
-      {
-          "t": "AI 도우미에게 물을 때",
-          "items": [
-              "이름, 연락처, 주소, 건강, 가족 이야기를 빼고 물어봐 주세요.",
-              "업무에 써도 되는 AI인지 소속 팀장님께 먼저 확인해 주세요. Claude는 설정의 개인정보 항목에서 대화를 학습에 쓰는 기능을 꺼 두세요.",
-              "대화를 지워도 회사 쪽에 한동안 남을 수 있으니, 처음부터 넣지 않는 것이 안전해요."
-          ]
-      },
-      {
-          "t": "잘못 보냈거나 잃어버렸다면",
-          "items": [
-              "혼자 해결하려 하지 말고 소속 팀장님께 바로 전화해 주세요.",
-              "언제, 무엇을, 어디로 보냈는지 적어 두고 화면을 남겨 주세요.",
-              "복지관은 안 때부터 72시간 안에 당사자께 알려야 해서, 빨리 알려 주시는 것이 가장 큰 도움이에요."
-          ]
-      }
+    { t: "넣어도 되는 것, 넣으면 안 되는 것", items: [
+      ["이름이 든 명부와 사진은 ‘이름 빼기’ 표시가 없는 도구에만 넣어 주세요.", "law:제29조"],
+      ["일에 꼭 필요한 칸만 남기고, 나머지는 지운 뒤에 써 주세요.", "law:제3조"],
+      ["주민등록번호는 법에 근거가 있을 때만 다룰 수 있어요. 계좌번호, 건강·상담 기록과 함께 도구에 넣지 말아 주세요. 가리기 도구로 가릴 때만 괜찮아요.", "law:제24조의2", "law:제23조"],
+      ["이름을 지워도 사는 곳, 병명, 가족 이야기가 모이면 누구인지 알 수 있어요. 그것도 개인정보예요.", "law:제2조"]
+    ] },
+    { t: "파일과 종이는 이렇게", items: [
+      ["보관할 파일은 정해진 업무 폴더로 옮기고, 이름이 들었다면 비밀번호를 걸어 주세요. 주민등록번호가 든 파일은 꼭 걸어야 해요.", "std:제7조"],
+      ["다운로드 폴더에 남은 복사본은 지우고 휴지통도 비웁니다. 종이는 파쇄기에 넣어 주세요.", "law:제21조", "dec:제16조"],
+      ["명부가 든 서류와 USB는 잠기는 곳에 넣어 두세요.", "std:제10조"],
+      ["개인 메일, 개인 메신저, 개인 클라우드로는 보내지 않습니다.", "std:제6조"]
+    ] },
+    { t: "동의와 비밀 지키기", items: [
+      ["어르신 사진을 홈페이지나 소식지에 쓰려면, 어디에 쓰는지 알리고 먼저 동의를 받아 주세요.", "law:제15조"],
+      ["다른 기관에 명단을 넘기기 전에 어르신 동의나 법 근거가 있는지 소속 팀장님께 확인해 주세요.", "law:제17조"],
+      ["일하며 알게 된 어르신 이야기는 밖에서 하지 않아요. 그만둔 뒤에도 지켜야 하고, 어기면 처벌받을 수 있어요.", "welfare:제47조", "law:제59조"]
+    ] },
+    { t: "함께 쓰는 컴퓨터에서는", items: [
+      ["업무 프로그램 아이디는 빌려 쓰지 말고, 각자 자기 것으로 들어가 주세요.", "std:제5조"],
+      ["자리를 뜰 때는 윈도우 키와 L을 눌러 화면을 잠가 주세요."],
+      ["다 쓰면 내려받은 파일을 지우고, 로그인한 곳은 로그아웃합니다."],
+      ["비밀번호는 글이나 파일에 적지 말고, 저장을 묻는 창이 뜨면 ‘저장 안 함’을 눌러 주세요."]
+    ] },
+    { t: "AI 도우미에게 물을 때", items: [
+      ["이름, 연락처, 주소, 건강, 가족 이야기를 빼고 물어봐 주세요. 여러 번 나눠 적어도 모이면 누구인지 드러날 수 있어요.", "ai"],
+      ["업무에 써도 되는 AI인지 소속 팀장님께 먼저 확인해 주세요.", "ai"],
+      ["대화를 AI 학습에 쓰는 기능은 꺼 두세요. Claude는 설정의 개인정보 항목에 있어요.", "ai"],
+      ["대화를 지워도 회사 쪽에 한동안 남고, 외국으로 보내질 수도 있어요. 처음부터 넣지 않는 것이 안전해요.", "ai"]
+    ] },
+    { t: "잘못 보냈거나 잃어버렸다면", items: [
+      ["혼자 해결하려 하지 말고 소속 팀장님께 바로 전화해 주세요.", "leak"],
+      ["잘못 보낸 메일은 바로 회수하고, 안 되면 받은 분께 지워 달라고 부탁해 주세요.", "leak"],
+      ["언제, 무엇을, 어디로 보냈는지 적어 두고 화면을 남겨 주세요.", "leak"],
+      ["한 분의 정보라도 새어 나가면, 복지관은 안 때부터 72시간 안에 그분께 알려야 해요. 빨리 알려 주시는 것이 가장 큰 도움이에요.", "law:제34조", "dec:제39조"],
+      ["주민등록번호나 건강 기록이 새었거나, 1천 명 이상이거나, 해킹이라면 복지관이 72시간 안에 신고도 해야 해요. 궁금한 점은 국번 없이 118에 물어볼 수 있어요.", "dec:제40조", "leak"]
+    ] },
+    { t: "2026년 9월 11일부터 달라진 점", items: [
+      ["새어 나간 때뿐 아니라, 정보가 멋대로 고쳐지거나 못 쓰게 된 때에도 본인께 알려야 해요.", "law:제34조"],
+      ["해킹이 의심되는데 누구 정보인지 가려내기 어려울 때도, 새었을 수 있는 분들께 알려야 해요.", "law:제34조", "dec:제39조의2"],
+      ["알릴 때는 손해배상과 분쟁조정을 받는 방법도 함께 적어야 해요.", "law:제34조"],
+      ["개인정보를 안전하게 지킬 마지막 책임이 기관 대표자에게 있다고 법에 적혔어요.", "law:제30조의3"]
+    ] }
   ]
 };
 
@@ -641,13 +662,20 @@ function openHelp(id) {
     <div class="btns">${t.links.map(l => `<a class="${l === mainLink(t) ? "btn" : "txt"}" ${linkAttrs(t, l)}>${esc(l.label)}</a>`).join("")}<a class="txt" href="${IDEA}?broken=${encodeURIComponent(t.name)}">고장 신고</a>${starTxt(t)}</div>`);
   helpId = id;
 }
+const outLink = (url, name) => `<a href="${esc(encodeURI(url))}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`;
+/* "law:제21조" → 그 조문이 바로 열리는 원문 링크 */
+const byLink = k => { const [id, art] = k.split(":"), s = PRIVACY.sources[id]; return outLink(s.url + (art ? "/" + art : ""), s.name + (art ? " " + art : "")); };
 function openPrivacy() {
   openDlg(`<h3 id="dlgTitle">${esc(PRIVACY.dialogTitle)}</h3>
-    ${PRIVACY.groups.map((g, i) => `<details class="pg"${i ? "" : " open"}><summary>${esc(g.t)}</summary><ul>${g.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`).join("")}
+    <p class="pvtop"><b>개인정보 보호법 ${esc(PRIVACY.basis)} 기준</b><br>${new Date() < new Date(PRIVACY.nextDay + "T00:00:00+09:00") ? `${esc(PRIVACY.checked)}에 원문과 맞춰 봤어요.` : `${esc(PRIVACY.checked)}에 확인한 뒤로 새 개정법이 시행됐어요. 달라진 점은 원문에서 확인해 주세요.`} <button class="txt" type="button" data-src>근거 자료 보기</button></p>
+    ${PRIVACY.groups.map((g, i) => `<details class="pg"${i ? "" : " open"}><summary>${esc(g.t)}</summary><ul>${g.items.map(([x, ...by]) => `<li>${esc(x)}<span class="by">${by.length ? "근거 " + by.map(byLink).join(", ") : "권하는 습관"}</span></li>`).join("")}</ul></details>`).join("")}
     <h4>도구마다 붙은 표시</h4>
     <ul class="plist">${Object.entries(PRIVACY.states).map(([k, p]) => {
       const who = TOOLS.filter(t => stateOf(t) === k && !t.sample).map(t => t.name);
       return who.length ? `<li>${pvIcon(k)}<div><b>${k === "local" ? "표시 없음: " : ""}${esc(p.label)}</b><p>${esc(p.detail)}</p><p class="who">${who.map(esc).join(", ")}</p></div></li>` : ""; }).join("")}</ul>
+    <h4 id="pvSrc" tabindex="-1">근거 자료와 최신 개정일</h4>
+    <p class="srcnote">확인한 날 ${esc(PRIVACY.checked)} 이름을 누르면 원문이 열려요. 법은 언제나 지금 시행 중인 것이 나와요.</p>
+    <ul class="src">${Object.values(PRIVACY.sources).map(s => `<li>${outLink(s.url, s.name)}<b>${esc(s.rev)}</b><span>${esc(s.no)}</span>${s.more ? `<span>${esc(s.more)}</span>` : ""}</li>`).join("")}</ul>
     <div class="btns"><button class="btn" type="button" data-close>알겠어요</button></div>`);
 }
 function say(t, undo) {
@@ -667,7 +695,7 @@ function toggleFav(id, from) {
   if (on) $(box + sel)?.classList.add("pop");
   say(MANY ? on ? "맨 위 ‘내 도구’에 넣었어요" : "별표를 뺐어요" : on ? "별표하고 맨 앞으로 옮겼어요" : "별표를 뺐어요", () => { put(was); move(); });
 }
-$("#note").innerHTML = `<h2>${esc(PRIVACY.title)}</h2><ul>${PRIVACY.side.map(s => `<li>${esc(s)}</li>`).join("")}</ul><button class="txt" type="button" data-privacy>${esc(PRIVACY.more)}</button>`;
+$("#note").innerHTML = `<h2>${esc(PRIVACY.title)}</h2><ul>${PRIVACY.side.map(s => `<li>${esc(s)}</li>`).join("")}</ul><p class="basis">개인정보 보호법<br>${esc(PRIVACY.basis)}</p><button class="txt" type="button" data-privacy>${esc(PRIVACY.more)}</button>`;
 
 $("#phonebar").innerHTML = `<button type="button" data-privacy>${pvIcon("local")}${esc(PRIVACY.bar)}</button>${askEl("", svg("plus") + "의견 남기기")}`;
 
@@ -676,7 +704,7 @@ const setQuery = v => { q.value = v; query = v.trim(); $("#find").classList.togg
 document.addEventListener("click", e => {
   if (e.target === $("#dlg")) return $("#dlg").close();
   if (e.detail > 1 && performance.now() - picked < 600) return e.preventDefault();   /* 두 번 눌러도 새로 나온 그림이 열리지 않게 */
-  const el = e.target.closest("[data-f],[data-star],[data-keep],[data-help],[data-privacy],[data-close],a[data-id]");
+  const el = e.target.closest("[data-f],[data-star],[data-keep],[data-help],[data-privacy],[data-src],[data-close],a[data-id]");
   if (!el) return;
   const d = el.dataset;
   if (d.f) choose(d.f);
@@ -684,6 +712,7 @@ document.addEventListener("click", e => {
   else if (d.star) toggleFav(d.star, el);
   else if (d.help) openHelp(d.help);
   else if ("privacy" in d) openPrivacy();
+  else if ("src" in d) { const h = $("#pvSrc"); h.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); h.focus({ preventScroll: true }); }
   else if ("close" in d) $("#dlg").close();
   else if (d.id) {
     if (find(d.id).sample) { e.preventDefault(); say("시험 화면의 예시 도구라서 열리지 않아요"); return; }
