@@ -7,15 +7,15 @@ window.RANK = (() => {
   const WHERE = "https://script.google.com/macros/s/AKfycby3kVINwg3q22CuVR9IFWhVewNCjj4P1d-WrOaKmixEH1HdYOQI181vi12LT0ea7y8n/exec"; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
   const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 };
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
-  R.GAMES = [["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"], ["bite", "몰래 한 입"]];
-  /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 아홉 게임이면 9000점.
+  R.GAMES = [["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"], ["bite", "몰래 한 입"], ["box", "택배 뜯어라!"]];
+  /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 열 게임이면 10000점.
      그 난이도의 1등 점수(1등이 PAR 보다 낮으면 PAR)와 견준다. PAR 은 꽤 잘한 점수이고, 고치면 직원의견함/Code.gs 의 PAR 도 같이 고친다 */
   R.FULL = { easy: 600, normal: 800, hard: 1000 };
-  R.PAR = { docs: [1700, 1400, 800], dodge: [0, 1200, 0], spot: [2300, 2500, 2500], doze: [1450, 1600, 1850], pass: [2400, 1200, 900], lunch: [1250, 1500, 650], bung: [1500, 1500, 1500], bus: [1500, 1500, 1500], bite: [1500, 1500, 1500] };
+  R.PAR = { docs: [1700, 1400, 800], dodge: [0, 1200, 0], spot: [2300, 2500, 2500], doze: [1450, 1600, 1850], pass: [2400, 1200, 900], lunch: [1250, 1500, 650], bung: [1500, 1500, 1500], bus: [1500, 1500, 1500], bite: [1500, 1500, 1500], box: [2000, 1500, 1250] };
   R.point = (game, lv, score, top = 0) => { const i = ["easy", "normal", "hard"].indexOf(lv), full = P.TIMED.includes(game) ? 1000 : R.FULL[lv]; return Math.round(full * Math.min(1, score / Math.max(1, R.PAR[game][i], top))); };
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
-  R.NEW = ["bung", "bus", "bite"]; /* 고르는 화면에 새 게임 딱지 */
+  R.NEW = ["box"]; /* 고르는 화면에 새 게임 딱지 */
   R.GIFT = "종합 1, 2, 3등 하면 권사원이 쏜다!";
 
   const me = () => { const m = P.read("rank"); return m && typeof m === "object" ? m : {}; }, keep = o => P.write("rank", { ...me(), ...o });
@@ -101,6 +101,7 @@ window.RANK = (() => {
     const up = async nick => {
       live(`<p role="status">순위에 올리는 중</p>`); const r = await R.send(id, lv, score, nick);
       if (r.ok) { if (R.reload) R.reload(); live(`<p role="status"><b class="rank">${r.rank}등</b>이번 주 ${P.TIMED.includes(id) ? "" : level + " "}${r.total}명 중 <span>${esc(nick)}</span></p>${r.sum ? `<p>종합 <b>${r.sum.rank}등</b> ${P.n(r.sum.point)}점</p>` : ""}<p>${see}</p>`); if (r.rank === 1 && r.total > 1 && box.isConnected) { P.sound("win"); P.mood("별눈", 4000); } return; }
+      if (r.code === "bad" && R.NEW.includes(id)) { live(`<p>이 게임 순위는 곧 열려요! 점수는 이 기기에 남았어요.</p><p>${see}</p>`); return; } /* 받는 쪽(Code.gs)이 새 게임을 아직 모를 때 */
       if (r.code === "nick" || r.code === "taken") { ask(R.why(r.code), nick); return; }
       live(`<p role="alert">${R.why(r.code)}</p><p><button type="button">다시 올리기</button>${see}</p>`); const b = box.querySelector("button"); if (b) b.addEventListener("click", () => up(nick));
     };

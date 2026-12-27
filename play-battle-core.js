@@ -8,7 +8,7 @@
   const MAX = 20, GRACE = 6000, QUIET = 20000, READ = 4500, WAIT = 11000, COUNT = 2400;
   /* MAX: 한 방에 많아야. GRACE: 끊겨도 이만큼은 기다려 준다. QUIET: 이만큼 소식이 없으면 나간 것으로 본다. READ: 설명 읽을 시간. WAIT: 늦게 켜지는 사람을 이만큼까지 기다린다. COUNT: 3, 2, 1 */
   /* 한 판이 길어도 이만큼(초). 지나면 그때 점수로 끝낸다 */
-  const LONG = { docs: 130, dodge: 160, spot: { easy: 270, normal: 225, hard: 195 }, doze: 66, pass: 125, lunch: 66, bung: 76, bus: 96, bite: 66 }, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
+  const LONG = { docs: 130, dodge: 160, spot: { easy: 270, normal: 225, hard: 195 }, doze: 66, pass: 125, lunch: 66, bung: 76, bus: 96, bite: 66, box: 70 }, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
   const long = (g, lv) => (typeof LONG[g] === "number" ? LONG[g] : LONG[g][lv]) * 1000;
   const every = n => n <= 4 ? 1000 : n <= 8 ? 1500 : n <= 12 ? 2000 : 4000; /* 사람이 많으면 점수를 띄엄띄엄 알린다 */
   const id = () => [...crypto.getRandomValues(new Uint8Array(10))].map(v => "abcdefghijklmnopqrstuvwxyz0123456789"[v % 36]).join(""), num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v)) || 0));
