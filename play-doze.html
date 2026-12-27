@@ -10,8 +10,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=6">
-<link rel="stylesheet" href="play-crowd.css?v=3">
+<link rel="stylesheet" href="play.css?v=7">
+<link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* 회의실 한 칸: 뒷벽(창문, 화면, 집중도 그래프, 문), 바닥, 책상 세 줄. 크기(--bh 벽, --rh 한 줄, --sw 한 자리, --s 얼굴)는 아래 fit() 이 정한다 */
 .stage{display:block}
@@ -112,12 +112,12 @@
 <i class="tint"></i><i class="dark"></i><i class="tray" id="tray"></i><div class="bits" id="bits" aria-hidden="true"></div>
 </div></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">조는 얼굴을 콕!</p></div>
-<script src="play-sound.js?v=3"></script>
-<script src="play.js?v=6"></script>
-<script src="play-rank.js?v=6"></script>
-<script src="play-art.js?v=4"></script>
-<script src="play-crowd.js?v=4"></script>
-<script src="play-doze-core.js?v=3"></script>
+<script src="play-sound.js?v=4"></script>
+<script src="play.js?v=7"></script>
+<script src="play-rank.js?v=7"></script>
+<script src="play-art.js?v=5"></script>
+<script src="play-crowd.js?v=5"></script>
+<script src="play-doze-core.js?v=4"></script>
 <script>
 (() => {
   const D = DOZE, $ = s => document.querySelector(s), room = $("#room"), stage = $("#stage"), hall = $("#hall"), scr = $("#board"), bits = $("#bits"), tray = $("#tray"), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), still = matchMedia("(prefers-reduced-motion:reduce)").matches, KEYS = () => matchMedia("(hover:hover) and (pointer:fine)").matches;
@@ -170,13 +170,16 @@
   /* ── 회의 ── 앞에서부터 아침, 점심 뒤, 오후, 퇴근 무렵. 칸마다 두 가지 가운데 하나가 나온다. look: 방의 빛깔, at: 시계, d: 책상 위 */
   const MEET = [
     [{ look: "am", n: "월요일 아침 회의", at: [9, 0], d: ["커피", "노트북", "서류", "식빵"], a: ["주말에 뭐 했는지 40분째 발표", "월요일은 왜 이렇게 빨리 오나", "회의를 줄이기 위한 회의", "월요병 치료 방법 찾기", "커피 두 잔째 마셔도 되나", "지난주에 미룬 일 또 미루기", "프린터가 또 화났습니다", "이번 주도 5일인지 다시 세기"] },
-      { look: "snow", n: "눈 온 날 아침 회의", at: [9, 10], d: ["눈사람", "장갑", "코코아", "군고구마"], a: ["밖에 나가서 눈사람 만들까", "눈은 누가 쓸 것인가", "난로 옆자리 제비뽑기", "내일도 눈 오면 어떡하지", "군고구마 반으로 나누는 법", "장갑 한 짝을 찾습니다", "눈싸움 편 나누기"] }],
+      { look: "snow", n: "눈 온 날 아침 회의", at: [9, 10], d: ["눈사람", "장갑", "코코아", "군고구마"], a: ["밖에 나가서 눈사람 만들까", "눈은 누가 쓸 것인가", "난로 옆자리 제비뽑기", "내일도 눈 오면 어떡하지", "군고구마 반으로 나누는 법", "장갑 한 짝을 찾습니다", "눈싸움 편 나누기"] },
+      { look: "am", n: "금요일 아침 회의", at: [9, 5], d: ["커피", "노트북", "서류", "식빵"], a: ["금요일인데 회의가 셋", "주말까지 몇 시간 남았나", "오늘은 왜 이렇게 시계가 느린가", "월요일에 정한 일 이제 시작하기", "다음 주로 미룰 일 고르기", "금요일 점심은 특별해야 하는가", "프린터는 벌써 퇴근했습니다"] }],
     [{ look: "noon", n: "점심 먹고 회의", at: [13, 10], d: ["양치컵", "얼음커피", "손선풍기", "우유"], a: ["오늘 점심 별점 매기기", "식곤증은 옮는 병인가", "내일 점심 미리 정하기", "딱 10분만 불 끄면 안 될까", "배부른데 간식 또 살까", "반찬으로 나온 돈가스 크기", "소화될 때까지 가만히 있기", "누가 커피 쏠 차례인가"] },
       { look: "bloom", n: "벚꽃 핀 날 회의", at: [13, 30], d: ["도시락", "색안경", "꽃병", "사진기"], a: ["이 회의 공원에서 하면 안 되나", "꽃 지기 전에 회의 끝내기", "돗자리는 누가 챙겼나", "창밖만 보는 사람 찾기", "꽃구경 갈 명단 정하기", "사진은 몇 장까지 괜찮나", "꽃잎이 서류에 붙은 건"] }],
     [{ look: "half", n: "3시 반 졸음 회의", at: [15, 30], d: ["힘음료", "휴지", "메모지", "컵탑"], a: ["187쪽 가운데 이제 12쪽", "아까 한 말 다시 하기", "끝난 줄 알았는데 2부 시작", "간식 서랍 누가 비웠나", "에어컨 25도냐 26도냐", "이 회의의 결론은 다음 회의", "잠깐, 처음부터 다시 볼까요", "글자 1포인트만 키우기"] },
       { look: "rain", n: "비 오는 오후 회의", at: [15, 50], d: ["우산", "장화", "부침개", "수건"], a: ["비 오니까 부침개 먹을까", "우산이 하나 모자랍니다", "빗소리가 자장가 같은 건", "내 우산 누가 가져갔나", "젖은 양말 말리는 법", "창문은 누가 닫았나", "퇴근할 때만 비 오는 이유"] }],
     [{ look: "dusk", n: "퇴근 5분 전 회의", at: [17, 55], d: ["가방", "열쇠", "자명종", "운동화"], a: ["마지막으로 딱 한 가지만 더", "잠깐이면 돼요(30분째)", "아, 그리고 하나 더", "질문 있으신 분?(제발 없길)", "가방 먼저 싼 사람 누구", "내일 할 일을 지금 정하기", "오늘 회의가 몇 번째였지", "컴퓨터는 벌써 껐는데요"] },
       { look: "night", n: "금요일 퇴근 전 회의", at: [17, 57], d: ["여행가방", "튜브", "통닭", "모자"], a: ["주말에 뭐 할지 40분째 발표", "월요일의 나에게 맡기기", "치킨은 몇 시에 시킬까", "금요일에 이 회의 누가 잡았나", "눈치 안 보고 일어나는 법", "주말이 이틀뿐인 까닭", "막차 시간 다 같이 외우기"] }]];
+  /* 하루가 이어지게 네 칸을 한꺼번에 고른다: 월요일(보통, 벚꽃, 비)이거나 금요일(보통, 비, 벚꽃) */
+  const DAY = [[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [2, 0, 0, 1], [2, 0, 1, 1], [2, 1, 0, 1]];
   const SIGN = ["회의 중", "또 회의 중", "아직도 회의 중", "제발 끝"], FILM = ["로딩 중… 99%", "소리가 안 나와요", "뒤에 잘 보이세요?", "케이블 좀 흔들어 봐요", "업데이트 3% 완료", "비밀번호가 뭐였더라", "어? 아까는 됐는데", "화면이 옆으로 누웠어요", "다시 껐다 켜 볼게요"];
 
   /* ── 말 ── [말, 그때 얼굴]. 한 번 나온 말은 다 돌 때까지 다시 나오지 않는다 */
@@ -236,7 +239,7 @@
   const goods = (i, k) => { const it = part[i].it; it.classList.add("off"); it.k = k; setTimeout(() => { if (it.k !== k) return; it.style.backgroundImage = ITEM[k]; it.classList.remove("off"); }, still ? 0 : 160); };
   const enter = (m, n, now) => { cur = m; hall.classList.remove("am", "snow", "noon", "bloom", "half", "rain", "dusk", "night"); hall.classList.add(m.look); const min = m.at[0] * 60 + m.at[1]; $("#hh").style.transform = `rotate(${min / 2}deg)`; $("#hm").style.transform = `rotate(${min * 6}deg)`; $("#sign").textContent = SIGN[n]; const D4 = seats.map((_, i) => m.d[i % 4]).sort(() => Math.random() - .5); seats.forEach((_, i) => { if (now) { part[i].it.k = D4[i]; part[i].it.style.backgroundImage = ITEM[D4[i]]; part[i].it.classList.remove("off"); } else setTimeout(() => goods(i, D4[i]), i * 45); }); agenda(m); };
   const draw = () => { /* 게임 시계만 보고 그린다: 멈췄다 이어도 그대로 */
-    const g = game; if (!g) return; const e = g.ev, m = g.mode, left = D.TIME - g.t; if (hall.dataset.ev !== m) { hall.dataset.ev = m; hall.classList.toggle("hot", m === "hot"); }
+    const g = game; if (!g) return; const e = g.ev, m = g.mode, left = g.left; if (hall.dataset.ev !== m) { hall.dataset.ev = m; hall.classList.toggle("hot", m === "hot"); }
     $("#cup").style.transform = `scaleX(${g.hot ? Math.max(0, (g.hot - g.t) / D.HOT) : Math.min(1, g.cup / g.lv.cup)})`;
     if (fin) write(fin === "clear" ? "gold" : "lilac", fin === "clear" ? "회의 끝!!" : "쿨쿨쿨…", fin === "clear" ? "박수! 짝짝짝!" : "회의실이 침실이 됐다");
     else if (m === "hot") write("gold", "각성 타임!!", "보이는 대로 마구 콕콕콕!");
@@ -252,14 +255,14 @@
   };
   const heart = on => `<svg width="17" height="16" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17C2 11 1 7.500 1 5.500 1 3 3 1 5.500 1 7.500 1 9 2 10 4c1-2 2.500-3 4.500-3C17 1 19 3 19 5.500c0 2-1 5.500-9 11.500z" fill="${on ? "#e3301b" : "#fff8"}" stroke="#4a2c17" stroke-width="2"/></svg>`;
   let hearts = ""; const hud = () => {
-    const l = game ? D.TIME - game.t : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / D.TIME})`; $("#score").textContent = PLAY.n(game ? game.score : 0);
+    const l = game ? game.left : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / D.TIME})`; $("#score").textContent = PLAY.n(game ? game.score : 0);
     const v = game ? game.lv.life : 4, n = game ? game.life : 4, h = v + "/" + n; if (h !== hearts) { hearts = h; $("#sub").innerHTML = `<span class="sr">기회 ${n}번</span>` + Array.from({ length: v }, (_, i) => heart(i < n)).join(""); }
     if (flow.state === "play") { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec); }
   };
 
   /* ── 벌어진 일 ── */
   const ON = {
-    busted({ i }) { const [x, y] = spot(i), [t, f] = pick("bust", BUST); face[i] = f; speak(i, t, "", 1.1); PLAY.mark(x, y, false); PLAY.sound("bust"); PLAY.boss(pick("shout", SHOUT), 1100); PLAY.mood("턱빠짐"); tip(game.life ? `앗, 들켰다! ${game.life}번 남았다!` : "앗, 다 들켰다!"); },
+    busted({ i, fine }) { const [x, y] = spot(i), [t, f] = pick("bust", BUST); face[i] = f; speak(i, t, "", 1.1); PLAY.mark(x, y, false); PLAY.sound("bust"); PLAY.boss(pick("shout", SHOUT), 1100); PLAY.mood("턱빠짐"); const cut = PLAY.cut(x, y - 30, fine); tip(game.life ? `앗, 들켰다!${cut ? ` ${cut}!` : ""} ${game.life}번 남았다!` : "앗, 다 들켰다!"); },
     part({ part: n }) { enter(plan[n], n); PLAY.sound("door"); PLAY.mood("영혼가출", 900); tip(["", "또 회의? 밥 먹은 게 실수!", "세 번째… 눈꺼풀이 무겁다!", "마지막 회의! 조금만 더!"][n]); },
     hot() { seats.forEach((_, i) => { hush(i); face[i] = "별눈"; }); snd("jolt", "coffee"); PLAY.tell("win", "각성 타임!!"); PLAY.mood("별눈", 2600); tip("커피 완충! 마구 콕콕콕!"); const [x, y] = [L.W / 2, L.H * .5]; toss(x, y, 14, 2.6); },
     cool() { snd("sigh", "yawn"); tip(pick("cool", ["후… 다시 회의 시작!", "커피 끝! 또 모으자!", "눈이 뻑뻑하다! 다시 콕콕!"])); },
@@ -281,7 +284,7 @@
   const hit = i => {
     if (flow.state !== "play" || !game || game.over) return; const had = game.score, r = game.tap(i); if (!r) return; const [x, y] = spot(i), [mx, my] = mid(i);
     if (r.free) { speak(i, PLAY.any(["말똥말똥!", "번쩍번쩍!", "나는 깼다!"]), "", .5); PLAY.sound("pop"); return; }
-    if (r.wrong) { const [t, f] = r.was === "yawn" ? pick("yawn", YAWN) : r.was === "sulk" ? ["그만 찔러~", "눈물폭포"] : pick("mad", MAD, ([t]) => room4(t)); face[i] = f; speak(i, t, "mad", 1); paint(); PLAY.sound("bad"); PLAY.bad(x, y, r.was === "yawn" ? "하품은 봐주자!" : ""); tip(`땡! ${r.was === "yawn" ? "아직 하품 중!" : "안 자던 친구!"}${had > game.score ? ` -${had - game.score}점` : ""}`); hud(); return; }
+    if (r.wrong) { const [t, f] = r.was === "yawn" ? pick("yawn", YAWN) : r.was === "sulk" ? ["그만 찔러~", "눈물폭포"] : pick("mad", MAD, ([t]) => room4(t)); face[i] = f; speak(i, t, "mad", 1); paint(); PLAY.sound("bad"); PLAY.bad(x, y, r.was === "yawn" ? "하품은 봐주자!" : ""); const cut = PLAY.cut(x, y - 30, r.fine); tip(`땡! ${r.was === "yawn" ? "아직 하품 중!" : "안 자던 친구!"}${cut ? ` ${cut}` : ""}${had > game.score ? ` -${had - game.score}점` : ""}`); hud(); return; }
     PLAY.sound("wake", r.streak); PLAY.hit(r.streak); up(i, "+" + r.got); toss(mx, my, r.hot ? 7 : 5, r.hot ? 1.15 : 1);
     if (r.hot) { hush(i); face[i] = "별눈"; }
     else { const [t, f] = r.open ? [PLAY.any(WIDE.filter(room4).concat("앗, 들켰네!")), "당황"] : pick("woke", WOKE, ([t]) => room4(t)); face[i] = f; if (r.open || Math.random() < .78) speak(i, t, "", 1.1); else hush(i); }
@@ -291,7 +294,7 @@
   room.addEventListener("pointerdown", e => { const b = e.target.closest(".seat"); if (!b || e.button > 0) return; e.preventDefault(); hit(+b.dataset.i); });
   room.addEventListener("click", e => { if (e.detail === 0) { const b = e.target.closest(".seat"); if (b) hit(+b.dataset.i); } }); /* 키보드로 고른 자리 */
   /* 숫자 줄은 왼쪽 위부터 1~9, 키패드는 놓인 모양 그대로(7·8·9가 맨 윗줄). Num Lock이 꺼져 있어도 된다 */
-  const PAD = [7, 8, 9, 4, 5, 6, 1, 2, 3], LAB = [...room.querySelectorAll("kbd")], label = pad => LAB.forEach((k, i) => { const s = String(pad ? PAD[i] : i + 1); if (k.textContent !== s) k.textContent = s; });
+  const PAD = [7, 8, 9, 4, 5, 6, 1, 2, 3], LAB = [...room.querySelectorAll("kbd")], label = pad => LAB.forEach((k, i) => { if (!i && PLAY.read("pad") !== pad) PLAY.write("pad", pad); const s = String(pad ? PAD[i] : i + 1); if (k.textContent !== s) k.textContent = s; });
   const seatOf = e => { const m = /^(Digit|Numpad)([1-9])$/.exec(e.code || ""); if (m) return [m[1] === "Numpad" ? PAD.indexOf(+m[2]) : m[2] - 1, m[1] === "Numpad"]; return /^[1-9]$/.test(e.key) ? [e.key - 1, false] : null; };
   addEventListener("keydown", e => { if (e.ctrlKey || e.altKey || e.metaKey || flow.state !== "play") return; const s = seatOf(e); if (!s) return; e.preventDefault(); if (e.repeat) return; label(s[1]); const b = seats[s[0]]; b.classList.add("tap"); setTimeout(() => b.classList.remove("tap"), 120); hit(s[0]); });
   const finish = () => { if (flow.state !== "play" || state !== "wait") return; state = ""; const c = game.clear, q = game.quick < 9 ? Math.max(.1, game.quick).toFixed(1) : 0; flow.end({ score: game.score, title: c ? "회의 끝! 박수!" : "모두 꿈나라행…", bad: !c, say: c ? PLAY.any([...(game.missed ? ["깜짝이야! 그래도 끝났다!"] : ["모두 깨웠어! 잘했어!"]), "덕분에 회의 잘 끝났어!", "이제 간식 먹으러 가자!", "회의록은 누가 썼지?", "다음 회의는 다음 주!"]) : PLAY.any(["괜찮아, 한 번 더!", "푹 잤으니까 다시 하자!", "이번엔 꼭 깨워 줘!", "음냐… 아직 회의 중?"]), lines: [game.woke ? `${game.woke}명 깨움, 최고 ${game.best}명 연속${game.missed ? `, 들킴 ${game.missed}번` : ""}` : `${game.missed ? `들킴 ${game.missed}번. ` : ""}다음 판엔 콕콕 깨우자!`, `회의실 집중도 <b>${game.steady}%</b>${q ? `, 가장 빠른 콕 <b>${q}초</b>` : ""}`] }); };
@@ -301,8 +304,8 @@
   const reset = () => { fin = ""; dots = []; face.fill(null); note.forEach((n, i) => { n.s = null; hush(i); }); bits.replaceChildren(); hall.dataset.ev = ""; hall.classList.remove("hot"); scr.k = ""; tray.style.visibility = "hidden"; $("#focus").setAttribute("d", "M17 41h.1"); };
   flow = PLAY.flow({
     id: "doze", title: "졸지 마!", cast: ["영혼가출", "버럭", "메롱"], kids: ["dia", "koni", "ru"],
-    how: lv => [KEYS() ? "<b>60초</b> 동안 조는 친구를 콕! 숫자키 <b>1~9</b>도 된다" : "<b>60초</b> 동안 조는 친구를 콕 눌러 깨우기!", `안 자는 친구는 <b>-${D.LEVELS[lv].loss}점</b>. ${{ easy: "하품 말고 <b>잠들면</b> 콕!", normal: "하품은 봐주고 <b>눈 뜨고 자면</b> 콕!", hard: "<b>눈 뜨고 자는</b> 친구도 있다!" }[lv]}`, `제때 못 깨우면 들킨다! <b>${{ easy: "여섯", normal: "다섯", hard: "네" }[lv]} 번</b> 들키면 끝!`, "깨우면 커피가 찬다. 다 차면 <b>각성 타임!</b>"],
-    prepare(lv) { game = new D.Game(PLAY.seed(), lv); acc = tick = 0; state = ""; reset(); plan = MEET.map((c, k) => { const F = c.filter(m => m !== was[k]); return PLAY.any(Math.random() < .75 ? F : c); }); was = plan; hall.style.setProperty("--dk", { easy: .55, normal: .76, hard: .82 }[lv]); enter(plan[0], 0, true); tip(KEYS() ? "조는 얼굴을 콕! 숫자키도 OK!" : "조는 얼굴을 콕!"); paint(); draw(); hud(); },
+    how: lv => [KEYS() ? "<b>60초</b> 동안 조는 친구를 콕! 숫자키 <b>1~9</b>도 된다" : "<b>60초</b> 동안 조는 친구를 콕 눌러 깨우기!", `안 자는 친구는 <b>-${D.LEVELS[lv].fine}초, -${D.LEVELS[lv].loss}점</b>. ${{ easy: "하품 말고 <b>잠들면</b> 콕!", normal: "하품은 봐주고 <b>눈 뜨고 자면</b> 콕!", hard: "<b>눈 뜨고 자는</b> 친구도 있다!" }[lv]}`, `제때 못 깨우면 들킨다! <b>${{ easy: "여섯", normal: "다섯", hard: "네" }[lv]} 번</b> 들키면 끝!`, "깨우면 커피가 찬다. 다 차면 <b>각성 타임!</b>"],
+    prepare(lv) { game = new D.Game(PLAY.seed(), lv); acc = tick = 0; state = ""; reset(); { const d = PLAY.any(DAY.filter(x => x !== was)); plan = MEET.map((c, k) => c[d[k]]); was = d; } hall.style.setProperty("--dk", { easy: .55, normal: .76, hard: .82 }[lv]); enter(plan[0], 0, true); tip(KEYS() ? "조는 얼굴을 콕! 숫자키도 OK!" : "조는 얼굴을 콕!"); paint(); draw(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; reset(); paint(); hud(); }
   });
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); addEventListener("resize", fit);

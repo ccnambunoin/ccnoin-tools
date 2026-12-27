@@ -10,8 +10,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=6">
-<link rel="stylesheet" href="play-crowd.css?v=3">
+<link rel="stylesheet" href="play.css?v=7">
+<link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 .stage{display:block;touch-action:none}.gh,.bar,.mas{touch-action:manipulation}
 .stage canvas{position:absolute;z-index:1}
@@ -23,12 +23,12 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 내려다본 주차장. 화살표 앞이 빈 차를 누르면 나갑니다. 방향키로 차를 고르고 스페이스로 출발합니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">화살표 앞이 빈 차부터 콕!</p></div>
-<script src="play-sound.js?v=3"></script>
-<script src="play.js?v=6"></script>
-<script src="play-rank.js?v=6"></script>
-<script src="play-art.js?v=4"></script>
-<script src="play-crowd.js?v=4"></script>
-<script src="play-bus-core.js?v=1"></script>
+<script src="play-sound.js?v=4"></script>
+<script src="play.js?v=7"></script>
+<script src="play-rank.js?v=7"></script>
+<script src="play-art.js?v=5"></script>
+<script src="play-crowd.js?v=5"></script>
+<script src="play-bus-core.js?v=2"></script>
 <script>
 (() => {
   const D = BUS, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', M = .45, ACC = 44, TAU = Math.PI * 2; /* M: 주차장 둘레 길의 너비(칸). ACC: 차가 빨라지는 정도(칸/초/초) */
@@ -37,7 +37,7 @@
   const PLACE = [
     { n: "복지관 주차장", lot: "#b9c9bf", road: "#dbe7df", line: "#fff", bush: "#6fb05f" }, { n: "풍물시장 주차장", lot: "#e6cba2", road: "#f5e6cb", line: "#fffaf0", bush: "#e98b4b" },
     { n: "남춘천역 주차장", lot: "#b4c4da", road: "#dce5f1", line: "#fff", bush: "#5f9fd0" }, { n: "공지천 주차장", lot: "#b5d9a4", road: "#dff0d5", line: "#fff", bush: "#ff9dbb", dot: "#ffd3df" },
-    { n: "의암호 주차장", lot: "#a3d3de", road: "#d8eff4", line: "#fff", bush: "#3f9fb5", dot: "#c7e9f0" }, { n: "소양강 눈밭 주차장", lot: "#d3dfec", road: "#f3f8fd", line: "#fff", bush: "#fff", dot: "#fff" },
+    { n: "의암호 주차장", lot: "#a3d3de", road: "#d8eff4", line: "#fff", bush: "#3f9fb5", dot: "#c7e9f0" }, { n: "소양강 주차장", lot: "#c9c3e0", road: "#ebe7f6", line: "#fff", bush: "#8fb765", dot: "#dcd7ee" },
     { n: "구봉산 밤 주차장", lot: "#59649a", road: "#7682b8", line: "#aab3dc", bush: "#3f7d5c", dot: "#ffe9a8", night: true }];
   const PAINT = ["#ea5b45", "#4f93e3", "#3bb58f", "#aa74dc", "#ff93b3", "#68c3e6"], LONG = ["#3f9fd6", "#36ab7b", "#e8684f"], CAT = [["#fff", "#e9a350"], ["#b9b4b8", "#8d868e"], ["#5b4a4a", "#5b4a4a"]];
   let game = null, raf = 0, last = 0, vt = 0, c = 60, dpr = 1, bx = 0, by = 0, ex = 0, eyT = 0, eyB = 0, flip = false, VW = 6, VH = 7, bg = null, old = null, oldAt = -1e9, sprites = {}, seen = new WeakMap(), go = [], puff = [], boom = [], bits = [], cats = [], ghost = [], sel = null, keyed = false, shake = -1e9, over = 0, tick = 0, idle = 0, place = PLACE[0], order = [], wide = false, was = false;
@@ -46,7 +46,7 @@
 
   /* ── 크기 ── 휴대폰 세로는 세운 주차장, 넓은 화면은 눕힌 주차장. 차가 더 크게 나오는 쪽으로 */
   const fit = () => {
-    const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const a = game ? game.W : 6, b = game ? game.H : 7, size = (p, q) => Math.min(w / (p + 2 * M), (h - 2) / (q + 2 * M), 102);
+    const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const a = game ? game.W : 6, b = game ? game.H : 7, size = (p, q) => Math.min(w / (p + 2 * M), (h - 2) / (q + 2 * M), w > h ? Math.max(102, h * .13) : 102);
     flip = size(b, a) > size(a, b) * 1.02; VW = flip ? b : a; VH = flip ? a : b; c = size(VW, VH); const W = (VW + 2 * M) * c, H = (VH + 2 * M) * c, spare = h - H; bx = (w - W) / 2 + M * c; by = (spare > 86 && bx < 130 ? Math.max(3, Math.min((spare - 128) / 2, 46)) : spare / 2) + M * c;
     ex = Math.min(1.1 * c, bx - M * c); eyT = Math.min(1.1 * c, by - M * c); eyB = Math.min(1.1 * c, h - by - (VH + M) * c); dpr = Math.min(2.5, devicePixelRatio || 1); const CW = W + 2 * ex, CH = H + eyT + eyB;
     cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); cv.style.cssText = `width:${CW}px;height:${CH}px;left:${bx - M * c - ex}px;top:${by - M * c - eyT}px`; sprites = {}; old = null; ground(); draw(); if (PLAY.replace) PLAY.replace();
@@ -128,7 +128,7 @@
       const s = st(k), age = t - s.born; if (age < 0) return; let [x, y] = mid(k), size = age < 200 ? 1 - (1 - age / 200) ** 2 * .75 + Math.sin(age / 200 * Math.PI) * .1 : 1, sx = 1, mood = 0; const [a, b] = dirV(k), j = t - s.jolt; if (j < 380 && !still) { const q = Math.sin(j / 30) * .06 * (1 - j / 380) + (j < 90 ? .07 * Math.sin(j / 90 * Math.PI) : 0); x += s.jd[0] * q; y += s.jd[1] * q; size *= 1 + .05 * Math.sin(Math.min(1, j / 160) * Math.PI); }
       if (s.bump) { const B = s.bump, h = reach(B) * 1000, q = t - B.t; if (q < h) { const f = .5 * ACC * (q / 1000) ** 2; x += a * f; y += b * f; sx = 1.05; } else if (q < h + 300) { const z = (q - h) / 300, f = B.far * (1 - z) ** 2 * (1 + .3 * Math.sin(z * 9) * (1 - z)); x += a * f; y += b * f; mood = 1; sx = q - h < 90 ? .86 : 1; } else if (q < h + 620) mood = 1; else s.bump = null; s.at = [x, y]; if (s.bump) { top.push([k, x, y, { s: size, sx, mood }]); return; } }
       if (k === hint) { const q = Math.sin((t - idle) / 90) * .035; if (!still) { x += a * q; y += b * q; } ring(k, x, y, "#3dff8f", Math.max(4, c * .07), .95); }
-      if (lit && !k.cat && !game.ahead(k).by) ring(k, x, y, "#3dff8f", Math.max(4, c * .085) * (still ? 1 : 1.1 + .25 * Math.sin(t / 160)));
+      if (lit && game.lv.show && k === hintCar()) ring(k, x, y, "#3dff8f", Math.max(4, c * .085) * (still ? 1 : 1.1 + .25 * Math.sin(t / 160)));
       car(k, x, y, { s: size, sx, mood: j < 420 && j > 0 ? 1 : 0 }); extra(k, x, y, size); if (t - s.warn < 620) ring(k, x, y, "#ffe14d", Math.max(4, c * .08), Math.min(1, (620 - (t - s.warn)) / 160));
     });
     top.forEach(([k, x, y, o]) => { car(k, x, y, o); extra(k, x, y, 1); }); if (keyed && sel && game.cars.includes(sel)) { const [x, y] = st(sel).at || mid(sel); ring(sel, x, y, "#ff5a3c", Math.max(4, c * .08), 1, still ? 0 : .03 + .03 * Math.sin(t / 130)); }
@@ -145,7 +145,7 @@
   const NTH = ["첫", "두 번째", "세 번째", "네 번째", "다섯 번째"], nth = n => (NTH[n] || n + 1 + "번째") + " 주차장";
   const hud = () => { const l = game ? game.left : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / D.TIME})`; $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = game && game.streak > 2 ? `${game.streak}연속!` : nth(game ? game.no : 0); if (flow.state === "play" && !over) { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec); } };
   /* 새 주차장: 차들이 왼쪽 위부터 톡톡 튀어나온다. 다 나오기 전에도 누를 수 있다 */
-  const arrive = first => { order = order.length ? order : PLACE.slice(1).sort(() => Math.random() - .5); if (!first) { old = bg; oldAt = vt; } place = first ? PLACE[0] : order.shift(); game.cars.forEach(k => { k.pet = k.cat; const [x, y] = mid(k); st(k).born = first ? -1e9 : vt + (x + y) * 13; }); hinted = null; idle = vt; };
+  const arrive = first => { order = order.length ? order : [...PLACE.slice(1, -1).sort(() => Math.random() - .5), PLACE[PLACE.length - 1]]; /* 밤 주차장은 맨 끝에 */ if (!first) { old = bg; oldAt = vt; } place = first ? PLACE[0] : order.shift(); game.cars.forEach(k => { k.pet = k.cat; const [x, y] = mid(k); st(k).born = first ? -1e9 : vt + (x + y) * 13; }); hinted = null; idle = vt; };
   const loop = t => {
     if (flow.state !== "play") return; const sec = Math.min(.5, (t - last) / 1000); last = t; vt += sec * 1000; if (!over) { game.run(sec); game.events.splice(0).forEach(() => { over = vt; PLAY.sound("ring"); tip("땡! 시간 끝!"); const [x, y] = at(VW / 2, VH / 2); PLAY.say(x, y + 30, "땡! 시간 끝!", "별눈"); }); }
     /* 콩: 앞차에 닿는 순간 */
@@ -166,7 +166,7 @@
     snd("vroom", "swish"); PLAY.sound("good", Math.min(11, 1 + (r.streak - 1) % 10)); PLAY.hit(r.streak); PLAY.plus(X, Y, "+" + r.got);
     if (k.van) { PLAY.sound("horn"); if (r.on) { PLAY.sound("coffee"); party(x, y, 14); cheer(X, Y, PLAY.any(["정시 출발!!", "송영차 나갑니다!", "칼같이 출발!"]), PLAY.any(["별눈", "신남", "축하나팔"])); PLAY.mood("별눈", 1100); tip("정시 출발! 보너스 챙겼다!"); } else tip("송영차 출발! 조금 늦었다!"); }
     else if (!r.green && !r.clear && !game.lit) tip(r.streak % 10 > 4 ? `초록불까지 ${10 - r.streak % 10}대!` : r.streak > 1 ? PLAY.any(["부릉~!", "잘 빠진다!", "다음 차, 빵빵!", "그렇지! 쭉쭉 가자!"]) : "좋아, 이어서 가자!");
-    if (r.green) { snd("green", "rule"); PLAY.mood("신남", 1500); tip("초록불! 반짝이는 차 고고!"); if (!k.van) cheer(X, Y, "초록불 타임!!", "신남"); }
+    if (r.green) { snd("green", "rule"); PLAY.mood("신남", 1500); tip(game.lv.show ? "초록불! 반짝이는 차 고고!" : "초록불! 지금 빼면 점수 덤!"); if (!k.van) cheer(X, Y, "초록불 타임!!", "신남"); }
     if (r.clear) { arrive(false); ground(); PLAY.sound("go"); party(VW / 2, VH / 2, 22); PLAY.say(bx + VW * c / 2, by + 4, r.clear.neat ? `한 번도 안 콩! +${r.clear.got}` : `싹 비웠다! +${r.clear.got}`); PLAY.mood(PLAY.any(["의기양양", "축하나팔", "배꼽웃음"]), 1200); tip(`${place.n} 도착!`); if (keyed) sel = near(x, y); }
     else if (keyed && (sel === k || !game.cars.includes(sel))) sel = near(x, y);
     hud();
@@ -190,14 +190,14 @@
 
   const finish = () => {
     if (flow.state !== "play" || !over) return; cancelAnimationFrame(raf); over = 0; const n = game.out, m = game.cleared, low = n < 20;
-    flow.end({ score: game.score, title: low ? "아직 꽉 막혔다…" : n >= 110 ? "주차장의 전설!" : m >= 3 ? "주차장 싹 비웠다!" : "길이 뻥 뚫렸다!", bad: low, say: low ? PLAY.any(["바깥쪽부터 보면 돼!", "화살표 앞만 봐 봐!"]) : n >= 110 ? "우와, 신호등이야?!" : n >= 60 ? PLAY.any(["빵빵! 안전 운전!", "막힘이 없네!"]) : PLAY.any(["부릉부릉, 잘했어!", "한 판 더 빼자!"]), lines: [`차 ${n}대 출발!${game.ontime ? ` 정시 송영 ${game.ontime}번,` : ""} 최고 ${game.best}연속`] });
+    flow.end({ score: game.score, title: low ? "아직 꽉 막혔다…" : n >= 110 ? "주차장의 전설!" : m >= 3 ? "주차장 싹 비웠다!" : "길이 뻥 뚫렸다!", bad: low, say: low ? PLAY.any(["바깥쪽부터 보면 돼!", "화살표 앞만 봐 봐!"]) : n >= 110 ? "우와, 주차 박사야?!" : n >= 60 ? PLAY.any(["빵빵! 안전 운전!", "막힘이 없네!"]) : PLAY.any(["부릉부릉, 잘했어!", "한 판 더 빼자!"]), lines: [`차 ${n}대 출발!${game.ontime ? ` 정시 송영 ${game.ontime}번,` : ""} 최고 ${game.best}연속`] });
   };
   /* 끝난 다음 잠깐 사이에 그만하기를 누르거나 화면을 떠나도 점수는 남긴다 */
   $("#quit").addEventListener("click", finish, true); addEventListener("keydown", e => { if (e.key === "Escape") finish(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) finish(); }, true);
   const run = () => { last = performance.now(); cv.focus({ preventScroll: true }); raf = requestAnimationFrame(loop); }, wipe = () => { go = []; puff = []; boom = []; bits = []; cats = []; ghost = []; sel = null; keyed = false; over = tick = 0; shake = oldAt = -1e9; old = null; };
   const flow = PLAY.flow({
     id: "bus", title: "송영차 나갑니다!", cast: ["신남", "별눈", "메롱"], kids: ["dia", "ru", "koni"],
-    how: lv => ["<b>90초!</b> 화살표 <b>앞이 빈 차</b>를 콕! 부릉~", `막힌 차를 누르면 콩! <b>${D.LEVELS[lv].fine}초 날아간다</b>`, "<b>노란 송영차</b>는 시계가 다 돌기 전에!", { easy: "막히면 살짝 알려 준다! 10대 연속이면 <b>초록불 타임!</b>", normal: "10대 연속 안 막히면 <b>초록불 타임!</b>", hard: "꽉꽉 찼다! 송영차도 두 대! 10대 연속이면 <b>초록불 타임!</b>" }[lv]],
+    how: lv => ["<b>90초!</b> 화살표 <b>앞이 빈 차</b>를 콕! 부릉~", `막힌 차를 누르면 콩! <b>${D.LEVELS[lv].fine}초 날아간다</b>`, "<b>노란 송영차</b>는 시계가 다 돌기 전에!", { easy: "막히면 살짝 알려 준다! 10대 연속이면 <b>초록불 덤!</b>", normal: "주차장이 넓어졌다! 10대 연속이면 <b>초록불 덤!</b>", hard: "넓고 꽉꽉! 송영차도 두 대! 10대 연속이면 <b>초록불 덤!</b>" }[lv]],
     prepare(lv) { wide = innerWidth > innerHeight && innerHeight < 480; game = new D.Game(PLAY.seed(), lv, wide); wipe(); order = []; arrive(true); tip(KEYS && innerWidth > 600 ? "화살표 앞이 빈 차부터 콕! 방향키도 OK!" : "화살표 앞이 빈 차부터 콕!"); fit(); hud(); },
     start: () => { idle = vt; run(); }, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; wipe(); place = PLACE[0]; ground(); draw(); hud(); }
   });

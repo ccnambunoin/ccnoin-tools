@@ -10,22 +10,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=6">
-<link rel="stylesheet" href="play-crowd.css?v=3">
-<style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}</style>
+<link rel="stylesheet" href="play.css?v=7">
+<link rel="stylesheet" href="play-crowd.css?v=4">
+<style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}.home .ac,.home .mini{visibility:hidden}</style>
 </head>
 <body class="game g-dodge">
 <header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">0.0초</b><div class="sc"><strong id="score">생명 1</strong><span id="sub">2층 사무실</span></div></div></header>
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 떨어지는 일감을 좌우로 피하는 화면. 왼쪽, 오른쪽 방향키로 움직입니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로 끌어서 피해!</p></div>
-<script src="play-sound.js?v=3"></script>
-<script src="play.js?v=6"></script>
-<script src="play-rank.js?v=6"></script>
-<script src="play-art.js?v=4"></script>
-<script src="play-crowd.js?v=4"></script>
-<script src="play-dodge-core.js?v=5"></script>
-<script src="play-dodge-scene.js?v=4"></script>
+<script src="play-sound.js?v=4"></script>
+<script src="play.js?v=7"></script>
+<script src="play-rank.js?v=7"></script>
+<script src="play-art.js?v=5"></script>
+<script src="play-crowd.js?v=5"></script>
+<script src="play-dodge-core.js?v=6"></script>
+<script src="play-dodge-scene.js?v=5"></script>
 <script>
 (() => {
   const D = DODGE, C = SCENE, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = C.LN, FONT = C.F;
@@ -39,13 +39,13 @@
     car: a => [`${CAR[a.who]} 퇴근 차량 통과!`, `속도 ${a.lv}단계! 들키지 마!`, "빵빵! 못 본 척 달려!", "안 들켰다!"],
     chat: a => ["단톡방 폭주!", `속도 ${a.lv}단계! 알림 피해!`, "답장은 퇴근하고 하자!", "알림 껐다!"]
   };
-  /* 위에서 내다보고 하는 말: [버틴 시간(초), 말, 크게 소리치기]. 다 지나면 뒤쪽 말을 되풀이한다 */
-  const YELL = [[2, "어디 가~?"], [9, "벌써 6시야?"], [16, "이것도 받아!"], [21, "계단은 천천히!"], [29, "잠깐만!!", 1], [37, "커피는 마시고 가~"], [47, "같이 가~!"], [55, "아직 1층이야!", 1], [62, "벌써 나갔어?!", 1], [71, "내일 보자~"], [80, "나도 데려가!!", 1], [90, "간식 먹고 가~"], [101, "주말에 뭐 해?"], [112, "나 심심해!!", 1], [124, "별 떴다, 별!"], [127, "집이 어디야?"], [135, "이제 그만 쫓을까?"], [140, "진짜 잘 피한다!!", 1], [148, "우주까지 가?!", 1], [153, "일론 형, 나도 태워 줘~!"], [158, "외계인이다!!", 1], [167, "여기 구름 푹신하다~"], [172, "천사가 손 흔든다!"], [177, "날개 어디서 빌려?"], [185, "저도 퇴근이요!!", 1], [191, "오늘 진짜 대단하다!"], [198, "눈부셔~!"]], LOOP = 18;
+  /* 위에서 내다보고 하는 말: [버틴 시간(초), 말, 크게 소리치기]. */
+  const YELL = [[2, "어디 가~?"], [9, "벌써 6시야?"], [16, "이것도 받아!"], [21, "계단은 천천히!"], [29, "잠깐만!!", 1], [37, "커피는 마시고 가~"], [47, "같이 가~!"], [55, "아직 1층이야!", 1], [62, "벌써 나갔어?!", 1], [69, "내일 보자~"], [77, "저녁 뭐 먹어?"], [85, "나도 데려가!!", 1], [92, "떡볶이 냄새다~!"], [96, "호떡은 못 참지!!", 1], [101, "오리배 타고 갈까?"], [106, "별 떴다, 별!"], [110, "진짜 잘 피한다!!", 1], [116, "집이 저기야?"]];
   let who = PLAY.duel ? PLAY.duel.kid : Object.keys(WHO).includes(PLAY.read("who")) ? PLAY.read("who") : "dia", W = 400, scale = 1, dpr = 1, ox = 0, oy = 0, view = { x0: 0, x1: W, y0: 0, y1: D.H }, game = null, raf = 0, last = 0, want = NaN, keys = [], tip = "", fx = [], shook = 0, over = 0, stride = 0, boss = { x: W / 2, face: "버럭" }; PLAY.kid = who;
   const fingers = new Map(); /* 대고 있는 손가락 → 마지막 가로 자리 */
 
   /* 그림은 판을 꽉 채우고, 달리는 길은 가운데 아래에 둔다. 길의 폭은 화면에 맞춰 정하고 한 판 동안 바꾸지 않는다 */
-  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (!game || flow && flow.state !== "play" && flow.state !== "pause" && !game.n) { W = D.wide(w, h); if (game) { game.W = W; game.px = W / 2; } } scale = Math.max(.2, Math.min(w / W, h / D.H, 1.7)); dpr = Math.min(2, window.devicePixelRatio || 1); ox = (w - W * scale) / 2; oy = h - D.H * scale; view = { x0: -ox / scale, x1: (w - ox) / scale, y0: -oy / scale, y1: D.H }; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; hint(); draw(performance.now()); PLAY.foot = (D.H - D.GROUND) * scale; PLAY.roof = oy + D.TOP * scale; if (PLAY.replace) PLAY.replace(); };
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (!game || flow && flow.state !== "play" && flow.state !== "pause" && !game.n) { W = D.wide(w, h); if (game) { game.W = W; game.px = W / 2; } } scale = Math.max(.2, Math.min(w / W, h / D.H, 2.6)); dpr = Math.min(2, window.devicePixelRatio || 1); ox = (w - W * scale) / 2; oy = h - D.H * scale; view = { x0: -ox / scale, x1: (w - ox) / scale, y0: -oy / scale, y1: D.H }; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; hint(); draw(performance.now()); PLAY.foot = (D.H - D.GROUND) * scale; PLAY.roof = oy + D.TOP * scale; if (PLAY.replace) PLAY.replace(); };
   PLAY.board = () => { const c = stage.clientWidth / 2, e = (W / 2 + 16) * scale; return [c - e, 0, c + e, stage.clientHeight]; };
   const coarse = () => matchMedia("(pointer:coarse)").matches, hint = s => { if (s) tip = s; $("#tip").textContent = coarse() && scale < .62 && innerWidth > innerHeight && !(game && game.t > 4) ? "휴대폰을 세우면 더 크게 보인다!" : tip; };
   const bubble = (it, t) => { const w = it.w, h = it.h + 4, ring = it.text.startsWith("따르"), loud = /!!|호통|들어와/.test(it.text) || ring; g.save(); g.translate(it.x + (ring ? Math.sin(t / 22) * 2 : 0), it.y); g.rotate(ring ? Math.sin(t / 35) * .02 : 0); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, [15, 15, 15, 3]); g.fillStyle = it.long ? "#ffe58a" : loud ? "#ffe3dc" : "#fff"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); g.fillStyle = loud && !it.long ? "#c4260f" : LN; g.font = `15px ${FONT}`; g.textAlign = "center"; g.fillText(it.text, 0, 5.5, w - 14); g.restore(); };
@@ -62,9 +62,9 @@
     if (!over) for (let i = 0; i < Math.min(3, game.cup); i++) { g.beginPath(); g.ellipse(p, D.GROUND - 36, 33 + i * 6, 43 + i * 6, 0, 0, 7); g.lineWidth = 2.6; g.strokeStyle = `rgba(31,122,69,${.55 + .2 * Math.sin(t / 260 + i)})`; g.setLineDash([11, 8]); g.lineDashOffset = -t / 40 * (i ? -1 : 1); g.stroke(); g.setLineDash([]); } if (!over && game.cup > 1) text(`×${game.cup}`, p + (p > W - 62 ? -40 : 40), D.GROUND - 70, 17, "#1f7a45");
   };
   const draw = t => {
-    if (!cv.width) return; const k = scale * dpr, S = game ? game.t : 0; g.setTransform(k, 0, 0, k, ox * dpr, oy * dpr); if (t - shook < 260 && !C.still()) g.translate(Math.sin((t - shook) / 14) * 6, Math.cos((t - shook) / 11) * 3); C.back(g, view, S, t, W); const al = game && !over ? game.alarm : null; if (al) C.alarm(g, view, W, t, al);
+    if (!cv.width) return; const k = scale * dpr, S = home !== null ? D.GOAL : game ? game.t : 0; g.setTransform(k, 0, 0, k, ox * dpr, oy * dpr); if (home !== null && home >= DOOR) { C.home(g, view, W, home - DOOR, who, t, NOTE); return; } if (t - shook < 260 && !C.still()) g.translate(Math.sin((t - shook) / 14) * 6, Math.cos((t - shook) / 11) * 3); C.back(g, view, S, t, W); const al = game && !over && home === null ? game.alarm : null; if (al) C.alarm(g, view, W, t, al);
     if (game) C.ride(g, view, S, t, game.car); if (al) { if (al.type === "aroma") C.aroma(g, W, al, S, t); C.gauge(g, W, al, D.LV[al.lv].name); } news(t);
-    if (game) {
+    if (game && home !== null) { hero(t); game.items.length = 0; } else if (game) {
       game.items.forEach(it => { if (it.hold > 0) { C.urgent(g, it.x, t); return; } if (it.done && !it.good) return; const q = Math.max(0, Math.min(1, (it.y - 60) / (D.GROUND - 90))), r = (it.r || it.w / 2.2) * (.35 + .65 * q); g.fillStyle = `rgba(58,28,60,${.05 + .2 * q})`; g.beginPath(); g.ellipse(it.x, D.GROUND + 2, r, r * .24, 0, 0, 7); g.fill(); }); /* 떨어질 자리의 그림자 */
       hero(t);
       game.items.forEach(it => {
@@ -75,23 +75,30 @@
     }
     C.roof(g, view, S, t, W); if (game) { const y = yell(S), big = !!(y && y[2]) || !!(over && game.hit); C.boss(g, Math.max(34, Math.min(W - 34, boss.x)), W, who === "koni" ? "ru" : "koni", over ? "배꼽웃음" : al && al.lv === 5 ? "턱빠짐" : big ? boss.face : "삐침", over ? "잡았다!!" : al && al.lv === 5 ? al.type === "chief" ? "헉, 관장님이다…" : "헉, 과장님이다!" : y ? y[1] : "", big && !(al && al.lv === 5), t); }
     C.sides(g, view, W); if (over && game && game.hit && t - over < 900) { const q = Math.min(1, (t - over) / 120); C.bang(g, Math.max(64, Math.min(W - 64, game.px)), D.GROUND - 76, 50 * (1.5 - .5 * q), "쾅!"); }
+    if (home !== null && home > DOOR - 360) C.hole(g, view, game.px, D.GROUND - 46, 700 * (1 - (home - DOOR + 360) / 360) ** 2);
     fx = fx.filter(f => t - f.t < (f.ms || 900)); fx.forEach(f => { const q = (t - f.t) / (f.ms || 900); if (f.big) return; if (f.bit) { const s = q * f.ms / 1000; g.save(); g.translate(f.x + f.vx * s, f.y + f.vy * s + 260 * s * s); g.rotate(f.r + s * 6); g.fillStyle = f.c; g.fillRect(-4, -2.5, 8, 5); g.restore(); return; } g.save(); g.globalAlpha = q < .6 ? 1 : (1 - q) / .4; g.font = `19px ${FONT}`; const im = f.face && C.face(who, f.face), tw = g.measureText(f.s).width + 6, half = (tw + (im ? 44 : 0)) / 2, x = Math.max(half + 3, Math.min(W - half - 3, f.x)), y = f.y - q * 26; if (im) g.drawImage(im, x - half, y - 25, 40, 30); text(f.s, x + half - tw / 2, y, 19, f.c); g.restore(); });
   };
-  const yell = s => { const end = YELL[YELL.length - 1][0] + 4, a = s < end ? s : 185 + (s - end) % LOOP; return YELL.filter(y => a >= y[0] && a < y[0] + 2.4).pop(); };
-  const secs = v => (v / 10).toFixed(1), put = (e, s) => { if (e.textContent !== s) e.textContent = s; }, TM = $("#time"), SC = $("#score"), SB = $("#sub"), BR = $("#bar"); let best = null, passed = false, rode = false, warned = null;
-  const FLOOR = { office: "2층", stairs: "계단", cafe: "1층", lobby: "1층", front: "바깥", street: "거리", night: "거리", far: "동네", space: "우주", sky: "하늘", god: "하늘 끝" };
+  const yell = s => YELL.filter(y => s >= y[0] && s < y[0] + 2.4).pop();
+  const secs = v => (v / 10).toFixed(1), put = (e, s) => { if (e.textContent !== s) e.textContent = s; }, TM = $("#time"), SC = $("#score"), SB = $("#sub"), BR = $("#bar"); let best = null, passed = false, rode = false, warned = null, home = null; /* home: 집에 닿은 뒤 마무리 장면이 흐른 시간(1000분의 1초) */
+  const FLOOR = { office: "2층", stairs: "계단", cafe: "1층", lobby: "1층", front: "바깥", street: "상가", market: "시장", river: "공지천", far: "동네", alley: "집 앞" };
   const hud = () => {
-    const v = game ? game.tenths : 0, st = game ? game.stage : D.STAGE[0], next = D.STAGE[(game ? game.at : 0) + 1]; put(TM, v < 600 ? secs(v) + "초" : `${Math.floor(v / 600)}:${String(Math.floor(v % 600 / 10)).padStart(2, "0")}.${v % 10}`);
-    put(SC, `생명 ${game ? game.cup : 1}`); put(SB, W < 480 ? FLOOR[st.id] : st.name); BR.style.transform = `scaleX(${next ? Math.min(1, (v / 10 - st.t) / (next.t - st.t)) : 1})`; if (flow && flow.state === "play" && !over) PLAY.tell("clock", { s: "지금 여기는", t: FLOOR[st.id], hot: game.wail });
+    const v = game ? game.tenths : 0, st = game ? game.stage : D.STAGE[0], next = D.STAGE[(game ? game.at : 0) + 1] || { t: D.GOAL }; put(TM, v < 600 ? secs(v) + "초" : `${Math.floor(v / 600)}:${String(Math.floor(v % 600 / 10)).padStart(2, "0")}.${v % 10}`);
+    put(SC, `생명 ${game ? game.cup : 1}`); put(SB, home !== null ? "우리 집" : W < 480 ? FLOOR[st.id] : st.name); BR.style.transform = `scaleX(${home !== null ? 1 : Math.min(1, ((game ? game.t : 0) - st.t) / (next.t - st.t))})`; if (flow && flow.state === "play" && !over) PLAY.tell("clock", { s: "지금 여기는", t: home !== null ? "우리 집" : FLOOR[st.id], hot: game.wail });
   };
   /* 큰 알림은 한 번에 하나. 앞의 것이 떠 있으면 끝난 뒤에 */
   const big = (t, f) => fx.push({ ...f, big: true, t: Math.max(t, ...fx.filter(b => b.big).map(b => b.t + b.ms)) });
   const pop = (t, x, y, s, c, face) => fx.push({ t, x, y: y - 24 * fx.filter(f => !f.big && !f.bit && t - f.t < 500 && Math.abs(f.x - x) < 90).length, s, c, face }); /* 잇달아 나오면 위로 비켜 쓴다 */
   const party = t => { for (let i = 0; i < 46; i++) fx.push({ t, ms: 1500 + i * 14, bit: true, x: W / 2, y: 210, vx: Math.cos(i * 2.4) * (60 + i * 4), vy: -90 - (i * 37) % 190, r: i, c: ["#ffd23f", "#e3301b", "#35b48c", "#5a9df0", "#ff8fb0"][i % 5] }); };
-  const NEWS = { stairs: ["계단 돌입!", "1층까지 내려가자!"], cafe: ["1층 카페 방송길86!", "커피 향기 조심!"], lobby: ["퇴근문이 보인다!", "문까지 전력 질주!"], front: ["건물 탈출 성공!", "1분 돌파, 속도 UP!"], street: ["상가거리 도착!", "전화는 못 들은 걸로…"], night: ["밤 스테이지 시작!", "2분 돌파, 속도 한 번 더 UP!"], far: ["우리 동네 도착!", "집이 코앞이다!"], space: ["로켓 타고 우주 도착!", "우주복 선물! 생명 +1"], sky: ["여기는 하늘나라!", "천사의 선물! 생명 +1"], god: ["하나님을 만났다!", "축복 가득! 생명 +3"] };
+  const NEWS = { stairs: ["계단 돌입!", "1층까지 내려가자!"], cafe: ["1층 카페 방송길86!", "커피 향기 조심!"], lobby: ["퇴근문이 보인다!", "문까지 전력 질주!"], front: ["건물 탈출 성공!", "1분 돌파, 속도 UP!"], street: ["상가거리 도착!", "전화는 못 들은 걸로…"], market: ["풍물시장 골목!", "떡볶이 냄새 조심!"], river: ["공지천 다리!", "강바람 타고 달려!"], far: ["우리 동네 도착!", "집이 코앞이다!"], alley: ["집 앞 골목!", "현관문까지 전력 질주!"] };
+  /* 2분을 버티면 집: 골목에서 만세 → 계단 → 옷 휙휙 → 씻기 → 맥주 한 캔 딱. 이 장면이 끝나면 결과가 뜬다. 화면을 누르면 바로 결과로 */
+  const DOOR = 1500, H = C.TM, END = DOOR + H.END, NOTE = "2분 버티고 집에 왔다!", CUE = [[DOOR, "door"], ...Array.from({ length: 9 }, (_, i) => [DOOR + H.TOP * (i + .6) / 9, "step"]), [DOOR + H.TOP - 60, "door"], ...C.THROW.map(k => [DOOR + H.TOSS + k, "swish"]), [DOOR + H.TOSS + C.THROW[3] + 420, "drop"], [DOOR + H.WASH + 60, "shower"], [DOOR + H.TABLE + 260, "clink"], [DOOR + H.CAN, "can"], [DOOR + H.SIP + 40, "gulp"], [DOOR + H.SIP + 360, "gulp"], [DOOR + H.AHH, "ahh"], [DOOR + H.HAPPY, "win"]];
+  const arrive = t => { home = 0; fx = []; document.body.classList.remove("panic"); document.body.classList.add("home"); big(t, { ms: DOOR, x: W / 2, y: 168, s: "집 도착!", sub: game.cup ? `남은 생명 ${game.cup}개! 기록 +${game.cup * D.FINE}초!` : "살았다! 퇴근 성공!", c: "#c02a52", size: W < 480 ? 34 : 40 }); party(t); PLAY.sound("win"); PLAY.mood("별눈", 5000); PLAY.tell("win", "집이다!!"); hint(PLAY.duel ? "퇴근 성공! 씻고 딱 한 캔!" : "누르면 바로 결과로!"); if (window.SND) SND.heat(0); };
+  const rest = ms => { const was = home; home = Math.min(END, home + Math.min(100, ms) * (PLAY.duel ? 1.6 : 1)); CUE.forEach(([at, s]) => { if (was < at && home >= at) PLAY.sound(s); }); };
+  const skip = () => { if (home !== null && home > 700 && flow.state === "play" && !PLAY.duel) home = END; };
+  addEventListener("pointerdown", e => { if (!e.target.closest("button,a")) skip(); }, true); addEventListener("keydown", e => { if (home !== null && (e.key === "Enter" || e.key === " ") && !e.target.closest("button,a")) { e.preventDefault(); skip(); } }, true);
   const loop = t => {
-    if (flow.state !== "play") return; const sec = (t - last) / 1000; last = t;
-    if (!over) {
+    if (flow.state !== "play") return; const sec = (t - last) / 1000; last = t; if (home !== null) rest(sec * 1000);
+    else if (!over) {
       const dir = keys.length ? keys[keys.length - 1] === "l" ? -1 : 1 : 0, was = game.t; if (dir) want = NaN; game.run(sec, want, dir); stride += (90 + Math.abs(game.vx) * .7) * Math.min(.1, sec); const top = game.items.filter(i => !i.good).pop(); if (top) boss.to = Math.max(34, Math.min(W - 34, top.x)); boss.x += ((boss.to || W / 2) - boss.x) * Math.min(1, sec * 7);
       const y = yell(game.t); if (y && y[2] && yell(was) !== y) { boss.face = PLAY.any(["버럭", "버럭눈"]); PLAY.sound("boss"); }
       if (window.SND) SND.heat(game.wail ? Math.max(.8, Math.min(1, game.t / 110)) : Math.min(1, game.t / 130), game.wail);
@@ -99,25 +106,26 @@
       game.events.splice(0).forEach(e => {
         if (e.k === "near") { pop(t, e.x, e.y, PLAY.any(["아슬아슬!", "휴~", "살았다!"]), "#c02a52", PLAY.any(["턱빠짐", "메롱", "썩소"])); PLAY.sound("near"); PLAY.hit(); PLAY.mood(PLAY.any(["턱빠짐", "썩소"]), 700); }
         else if (e.k === "eat") { pop(t, e.x, e.y, e.what === "bread" ? "옥수수빵! 생명 +1" : "방송길86 음료! 생명 +1", "#1f7a45", e.what === "bread" ? "냠냠" : "별눈"); PLAY.sound("coffee"); PLAY.hit(); PLAY.mood("별눈", 1000); hint(`냠! 생명 ${game.cup}개!`); }
-        else if (e.k === "save") { pop(t, e.x, e.y, e.by === "aroma" ? "향기에 홀렸다! 생명 -1" : "아야! 생명 -1", "#c02a52", "눈물폭포"); shook = t; PLAY.sound("guard"); PLAY.tell("miss"); PLAY.mood("영혼가출", 1600); hint(e.left ? `생명 ${e.left}개 남았다!` : "생명 0! 다음엔 진짜 끝!"); }
+        else if (e.k === "save") { pop(t, e.x, e.y, (e.by === "aroma" ? "향기에 홀렸다!" : "아야!") + (e.fine ? ` -${e.fine}초` : ""), "#c02a52", "눈물폭포"); shook = t; PLAY.sound("guard"); PLAY.ouch(); PLAY.tell("miss"); PLAY.mood("영혼가출", 1600); hint(e.left ? `생명 ${e.left}개 남았다!` : "생명 0! 다음엔 진짜 끝!"); }
         else if (e.k === "alarm") { warned = WARN[e.type](e); const wait = fx.filter(f => f.big && t - f.t < 500); fx = fx.filter(f => !f.big); /* 급한 것이 먼저, 막 뜬 장면 소식은 그 뒤에 */ big(t, { ms: e.lv === 5 ? 2000 : 1700, x: W / 2, y: 206, s: warned[0], sub: warned[1], c: e.type === "call" ? "#b3166c" : e.type === "aroma" ? "#8a4b1c" : e.type === "car" ? "#1f5fa8" : "#d6341f", size: W < 480 ? 33 : 40, lv: e.lv }); wait.forEach(f => big(t, f)); if (e.lv === 5) { shook = t; PLAY.mood("턱빠짐", 1600); } document.body.classList.add("panic"); PLAY.sound(e.type === "call" ? "ring" : "boss"); hint(warned[2]); }
         else if (e.k === "calm") { document.body.classList.remove("panic"); if (!over && warned && !e.caught) { pop(t, game.px, D.GROUND - 96, warned[3], "#1f7a45"); hint(PLAY.cheer(18)); } }
-        else if (e.k === "stage") { const s = D.STAGE[e.at], n = NEWS[s.id]; big(t, { ms: 2300, x: W / 2, y: 168, s: n[0], sub: n[1], c: "#c02a52", size: W < 480 ? 29 : 34 }); PLAY.sound("door"); hint(n[1]); if (s.gift) { party(t); PLAY.sound("win"); PLAY.mood("별눈", 2200); PLAY.tell("win", { space: "우주다!!", sky: "천사다!!", god: "눈부셔!!" }[s.id]); } else if (s.id === "front") { party(t); PLAY.tell("win", "밖이다!!"); } else PLAY.hit(); PLAY.calm = e.at > 3 ? "웃음" : "미소"; }
+        else if (e.k === "home") arrive(t);
+        else if (e.k === "stage") { const s = D.STAGE[e.at], n = NEWS[s.id]; if (s.id === "market") C.homePic(); /* 마무리 장면 그림은 가까이 가면 받는다 */ big(t, { ms: 2300, x: W / 2, y: 168, s: n[0], sub: n[1], c: "#c02a52", size: W < 480 ? 29 : 34 }); PLAY.sound("door"); hint(n[1]); if (s.id === "front") { party(t); PLAY.tell("win", "밖이다!!"); } else PLAY.hit(); PLAY.calm = e.at > 3 ? "웃음" : "미소"; }
       });
-      if (!passed && best !== null && game.tenths > best) { passed = true; big(t, { ms: 1900, x: W / 2, y: 206, s: "내 최고 기록 넘었다!", c: "#1f7a45", size: 28 }); PLAY.sound("find", 3); PLAY.tell("win", "신기록이야!!"); }
-      if (game.over) { over = t; shook = game.hit ? t : 0; document.body.classList.remove("panic"); if (window.SND) SND.stop(); PLAY.sound(game.hit ? "hurt" : "win"); PLAY.mood(game.hit ? "영혼가출" : "별눈", 3000); if (!game.hit) party(t); }
+      if (!passed && home === null && best !== null && game.tenths > best) { passed = true; big(t, { ms: 1900, x: W / 2, y: 206, s: "내 최고 기록 넘었다!", c: "#1f7a45", size: 28 }); PLAY.sound("find", 3); PLAY.tell("win", "신기록이야!!"); }
+      if (game.hit) { over = shook = t; document.body.classList.remove("panic"); if (window.SND) SND.stop(); PLAY.sound("hurt"); PLAY.mood("영혼가출", 3000); }
     }
-    hud(); draw(t); if (over && t - over > 1250) { finish(); return; } raf = requestAnimationFrame(loop);
+    hud(); draw(t); if (over && t - over > 1250 || home === END) { finish(); return; } raf = requestAnimationFrame(loop);
   };
   const NAME = { paper: "결재판", stack: "서류 더미", phone: "전화", clock: "마감 시계", urgent: "긴급 서류", call: "과장님 호출 전화", msg: "알림 폭탄", meet: "회의 소집", aroma: "커피 향기" };
   /* 어디까지 갔는지에 따라 끝 화면의 제목과 말이 달라진다 */
-  const DONE = { office: ["사무실 탈출 실패!", ["괜찮아, 다시 나가자!", "커피 한 잔 하고 한 판 더!"]], cafe: ["카페에서 붙잡혔다!", ["커피 향이 문제였어…", "다음엔 문까지 가자!"]], stairs: ["계단에서 붙잡혔다!", ["한 층만 더 내려가면 됐는데!", "아깝다! 다시 뛰자!"]], lobby: ["문 앞에서 붙잡혔다!", ["문이 바로 앞이었어!", "거의 다 왔었는데, 아깝다!"]], front: ["건물은 나왔는데…", ["그래도 밖에는 나왔다!", "다음엔 상가까지!"]], street: ["상가거리까지 돌파!", ["이 정도면 퇴근이지!", "저녁 뭐 먹을까?"]], night: ["밤 스테이지 돌파!", ["진짜 대단해!", "다리 안 아파?"]], far: ["집 앞까지 돌파!", ["전설이야, 전설!", "이런 퇴근은 처음 봐!"]], space: ["우주까지 돌파!", ["지구가 콩알만 해!", "화성은 다음 휴가 때 가자!"]], sky: ["하늘나라까지 돌파!", ["천사들이 박수 쳤어!", "날개는 반납하고 와!"]], god: ["하늘도 인정한 퇴근!", ["오늘도 수고했다!", "더 갈 데가 없어, 최고!"]] };
+  const DONE = { office: ["사무실 탈출 실패!", ["괜찮아, 다시 나가자!", "커피 한 잔 하고 한 판 더!"]], cafe: ["카페에서 붙잡혔다!", ["커피 향이 문제였어…", "다음엔 문까지 가자!"]], stairs: ["계단에서 붙잡혔다!", ["한 층만 더 내려가면 됐는데!", "아깝다! 다시 뛰자!"]], lobby: ["문 앞에서 붙잡혔다!", ["문이 바로 앞이었어!", "거의 다 왔었는데, 아깝다!"]], front: ["건물은 나왔는데…", ["그래도 밖에는 나왔다!", "다음엔 상가까지!"]], street: ["상가거리까지 돌파!", ["이 정도면 퇴근이지!", "저녁 뭐 먹을까?"]], market: ["시장까지 돌파!", ["떡볶이 냄새가 범인이다!", "호떡만 아니었어도…"]], river: ["공지천까지 돌파!", ["오리배라도 탈걸!", "강만 건너면 집인데!"]], far: ["우리 동네까지 돌파!", ["집이 바로 저긴데!", "다음엔 꼭 집에 가자!"]], alley: ["집 앞에서 붙잡혔다!", ["현관문이 눈앞이었어!", "아깝다! 맥주가 기다리는데!"]], home: ["퇴근 성공!", ["맥주는 퇴근하고 마셔야 제맛!", "오늘도 진짜 고생했다!", "씻고 마시니까 두 배로 시원하다!"]] };
   const finish = () => {
-    const h = game.hit, st = game.stage, d = DONE[st.id], lines = [`${["office", "stairs", "cafe", "lobby"].includes(st.id) ? "" : `${st.name}까지 돌파! `}아슬아슬 ${game.near}번, 간식 ${game.snack}개`]; if (h) lines.push(`범인: ${h.text ? `“${h.text}”` : NAME[h.kind]}`);
-    flow.end({ score: game.tenths, title: h ? d[0] : "전 구간 클리어!", bad: !!h && game.at < 3, mood: game.at < 3 ? PLAY.any(["눈물폭포", "영혼가출"]) : PLAY.any(["별눈", "웃음", "의기양양"]), say: PLAY.any(d[1]), lines, copy: `${PLAY.show("dodge", game.tenths)} 버텼다! (${st.name})` });
+    const h = game.hit, st = game.stage, d = DONE[h ? st.id : "home"], lines = h ? [`${["office", "stairs", "cafe", "lobby"].includes(st.id) ? "" : `${st.name}까지 돌파! `}아슬아슬 ${game.near}번, 간식 ${game.snack}개`, `범인: ${h.text ? `“${h.text}”` : NAME[h.kind]}`] : [`남은 생명 <b>${game.cup}개</b> +${game.cup * D.FINE}초`, `아슬아슬 <b>${game.near}번</b> +${(Math.min(100, game.near) / 10).toFixed(1)}초`]; if (window.SND) SND.stop();
+    flow.end({ score: game.tenths, yell: h ? "" : PLAY.any(["내일은 내일의 나에게 맡긴다!", "퇴근 만렙 달성!", "이불 속까지 앞으로 다섯 걸음!"]), title: d[0], bad: !!h && game.at < 3, mood: game.at < 3 ? PLAY.any(["눈물폭포", "영혼가출"]) : PLAY.any(["별눈", "웃음", "의기양양"]), say: PLAY.any(d[1]), lines, copy: `${PLAY.show("dodge", game.tenths)} ${h ? `버텼다! (${st.name})` : "기록으로 퇴근 성공! 집에서 맥주 한 캔!"}` });
   };
-  /* 맞은 뒤 결과가 뜨기 전에 그만하기를 누르거나 화면을 벗어나면, 멈추지 않고 바로 결과로 */
-  const settle = () => { if (over && flow.state === "play") { cancelAnimationFrame(raf); hud(); finish(); } };
+  /* 맞은 뒤나 집에 닿은 뒤 결과가 뜨기 전에 그만하기를 누르거나 화면을 벗어나면, 멈추지 않고 바로 결과로 */
+  const settle = () => { if ((over || home !== null) && flow.state === "play") { cancelAnimationFrame(raf); if (home !== null) home = END; hud(); draw(performance.now()); finish(); } };
   $("#quit").addEventListener("click", settle, true); addEventListener("keydown", e => { if (e.key === "Escape") settle(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); }, true);
   /* 끌기: 손가락이 움직인 만큼 옮긴다(화면 아무 데나, 여러 손가락도). 마우스: 가리키는 곳으로 간다. 방향키는 짧게 누르면 조금, 길게 누르면 점점 빨라진다(play-dodge-core.js) */
   const toX = e => (e.clientX - cv.getBoundingClientRect().left - ox) / scale; let mx = null;
@@ -134,9 +142,9 @@
   const run = () => { last = performance.now(); fingers.clear(); want = NaN; keys = []; cv.focus({ preventScroll: true }); raf = requestAnimationFrame(loop); };
   let flow = null; flow = PLAY.flow({
     id: "dodge", title: "퇴근길을 사수하라!", cast: ["영혼가출", "턱빠짐", "눈물폭포"], get kids() { const o = PLAY.KID.filter(k => k !== who); return [o[0], who, o[1]]; },
-    how: () => ["<b>집까지, 그 너머까지</b> 일감 피해서 튀어라!", "경보마다 <b>속도 제멋대로</b>! 호통은 <b>5단계</b>", "<b>방송길86 음료랑 옥수수빵</b>은 생명 +1씩!", coarse() ? "화면을 좌우로 끌어서 움직인다!" : "마우스를 따라온다! 방향키도 된다!"],
-    prepare() { game = null; fit(); game = new D.Game(PLAY.seed(), W); best = PLAY.duel ? null : PLAY.best("dodge", "normal"); passed = rode = false; warned = null; fx = []; over = shook = stride = 0; want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해!" : "마우스나 방향키로 피해!"); fit(); hud(); },
-    start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); document.body.classList.remove("panic"); game = null; fit(); draw(0); hud(); }
+    how: () => ["<b>2분 버티면 집 도착!</b> 남은 생명 하나에 <b>+3초!</b>", "경보마다 <b>속도 제멋대로</b>! 호통은 <b>5단계</b>", "부딪히면 <b>생명 -1, 기록 -3초!</b> 음료랑 빵은 생명 +1", coarse() ? "화면을 좌우로 끌어서 움직인다!" : "마우스를 따라온다! 방향키도 된다!"],
+    prepare() { game = null; document.body.classList.remove("home"); fit(); game = new D.Game(PLAY.seed(), W); best = PLAY.duel ? null : PLAY.best("dodge", "normal"); passed = rode = false; warned = home = null; fx = []; over = shook = stride = 0; want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해!" : "마우스나 방향키로 피해!"); fit(); hud(); },
+    start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); document.body.classList.remove("panic", "home"); game = home = null; fit(); draw(0); hud(); }
   });
   /* 시작 화면에서 캐릭터 고르기: 고른 캐릭터가 가운데 크게 나온다 */
   const pickers = () => {
@@ -148,7 +156,7 @@
   new MutationObserver(pickers).observe(document.body, { childList: true }); pickers(); wear();
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); addEventListener("resize", fit); fit(); C.pics.forEach(i => i.addEventListener("load", () => draw(performance.now()))); 
   /* 그림판에 쓸 글씨를 미리 받는다(그림판은 저절로 받아 주지 않는다) */
-  if (document.fonts) { const kr = L => [...new Set([].concat(...L).join("").replace(/[^가-힣0-9A-Za-z.,!?~…:+“”]/g, ""))].join(""); Promise.all([document.fonts.load('16px "Jua"', kr([D.WORDS, YELL.map(y => y[1]), Object.values(NEWS).flat(), Object.values(WARN).flatMap(f => [f({ lv: 1, side: 1, who: 0 }), f({ lv: 1, side: -1, who: 1 })].flat()), D.LV.slice(1).map(l => l.name), "아슬아슬!휴~살았다방송길86음료옥수수빵생명+-아야향기에홀렸다헉관장님이다×속도단계디아코니루0123456789.", C.words])), document.fonts.load('20px "Bagel Fat One"', kr([YELL.filter(y => y[2]).map(y => y[1]), Object.values(NEWS).map(n => n[0]), "쾅야근경보잡았다내최고기록넘었다!디아코니루관장실로들어와과장님호출커피향기부장님퇴근차량통과단톡방폭주", C.titles]))]).then(() => draw(performance.now()), () => {}); }
+  if (document.fonts) { const kr = L => [...new Set([].concat(...L).join("").replace(/[^가-힣0-9A-Za-z.,!?~…:+“”]/g, ""))].join(""); Promise.all([document.fonts.load('16px "Jua"', kr([D.WORDS, YELL.map(y => y[1]), Object.values(NEWS).flat(), Object.values(WARN).flatMap(f => [f({ lv: 1, side: 1, who: 0 }), f({ lv: 1, side: -1, who: 1 })].flat()), D.LV.slice(1).map(l => l.name), "아슬아슬!휴~살았다방송길86음료옥수수빵생명+-아야향기에홀렸다헉관장님이다×속도단계디아코니루0123456789.", NOTE, C.words])), document.fonts.load('20px "Bagel Fat One"', kr([YELL.filter(y => y[2]).map(y => y[1]), Object.values(NEWS).map(n => n[0]), "쾅야근경보잡았다내최고기록넘었다!디아코니루관장실로들어와과장님호출커피향기부장님퇴근차량통과단톡방폭주", C.titles]))]).then(() => draw(performance.now()), () => {}); }
   window.GAME = { get game() { return game; }, get scale() { return scale; }, get W() { return W; }, flow, core: D };
 })();
 </script>

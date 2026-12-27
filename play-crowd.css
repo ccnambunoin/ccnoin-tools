@@ -41,6 +41,8 @@
 [data-up=sky] .bal,[data-up=space] .bal{display:block;left:25%;width:50%;bottom:78%;z-index:-1}[data-up=sky] .ac::after,[data-up=space] .ac::after{display:none}
 [data-up=space] .hel{display:block;left:7%;top:7%;width:86%;aspect-ratio:1/.8;border:3px solid #fff;border-radius:50%;background:radial-gradient(circle at 30% 26%,rgb(255 255 255/.8) 0 6%,rgb(190 225 255/.1) 8%);box-shadow:0 0 0 2px var(--ln)}
 
+/* 휴대폰: 풍선이 뒤 풍경(로켓, 천사)을 가리므로 하늘에서는 구름을 타고, 우주에서는 그냥 둥둥 뜬다 */
+[data-mode=corner][data-up] .bal{display:none}.rid{display:none;position:absolute;left:-6%;bottom:-7%;width:112%;pointer-events:none}.rid svg{display:block;width:100%;height:auto}[data-mode=corner][data-up=sky] .rid{display:block}
 /* 말풍선: 넓은 화면은 머리 위, 휴대폰은 두 캐릭터 사이 */
 .say{position:absolute;left:50%;bottom:97%;width:max-content;max-width:max(92px,min(calc(var(--side) - 10px),300px));padding:5px clamp(6px,calc(var(--side)*.05),14px);margin-left:var(--mv,0px);background:#fff;color:var(--ink);border:3px solid var(--ln);border-radius:18px;font-size:clamp(1rem,calc(var(--w)*.09),1.375rem);line-height:1.22;text-align:center;text-wrap:balance;word-break:keep-all;transform:translateX(-50%) scale(0);transform-origin:50% 120%;opacity:0;transition:transform .16s,opacity .16s;z-index:2}
 .say::after{content:"";position:absolute;left:calc(50% - var(--mv,0px));bottom:-8.5px;width:12px;height:12px;margin-left:-7px;background:inherit;border:3px solid var(--ln);border-width:0 3px 3px 0;transform:rotate(45deg)}

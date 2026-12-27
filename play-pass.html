@@ -10,8 +10,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=6">
-<link rel="stylesheet" href="play-crowd.css?v=3">
+<link rel="stylesheet" href="play.css?v=7">
+<link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* 책상 하나. 위에는 확인할 것, 가운데 서류, 아래 단추 두 개. 서류에서 이상한 곳을 직접 짚으면 빨간펜.
    넓은 화면은 양옆에 창문, 시계, 전등, 서류함이 있고, 휴대폰은 위로 창밖만 보인다. 높이가 낮고 넓으면(.sidey) 단추를 서류 양옆에 둔다 */
@@ -111,11 +111,11 @@ body.g-pass .pile{display:none}
 <div class="pick2"><div class="flames" id="flames" aria-hidden="true"></div><button class="n" type="button" data-v="0"><b>← 반려</b><i>다음 서류</i></button><button class="y" type="button" data-v="1"><b>결재 쾅 →</b><i>다음 서류</i></button><div class="heat" id="heat" aria-hidden="true"></div></div>
 </div></main>
 <div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">이상한 데가 있으면 반려!</p></div>
-<script src="play-sound.js?v=3"></script>
-<script src="play.js?v=6"></script>
-<script src="play-rank.js?v=6"></script>
-<script src="play-art.js?v=4"></script>
-<script src="play-crowd.js?v=4"></script>
+<script src="play-sound.js?v=4"></script>
+<script src="play.js?v=7"></script>
+<script src="play-rank.js?v=7"></script>
+<script src="play-art.js?v=5"></script>
+<script src="play-crowd.js?v=5"></script>
 <script src="play-pass-core.js?v=3"></script>
 <script>
 (() => {
@@ -205,9 +205,9 @@ body.g-pass .pile{display:none}
   const TALL = { easy: [280, 316], normal: [342, 384], hard: [368, 414] };
   const size = () => {
     const w = stage.clientWidth, h = stage.clientHeight; if (w < 60 || h < 60) return; const big = w >= 900, tab = !big && h > 800 && w > 600; let W = w, H = h, x = 0, y = 0;
-    if (big) { W = Math.min(w - 2 * clamp((w - 700) / 2, 0, 216), 1080); H = h - 15; x = (w - W) / 2; y = 6; } else if (tab) { W = w - 12; H = h - 128; x = 6; y = 6; }
+    if (big) { W = Math.min(w - 2 * clamp((w - 700) / 2, 0, 216), Math.max(1080, h * 1.2)); H = h - 15; x = (w - W) / 2; y = 6; } else if (tab) { W = w - 12; H = h - 128; x = 6; y = 6; }
     const f = big || tab, sidey = H < 540 && W >= 600; room.classList.toggle("framed", f); room.classList.toggle("sidey", sidey); room.style.cssText = `left:${x}px;top:${y}px;width:${W}px;height:${H}px`; const iw = W - (f ? 8 : 0), ih = H - (f ? 8 : 0), lv = game ? game.level : "normal", [lo, hi] = TALL[lv];
-    /* 서류 크기: 폭이 허락하는 만큼 키우고, 높이가 모자라면 줄 사이를 먼저 좁힌다 */ const dh = sidey ? ih - 8 : desk.clientHeight, room0 = sidey ? 1.3 : Math.min(1.45, (iw - 12) / 368), hh = clamp(dh / room0 - 44, lo, hi), k = Math.max(.45, Math.min(room0, dh / (hh + 44)));
+    /* 서류 크기: 폭이 허락하는 만큼 키우고, 높이가 모자라면 줄 사이를 먼저 좁힌다 */ const dh = sidey ? ih - 8 : desk.clientHeight, room0 = sidey ? 1.3 : Math.min(big ? Math.max(1.45, h / 640) : 1.45, (iw - 12) / 368), hh = clamp(dh / room0 - 44, lo, hi), k = Math.max(.45, Math.min(room0, dh / (hh + 44)));
     if (sidey) room.style.setProperty("--dw", Math.round(368 * k) + "px"); desk.style.setProperty("--H", hh.toFixed(1)); desk.style.setProperty("--k", k.toFixed(4)); const slack = dh - (hh + 38) * k, slim = !sidey && (iw - 344 * k) / 2 < 170, cy = slack * (slim ? .8 : .5) + 36 * k + hh * k / 2; desk.style.setProperty("--cy", cy.toFixed(1) + "px");
     const dt = desk.offsetTop, dw = 344 * k, S = (iw - dw) / 2 - 8, top = dt + cy - hh * k / 2, bot = dt + cy + hh * k / 2, rb = sidey ? 10 : $("#rules").offsetTop + $("#rules").offsetHeight; let hy, wx, wy, ww, wh;
     if (slim) { hy = top + (bot - top) * .36; wx = 14; ww = iw - 28; wy = 13; wh = hy - 40; } else if (sidey) { hy = ih * .5; const q = S - 40; ww = q; wh = Math.min(hy - 52, q * .78); wx = iw - S + 10 + (S - 10 - q) / 2 - 4; wy = 20; } else { hy = ih * .45; ww = Math.min(S - 50, 250); wx = (S - ww) / 2 + 4; wy = rb + 18; wh = Math.min(hy - wy - 46, ww * .92); }
@@ -270,7 +270,7 @@ body.g-pass .pile{display:none}
       if (r.fire) { banner("도장에 불붙었다!"); tip("지금 맞히면 점수 1.5배!"); snd("ignite", "win"); PLAY.mood("별눈", 1400); } else if (r.all) { banner(`와르르 클리어! +${r.all}`, "note"); PLAY.sound("coffee"); } else if (r.fast) banner("급행 성공! 두 배!"); else if ([10, 15, 20, 30, 40, 50, 60].includes(r.streak)) { banner(`${r.streak}번 연속, 최고!!`, "sky"); PLAY.mood(PLAY.any(PLAY.GLAD), 1200); } else PLAY.mood(PLAY.any(PLAY.GLAD), 700);
       if (!r.fire) tip(r.err ? r.err.why : Math.random() < .7 || game.doc.note ? voice(d.who, 1) : voice(game.doc.who, 0)); show(); swap = now() + 120;
     } else { /* 어디가 이상했는지 잠깐 보여 준다. 그동안 시계는 서고, 아무 데나 누르면 바로 다음 서류 */
-      const cut = PLAY.fine(left(), r.late * 1000); lost += cut; clock.stop(); stop = now() + (d.note ? 1200 : 1900); lock = now() + (d.note ? 300 : 400); room.classList.add("wait"); PLAY.sound("bad"); PLAY.tell("miss"); if (e) { e.dataset.go = pass ? "1" : "0"; e.insertAdjacentHTML("beforeend", `<span class="why${r.err ? "" : " fine"}">${r.err ? r.err.why : PLAY.any(["멀쩡한 서류였다!", "괜찮은 거였는데!", "함정이었다! 멀쩡하다!", "웃겨도 칸은 다 맞았다!"])}</span>`); const f = e.querySelector(".oops"), y = f ? (f.closest(".tb") && f.closest(".tb") !== f ? f.offsetTop + (f.offsetParent === e ? 0 : f.offsetParent.offsetTop) : f.offsetTop) : 0; if (f && f.offsetHeight) { const w = e.querySelector(".why"), low = y + f.offsetHeight + 9; w.style.bottom = "auto"; w.style.top = (low + 26 > e.clientHeight ? y - 47 : low) + "px"; } /* 견줘 볼 윗줄이 보이게 아래에 붙이고, 맨 아랫줄만 위에 붙인다 */ }
+      const cut = PLAY.fine(left(), r.late * 1000); lost += cut; clock.stop(); stop = now() + (d.note ? 1200 : 1900); lock = now() + (d.note ? 300 : 400); room.classList.add("wait"); PLAY.sound("bad"); PLAY.tell("miss", r.err ? "" : "앗, 멀쩡했네!"); if (e) { e.dataset.go = pass ? "1" : "0"; e.insertAdjacentHTML("beforeend", `<span class="why${r.err ? "" : " fine"}">${r.err ? r.err.why : PLAY.any(["멀쩡한 서류였다!", "괜찮은 거였는데!", "함정이었다! 멀쩡하다!", "웃겨도 칸은 다 맞았다!"])}</span>`); const f = e.querySelector(".oops"), y = f ? (f.closest(".tb") && f.closest(".tb") !== f ? f.offsetTop + (f.offsetParent === e ? 0 : f.offsetParent.offsetTop) : f.offsetTop) : 0; if (f && f.offsetHeight) { const w = e.querySelector(".why"), low = y + f.offsetHeight + 9; w.style.bottom = "auto"; w.style.top = (low + 26 > e.clientHeight ? y - 47 : low) + "px"; } /* 견줘 볼 윗줄이 보이게 아래에 붙이고, 맨 아랫줄만 위에 붙인다 */ }
       const cost = [cut >= 1000 ? `-${Math.round(cut / 1000)}초` : "", r.loss ? `-${r.loss}점` : ""].filter(Boolean).join(", "); tip(`${cost ? cost + ". " : ""}누르면 다음 서류`);
     } hud();
   };
@@ -289,7 +289,7 @@ body.g-pass .pile{display:none}
   /* 끝 화면: 이번 판만의 기록 */
   const finish = () => {
     cancelAnimationFrame(raf); clock.stop(); drag = null; const g = game, n = g.right + g.wrong, all = Object.entries(g.guests).sort((a, b) => b[1] - a[1]), top = all.find(([k, v]) => !D.KID.includes(k) && v > 2) || all[0], own = [g.quick ? `가장 빨리 본 서류 ${g.quick.toFixed(1)}초` : "", g.fires ? `불도장 ${g.fires}번` : "", g.pens ? `빨간펜 ${g.pens}번` : ""].filter(Boolean).join(", ");
-    flow.end({ score: g.score, title: !n ? "서류가 부른다!" : g.wrong ? "서류 끝! 퇴근이다!" : "퍼펙트! 하나도 안 틀렸다!", mood: g.score < 100 ? "어질어질" : "", say: g.score < 100 ? PLAY.any(["서류가 많았지? 다시 해 보자!", "괜찮아, 한 판 더!"]) : PLAY.any(["꼼꼼하다, 꼼꼼해!", "너무 잘했어!", "눈이 정말 좋다!", "도장 다 닳겠다!"]), lines: n ? [`서류 ${n}장 중 ${g.right}장 맞힘, 최고 ${g.best}번 연속`, own, top && top[1] > 2 ? `오늘의 단골: ${D.josa(D.NAME[top[0]], "이", "가")} ${top[1]}번이나 왔다!` : ""].filter(Boolean) : ["이상하면 왼쪽 반려, 멀쩡하면 오른쪽 결재!"] });
+    flow.end({ score: g.score, title: !n ? "서류가 부른다!" : g.wrong || g.score < 100 ? "서류 끝! 퇴근이다!" : "퍼펙트! 하나도 안 틀렸다!", mood: g.score < 100 ? "어질어질" : "", say: g.score < 100 ? PLAY.any(["서류가 많았지? 다시 해 보자!", "괜찮아, 한 판 더!"]) : PLAY.any(["꼼꼼하다, 꼼꼼해!", "너무 잘했어!", "눈이 정말 좋다!", "도장 다 닳겠다!"]), lines: n ? [`서류 ${n}장 중 ${g.right}장 맞힘, 최고 ${g.best}번 연속`, own, top && top[1] > 2 ? `오늘의 단골: ${D.josa(D.NAME[top[0]], "이", "가")} ${top[1]}번이나 왔다!` : ""].filter(Boolean) : ["이상하면 왼쪽 반려, 멀쩡하면 오른쪽 결재!"] });
   };
   const run = () => { if (!stop) clock.run(); else { stop = now() + 900; lock = now() + 200; } loop(); };
   const wipe = () => { desk.replaceChildren(); room.classList.remove("wait", "hot"); room.querySelectorAll(".ban").forEach(e => e.remove()); for (const s of ["l", "r"]) { piles[s] = 0; $("#tray" + s).firstElementChild.replaceChildren(); } heatNow = ""; };

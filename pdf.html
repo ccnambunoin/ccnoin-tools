@@ -392,7 +392,8 @@ function isolatePages(doc, idx) {
 }
 /* 고른 쪽만 새 PDF로 옮긴다 (같은 쪽을 두 번 정리해도 괜찮다) */
 async function takePages(src, idx, out) { isolatePages(src, idx); return out.copyPages(src, idx); }
-const pdfErr = e => /encrypt/i.test(e?.message || "") ? "암호가 걸린 PDF라 열 수 없어요" : "열 수 없는 PDF예요";
+/* 회사 인터넷이 바깥 부품(jsdelivr)을 막으면 파일 탓이 아니라고 알려 준다 */
+const pdfErr = e => !window.PDFLib || /fetch|imported module/i.test(e?.message || "") ? "PDF 부품을 인터넷에서 못 받았어요. 새로 고침하거나 다른 인터넷으로 열어 주세요" : /encrypt/i.test(e?.message || "") ? "암호가 걸린 PDF라 열 수 없어요" : "열 수 없는 PDF예요";
 
 /* ── 저장: 크롬·엣지는 바탕화면이 먼저 열리는 저장 창, 아니면 다운로드 폴더 ── */
 const KIND = {
@@ -902,7 +903,7 @@ if (matchMedia("(pointer:coarse)").matches) {
 </script>
 <!-- 윗부분 그림과 아래 다른 도구. 없어도 도구는 그대로 씁니다 -->
 <script src="shared.js?v=2" defer></script>
-<script src="tools.js?v=6" defer></script>
+<script src="tools.js?v=7" defer></script>
 <script src="tool.js?v=7" defer></script>
 </body>
 </html>

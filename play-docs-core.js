@@ -7,8 +7,8 @@
      need: 안 틀리고 이만큼 묶으면 도장 폭풍(틀리면 두 칸 깎인다). storm: 폭풍의 길이(ms). prize: 황금 서류와 급한 서류의 덤. wait: 급한 서류가 기다려 주는 시간. step: 연속 한 번마다 더하기(다섯 번까지). glow: 폭풍 동안 이만큼 지나면 묶을 자리가 빛난다 */
   const LEVELS = {
     easy: { cols: 6, rows: 8, low: 8, keep: 7000, hint: 4000, kind: false, miss: 1000, pair: .25, hold: 0, most: 999, least: 20, need: 6, storm: 6000, prize: [50, 40], wait: 16000, step: 3, glow: 500 },
-    normal: { cols: 7, rows: 10, low: 10, keep: 3500, hint: 7000, kind: false, miss: 1000, pair: 0, hold: 0, most: 999, least: 24, need: 6, storm: 5000, prize: [50, 40], wait: 12000, step: 3, glow: 800 },
-    hard: { cols: 8, rows: 12, low: 6, keep: 2500, hint: 0, kind: false, miss: 1000, pair: 0, hold: 10, most: 14, least: 16, need: 6, storm: 4500, prize: [30, 30], wait: 12000, step: 3, glow: 1300 }
+    normal: { cols: 7, rows: 10, low: 10, keep: 3500, hint: 7000, kind: false, miss: 2000, pair: 0, hold: 0, most: 999, least: 24, need: 6, storm: 5000, prize: [50, 40], wait: 12000, step: 3, glow: 800 },
+    hard: { cols: 8, rows: 12, low: 6, keep: 2500, hint: 0, kind: false, miss: 3000, pair: 0, hold: 10, most: 14, least: 16, need: 6, storm: 4500, prize: [30, 30], wait: 12000, step: 3, glow: 1300 }
   };
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const wide = b => (Object.values(LEVELS).find(l => l.cols * l.rows === b.length) || LEVELS.hard).cols;

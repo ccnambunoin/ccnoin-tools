@@ -88,7 +88,7 @@
       try {
         const r = await make(); info = r.info || "";
         if (phone) { busy(false); return await shareSheet(r.files, info); }
-        if (ext === "zip") { const z = new JSZip(); r.files.forEach(f => z.file(f.name, f.blob)); out = await z.generateAsync({ type: "blob" }); } else out = r.files[0].blob;
+        if (ext === "zip") { if (!window.JSZip) throw new UserError("여러 장을 묶는 부품을 인터넷에서 못 받았어요. 새로 고침하거나 한 장씩 저장해 주세요"); const z = new JSZip(); r.files.forEach(f => z.file(f.name, f.blob)); out = await z.generateAsync({ type: "blob" }); } else out = r.files[0].blob;
       } catch (e) {
         console.error(e); if (handle?.remove) try { await handle.remove(); } catch {}
         toast(e instanceof UserError ? e.message : "만들다가 문제가 생겼어요. 파일을 확인하고 다시 해 주세요"); return false;

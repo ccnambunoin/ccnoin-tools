@@ -11,8 +11,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=6">
-<link rel="stylesheet" href="pick.css?v=1">
+<link rel="stylesheet" href="play.css?v=7">
+<link rel="stylesheet" href="pick.css?v=2">
 </head>
 <body class="look g-pick">
 <div id="home">
@@ -22,8 +22,11 @@
   </div></header>
   <main class="wrap">
     <div class="set">
-      <section class="card" aria-labelledby="h1"><div class="top"><h2 id="h1">몇 명?</h2><div class="step" id="cnt"><button type="button" data-n="-1" aria-label="한 명 빼기">−</button><b id="n" aria-live="polite"></b><button type="button" data-n="1" aria-label="한 명 더하기">+</button></div></div>
-        <ol class="who" id="who"></ol><p class="fine">별명 적어도 되고, 비워 두면 번호로 불러요. 이 기기에만 남아요.<button type="button" id="clear">싹 비우기</button></p><p class="fine warn" id="full" aria-live="polite"></p></section>
+      <section class="card" aria-labelledby="h1"><div class="top"><h2 id="h1">몇 명?</h2><div class="step" id="cnt"><button type="button" data-n="-1" aria-label="한 명 빼기">−</button><label><input id="n" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="사람 수, 2명부터 50명까지"><span>명</span></label><button type="button" data-n="1" aria-label="한 명 더하기">+</button></div></div>
+        <div class="quick" id="many" aria-label="사람 수 바로 고르기"><button type="button" data-to="5">5명</button><button type="button" data-to="10">10명</button><button type="button" data-to="20">20명</button><button type="button" data-to="30">30명</button><button type="button" data-to="50">50명</button><button class="more" type="button" id="open">이름 한꺼번에 넣기</button></div>
+        <p class="fine warn" id="full" aria-live="polite"></p>
+        <div class="bulk" id="bulk" hidden><textarea rows="5" aria-label="이름 여러 개" placeholder="엑셀이나 카톡에서 복사해 와서 철썩!&#10;한 줄에 한 명씩 적어도 돼요."></textarea><div><button class="btn" type="button" data-b="in">이대로 넣기</button><button class="btn" type="button" data-b="no">닫기</button></div></div>
+        <ol class="who" id="who"></ol><p class="fine">별명 적어도 되고, 비워 두면 번호로 불러요. 이 기기에만 남아요.<button type="button" id="clear">싹 비우기</button></p></section>
       <section class="card" aria-labelledby="h2"><h2 id="h2">뭐 걸까?</h2><ul class="pay" id="pay"></ul><div class="quick" id="quick" aria-label="골라 넣기"></div><p class="fine" id="rest"></p></section>
       <section class="card old" id="old" hidden aria-labelledby="h3"><div class="top"><h2 id="h3">지난 내기</h2><button type="button" id="wipe">지우기</button></div><ul id="log"></ul></section>
     </div>
@@ -37,9 +40,9 @@
   <div class="pit" id="pit"></div>
   <div class="foot" id="foot"></div>
 </div>
-<script src="play-sound.js?v=3"></script>
-<script src="play.js?v=6"></script>
-<script src="pick-core.js?v=1"></script>
-<script src="pick.js?v=1"></script>
+<script src="play-sound.js?v=4"></script>
+<script src="play.js?v=7"></script>
+<script src="pick-core.js?v=2"></script>
+<script src="pick.js?v=2"></script>
 </body>
 </html>

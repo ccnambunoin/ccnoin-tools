@@ -11,21 +11,23 @@
   const NOISE = { 1: .72, 2: 1.12, 3: 1.75 }, RAMP = 4; /* NOISE: 동료가 고개를 들기까지 남은 시간이 이 배로 줄어든다. RAMP: 네 입마다 배수가 0.5씩 오른다(4배까지) */
   /* 두 값은 처음 → 끝(50초). idle: 고개를 들기까지(초, 최소·최대), warn: 움찔하고 고개를 들 때까지, look: 보고 있는 시간, fake: 움찔만 하고 마는 비율, again: 금방 또 보는 비율, two: 루가 자리에 오는 때(초), near: 아슬아슬로 치는 시간, gain: 점수 배수, same: 속임수가 진짜와 똑같이 생겼는지 */
   const LEVELS = {
-    easy: { idle: [[2.8, 4.8], [2.2, 3.8]], warn: [1.15, .92], look: [.8, 1.2], fake: 0, again: 0, two: 99, near: .3, gain: .92, same: false },
-    normal: { idle: [[2.3, 4.4], [1.6, 3.2]], warn: [.82, .64], look: [.8, 1.5], fake: .2, again: .12, two: 22, near: .2, gain: 1, same: false },
-    hard: { idle: [[1.9, 4], [1.2, 2.8]], warn: [.57, .44], look: [.7, 1.7], fake: .28, again: .25, two: 0, near: .17, gain: 1.15, same: true }
+    easy: { fine: 1, idle: [[2.8, 4.8], [2.2, 3.8]], warn: [1.15, .92], look: [.8, 1.2], fake: 0, again: 0, two: 99, near: .3, gain: .92, same: false },
+    normal: { fine: 2, idle: [[2.3, 4.4], [1.6, 3.2]], warn: [.82, .64], look: [.8, 1.5], fake: .2, again: .12, two: 22, near: .2, gain: 1, same: false },
+    hard: { fine: 3, idle: [[1.9, 4], [1.2, 2.8]], warn: [.57, .44], look: [.7, 1.7], fake: .28, again: .25, two: 0, near: .17, gain: 1.15, same: true }
   };
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const mix = (a, b, q) => a + (b - a) * q;
   class Game {
     constructor(seed, level = "normal") {
       this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.rnd = rng(seed); this.n = 0; this.t = 0; this.acc = 0; this.events = []; this.over = false;
-      this.score = 0; this.life = 3; this.bank = 0; this.bites = 0; this.chain = 0; this.best = 0; this.near = 0; this.row = 0; this.caught = 0; this.done = 0; this.top = 0; /* bank: 아직 못 삼킨 점수. bites: 이어서 몇 입째. chain: 연속으로 안 들킨 횟수. row: 연속 아슬아슬. top: 한 번에 가장 많이 삼킨 점수 */
+      this.score = 0; this.cut = 0; this.life = 3; this.bank = 0; this.bites = 0; this.chain = 0; this.best = 0; this.near = 0; this.row = 0; this.caught = 0; this.done = 0; this.top = 0; /* bank: 아직 못 삼킨 점수. bites: 이어서 몇 입째. chain: 연속으로 안 들킨 횟수. row: 연속 아슬아슬. top: 한 번에 가장 많이 삼킨 점수 */
       this.hold = false; this.sel = 0; this.chew = 0; this.eatT = 0; this.last = -9; this.pause = 0; /* chew: 이번 입까지 남은 시간. last: 마지막으로 먹고 있던 때 */
       this.tray = []; for (let i = 0; i < 3; i++) this.tray.push(this.deal(i)); if (!this.tray.some(s => SNACK[s.k].loud < 3)) this.tray[0] = this.deal(0);
       this.st = "work"; this.who = "koni"; this.from = 0; this.until = 0; this.fake = false; this.meter = 0; this.need = 2.2 + this.rnd() * 1.2; this.seen = false; this.hints = 0; /* 처음에는 마음 놓고 먹게 */
       this.call = null; this.calls = [15 + this.rnd() * 9, 36 + this.rnd() * 9]; this.cakes = [11 + this.rnd() * 12, 38 + this.rnd() * 9]; this.ru = this.lv.two <= 0;
     }
+    get rest0() { return Math.max(0, TIME - this.t - this.cut); } /* 남은 시간 */
+    lose() { const f = Math.max(0, Math.min(this.lv.fine, this.rest0 - 1)); this.cut += f; return f; } /* 들키면 시간이 준다. 그 한 번으로 판이 끝나지는 않게 1초는 남긴다 */
     get pace() { return Math.min(1, this.t / 50); }
     get clear() { return this.over && this.life > 0; }
     get eating() { return this.hold && !this.over && this.st !== "bust"; }
@@ -59,16 +61,16 @@
       if (g.call && g.t >= g.call.until) { g.say("hang", { who: g.call.who }); const all = !g.call.other; g.call = null; if (all) { g.rest(); g.need = Math.min(g.need, 1.1 + g.rnd() * .5); } }
       if (!g.call && g.calls.length && g.t >= g.calls[0] && g.st === "work" && g.meter < g.need - .3) { g.calls.shift(); const who = g.ru && g.rnd() < .5 ? "ru" : "koni"; g.call = { who, from: g.t, until: g.t + 4, other: v.two === 0 }; g.say("call", { who }); }
       /* 동료 */
-      if (g.st === "work") { if (!g.call || g.call.other) g.meter += DT * (g.eating ? NOISE[SNACK[g.now.k].loud] : 1); if (g.meter >= g.need && TIME - g.t > .3) { const L = KID.filter(k => (k !== "ru" || g.ru) && !(g.call && g.call.who === k)); g.who = L.length > 1 ? g.rnd() < .62 ? L.find(k => k !== g.who) : g.who : L[0]; g.fake = g.t > 8 && g.rnd() < v.fake; g.set("hint", mix(v.warn[0], v.warn[1], g.pace) * (.94 + g.rnd() * .12) * (g.hints++ < 2 && v.two > 0 ? 1.3 : 1)); /* 쉬움과 보통의 처음 두 번은 신호를 길게 */ g.heldAll = g.eating; g.say("hint", { who: g.who, fake: g.fake }); } }
+      if (g.st === "work") { if (!g.call || g.call.other) g.meter += DT * (g.eating ? NOISE[SNACK[g.now.k].loud] : 1); if (g.meter >= g.need && g.rest0 > .3) { const L = KID.filter(k => (k !== "ru" || g.ru) && !(g.call && g.call.who === k)); g.who = L.length > 1 ? g.rnd() < .62 ? L.find(k => k !== g.who) : g.who : L[0]; g.fake = g.t > 8 && g.rnd() < v.fake; g.set("hint", mix(v.warn[0], v.warn[1], g.pace) * (.94 + g.rnd() * .12) * (g.hints++ < 2 && v.two > 0 ? 1.3 : 1)); /* 쉬움과 보통의 처음 두 번은 신호를 길게 */ g.heldAll = g.eating; g.say("hint", { who: g.who, fake: g.fake }); } }
       else if (g.st === "hint") { if (!g.eating) g.heldAll = false; if (g.t >= g.until) { if (g.fake) { let got = 0; if (g.heldAll) { got = Math.round(20 * v.gain); g.score += got; } g.say("fake", { who: g.who, got }); g.rest(); } else { const at = g.until; g.set("look", v.look[0] + g.rnd() * (v.look[1] - v.look[0])); g.hintAt = at; g.seen = false; g.say("look", { who: g.who }); } } }
       else if (g.st === "look") {
         const on = g.t - g.from; if (g.eating && on > GRACE && (g.eatT < g.from || g.t - g.eatT > GRACE)) { g.caughtBy(); return; }
         if (!g.seen && on > GRACE) { g.seen = true; const d = g.from - g.last; if (d < v.warn[0] * 1.06) { const near = d < v.near; g.chain++; g.best = Math.max(g.best, g.chain); if (near) { g.near++; g.row++; } else g.row = 0; const got = Math.round((3 * Math.min(g.chain, 8) + (near ? 12 + 9 * Math.min(g.row, 9) : 0)) * v.gain); g.score += got; g.say("dodge", { who: g.who, near, got, chain: g.chain, row: g.row }); } }
         if (g.t >= g.until) { g.say("down", { who: g.who }); g.rest(g.rnd() < v.again); }
       } else if (g.st === "bust" && g.t >= g.until) { g.say("back", { who: g.who }); g.rest(); g.need += .5; if (g.hold) { g.bites = 0; g.eatT = g.t; g.chew = SNACK[g.now.k].t * .7; } }
-      if (g.t >= TIME) { g.t = TIME; if (g.eating) g.swallow(); g.over = true; g.extra = g.top ? g.life * 40 : 0; /* 한 입도 안 먹었으면 덤도 없다 */ g.score += g.extra; g.say("end"); }
+      if (g.rest0 <= 0) { if (g.eating) g.swallow(); g.over = true; g.extra = g.top ? g.life * 40 : 0; /* 한 입도 안 먹었으면 덤도 없다 */ g.score += g.extra; g.say("end"); }
     }
-    caughtBy() { const g = this, s = g.now, lost = g.bank; g.bank = 0; g.bites = 0; g.hold = false; g.chain = g.row = 0; g.caught++; g.life--; g.set("bust", BUST); g.tray[g.sel] = g.deal(g.sel); g.say("bust", { who: g.who, lost, i: g.sel, kind: s.k, ate: s.ate }); if (g.life <= 0) { g.over = true; g.say("end"); } }
+    caughtBy() { const g = this, s = g.now, lost = g.bank; g.bank = 0; g.bites = 0; g.hold = false; g.chain = g.row = 0; g.caught++; g.life--; g.set("bust", BUST); g.tray[g.sel] = g.deal(g.sel); g.say("bust", { who: g.who, lost, i: g.sel, kind: s.k, ate: s.ate, fine: g.life > 0 ? g.lose() : 0 }); if (g.life <= 0) { g.over = true; g.say("end"); } }
     run(sec) { this.acc += Math.min(.1, Math.max(0, sec)); while (this.acc >= DT && !this.over) { this.step(); this.acc -= DT; } }
   }
   root.BITE = { TIME, DT, GRACE, SNACK, NOISE, LEVELS, KID, Game };

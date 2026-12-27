@@ -10,8 +10,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=6">
-<link rel="stylesheet" href="play-crowd.css?v=3">
+<link rel="stylesheet" href="play.css?v=7">
+<link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* 책상 위 하루: 뒤에서 앞으로 창밖과 책상(.scn) → 폭풍 햇살(.ray) → 응원단(play-crowd) → 결재판(.pad) → 날아가는 서류(#over) */
 .stage{background:#edb878}.stage>.bg .tile{display:none}
@@ -47,12 +47,12 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><i class="ray" id="ray" aria-hidden="true"></i><div class="pad" id="pad"><canvas id="back" aria-hidden="true"></canvas><p class="plate" id="plate" aria-hidden="true"><b></b><span></span><i></i></p><canvas id="c" tabindex="0" role="img" aria-label="숫자가 적힌 서류 판. 방향키로 옮기고 스페이스로 두 모서리를 고릅니다."></canvas></div><canvas id="over" aria-hidden="true"></canvas></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">더해서 10이 되게 네모로 묶자!</p></div>
-<script src="play-sound.js?v=3"></script>
-<script src="play.js?v=6"></script>
-<script src="play-rank.js?v=6"></script>
-<script src="play-art.js?v=4"></script>
-<script src="play-crowd.js?v=4"></script>
-<script src="play-docs-core.js?v=5"></script>
+<script src="play-sound.js?v=4"></script>
+<script src="play.js?v=7"></script>
+<script src="play-rank.js?v=7"></script>
+<script src="play-art.js?v=5"></script>
+<script src="play-crowd.js?v=5"></script>
+<script src="play-docs-core.js?v=6"></script>
 <script>
 (() => {
   const D = DOCS, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), pad = $("#pad"), back = $("#back"), over = $("#over"), o = over.getContext("2d"), plate = $("#plate"), ray = $("#ray");
@@ -81,11 +81,11 @@
   /* ── 자리 잡기 ── 결재판의 집게는 위(눕힌 화면은 왼쪽). wide: 양옆에 책상과 창문, strip: 위쪽 띠에 창문, side: 오른쪽 기둥에 창문 */
   let low = ["", false]; const grid = () => { const l = game ? game.lv : D.LEVELS.normal; return [l.cols, l.rows]; };
   const plan = (w, h) => {
-    let [C, R] = grid(); const size = (c, r, a, b) => Math.floor(Math.min(a / c, b / r)); let kind = "wide", f = w < 480 || h < 480 ? 5 : 9, ch = h < 560 && w < 600 ? 24 : Math.round(clamp(h * .062, 24, 46)), cell, x, y, strip = 0, hump = 0;
+    let [C, R] = grid(); const size = (c, r, a, b) => Math.floor(Math.min(a / c, b / r)); let kind = "wide", f = w < 480 || h < 480 ? 5 : 9, big = w > h ? Math.max(84, h * .105) : 84 /* 큰 모니터에서는 종이도 크게 */, ch = h < 560 && w < 600 ? 24 : Math.round(clamp(h * .062, 24, w > h ? Math.max(46, h * .052) : 46)), cell, x, y, strip = 0, hump = 0;
     flip = false; if (matchMedia("(orientation:landscape) and (max-height:480px)").matches && size(R, C, w - 12, h - 8) > size(C, R, w - 12, h - 8)) { flip = true; ch = 24; kind = "side"; cell = clamp(size(R, C, w - 96 - ch - f - 10, h - 2 * f - 8), 14, 84); const pw = ch + 3 + R * cell + 4 + f, ph = 2 * f + C * cell + 4; return { w, h, C, R, kind, f, ch, cell, left: true, hump: 0, strip: 0, x: 3, y: Math.round((h - ph) / 2), pw, ph, gx: ch + 3, gy: f, gw: R * cell + 4, gh: C * cell + 4 }; }
     const tall = w < h * 1.12, wideTall = tall && w >= 600, extra = ch + f + 9, key = [C, R, innerWidth, innerHeight].join(); if (key !== low[0]) low = [key, w > h * 1.5 && size(C, R, w - 230, h - extra - 10) < 44 && size(R, C, w - 230, h - extra - 10) >= 44];
     if (low[1]) { flip = true; [C, R] = [R, C]; } /* 낮고 넓은 창: 숫자가 작아지지 않게 판만 눕히고 집게는 위에. 한번 정하면 창 크기가 바뀔 때까지 그대로 */
-    if (wideTall) cell = size(C, R, w - 276 - 2 * f, h - extra - 92); /* 옆에 순위 칸이 늘 들어가게: 나왔다 들어갔다 하면 판이 들썩인다 */ else if (tall) cell = size(C, R, w - 2 * f - 10, h - extra); else cell = size(C, R, w - 230, h - extra - 10); cell = clamp(cell, 14, 84);
+    if (wideTall) cell = size(C, R, w - 276 - 2 * f, h - extra - 92); /* 옆에 순위 칸이 늘 들어가게: 나왔다 들어갔다 하면 판이 들썩인다 */ else if (tall) cell = size(C, R, w - 2 * f - 10, h - extra); else cell = size(C, R, w - 230, h - extra - 10); cell = clamp(cell, 14, big);
     const pw = C * cell + 4 + 2 * f, ph = ch + 3 + R * cell + 4 + f, spare = h - ph; x = Math.round((w - pw) / 2);
     if (tall && spare >= 46) { kind = "strip"; strip = spare >= 206 ? Math.min(150, spare - 118) : spare - 7; y = strip; hump = Math.min(12, strip * .1); } else { if (tall) kind = "tiny"; hump = Math.min(12, Math.max(0, spare / 2 - 4)); y = Math.round((spare + hump) / 2); }
     return { w, h, C, R, kind, f, ch, cell, hump, strip, x, y, pw, ph, gx: f, gy: ch + 3, gw: C * cell + 4, gh: R * cell + 4 };
@@ -94,7 +94,7 @@
   const fit = () => {
     const w = stage.clientWidth, h = stage.clientHeight; if (w < 60 || h < 60) return; const was = flip; L = plan(w, h); if (flip !== was) { fx = []; }
     dpr = Math.min(3, window.devicePixelRatio || 1); dp2 = Math.min(2, dpr); box(pad, L.x, L.y, L.pw, L.ph); box(cv, L.gx, L.gy, L.gw, L.gh); cv.width = Math.round(L.gw * dpr); cv.height = Math.round(L.gh * dpr); box(over, 0, 0, w, h); over.width = Math.round(w * dp2); over.height = Math.round(h * dp2); ray.style.left = L.x + L.pw / 2 + "px"; ray.style.top = L.y + L.ph / 2 + "px";
-    const up = !!L.left; plate.classList.toggle("up", up); plate.style.borderWidth = L.ch < 34 ? "2px" : "3px"; if (up) box(plate, 2, L.ph * .2, L.ch - 2, L.ph * .6); else { const q = Math.min(L.pw * .86, 380); box(plate, (L.pw - q) / 2, L.ch < 34 ? 0 : 3, q, L.ch - (L.ch < 34 ? 0 : 5)); } plate.style.fontSize = up ? "15px" : clamp(L.ch * .5, 15, 22) + "px"; if (!up) plate.style.padding = "";
+    const up = !!L.left; plate.classList.toggle("up", up); plate.style.borderWidth = L.ch < 34 ? "2px" : "3px"; if (up) box(plate, 2, L.ph * .2, L.ch - 2, L.ph * .6); else { const q = Math.min(L.pw * .86, Math.max(380, L.ch * 8.3)); box(plate, (L.pw - q) / 2, L.ch < 34 ? 0 : 3, q, L.ch - (L.ch < 34 ? 0 : 5)); } plate.style.fontSize = up ? "15px" : clamp(L.ch * .5, 15, 30) + "px"; if (!up) plate.style.padding = "";
     PLAY.roof = L.kind === "strip" && L.x > 98 ? L.strip + 2 : 0; if (PLAY.replace) PLAY.replace(); board(); scene(false); draw(); seen = "";
   };
   /* 판이 어디인지. 휴대폰 세로에서 위쪽 띠에 창문이 있으면 응원단은 아래 안내줄로 간다 */
@@ -270,10 +270,10 @@
   /* ── 묶기 ── */
   const cellAt = e => { const b = cv.getBoundingClientRect(), k = (v, n) => clamp(Math.floor(v), 0, n - 1), x = (e.clientX - b.left - 2) / L.cell, y = (e.clientY - b.top - 2) / L.cell, [C, R] = grid(); return { x: k(flip ? y : x, C), y: k(flip ? x : y, R) }; };
   const submit = r => {
-    if (flow.state !== "play" || now() < lock || left() <= 0) return false; const T = used(), was = [...game.board], slips = game.slips, got = game.take(r, T); news();
+    if (flow.state !== "play" || now() < lock || left() <= 0) return false; const T = used(), was = [...game.board], slips = game.slips, gone = game.lost, got = game.take(r, T); news();
     if (!got) {
-      if (game.slips === slips) return false; const on = D.inside(game.board, r), held = on.some(i => game.board[i] === D.HOLD), all = D.sum(game.board, r), [x, y] = middle(r), far = all - 10; shake = { r, t: now() }; PLAY.sound("bad");
-      PLAY.bad(x, y, held ? "앗, 보류는 안 돼!" : on.length > 1 && all < 30 && Math.random() < .6 ? `앗, 더하면 ${all}!` : ""); tip(held ? "보류는 빼고! -1초" : on.length < 2 ? "한 장으론 안 돼! -1초" : far > 0 ? `${all}! ${far}만큼 넘쳤다! -1초` : `${all}! ${-far}만 더! -1초`, 1300); return false;
+      if (game.slips === slips) return false; const on = D.inside(game.board, r), held = on.some(i => game.board[i] === D.HOLD), all = D.sum(game.board, r), [x, y] = middle(r), far = all - 10, cut = Math.round((game.lost - gone) / 1000), took = cut ? ` -${cut}초` : ""; shake = { r, t: now() }; PLAY.sound("bad");
+      PLAY.bad(x, y, held ? "앗, 보류는 안 돼!" : on.length > 1 && all < 30 && Math.random() < .6 ? `앗, 더하면 ${all}!` : ""); PLAY.cut(x, y - 30, cut); tip((held ? "보류는 빼고!" : on.length < 2 ? "한 장으론 안 돼!" : far > 0 ? `${all}! ${far}만큼 넘쳤다!` : `${all}! ${-far}만 더!`) + took, 1300); return false;
     }
     const n = got.cells.length, [mx, my] = middle(r), at = got.cells.map(spot), px = at.map(p => p[0]), py = at.map(p => p[1]), x = sx() + (Math.min(...px) + Math.max(...px) + 1) / 2 * L.cell - 2, y = sy() + (Math.min(...py) + Math.max(...py) + 1) / 2 * L.cell - 2, wow = n > 5 ? 3 : n > 3 ? 2 : got.hot ? 1 : 0, R = clamp(L.cell * [.62, .82, 1.05, 1.75][wow], 26, 118), ev = got.ev;
     const words = ev ? { gold: ["대박"], coffee: ["캬!"], rush: ["급결재"] }[ev.k] : n > 3 ? ["참 잘", "했어요"] : got.hot ? ["쾅!"] : [any(["결재", "결재", "승인", "확인", "통과"])], X = clamp(x, L.x + R * .8, L.x + L.pw - R * .8), Y = clamp(y, L.y + R * .8, L.y + L.ph - R * .5);
@@ -322,7 +322,7 @@
   PLAY.total = D.TIME / 1000;
   const flow = PLAY.flow({
     id: "docs", title: "결재해주세요!", cast: ["메롱", "별눈", "의기양양"],
-    how: lv => ["네모로 묶어서 <b>더한 수가 10</b>이면 도장 쾅!", "<b>90초</b> 승부! 많이 묶을수록 덤, 틀리면 -1초", "안 틀리고 <b>여섯 번</b> 묶으면 <b>도장 폭풍!</b>", { easy: "못 찾고 있으면 <b>금방 알려 준다!</b>", normal: "오래 막히면 <b>살짝 알려 준다!</b>", hard: "<b>보류</b>는 빼고 묶기!" }[lv]],
+    how: lv => ["네모로 묶어서 <b>더한 수가 10</b>이면 도장 쾅!", `<b>90초</b> 승부! 많이 묶을수록 덤, 틀리면 <b>-${D.LEVELS[lv].miss / 1000}초</b>`, "안 틀리고 <b>여섯 번</b> 묶으면 <b>도장 폭풍!</b>", { easy: "못 찾고 있으면 <b>금방 알려 준다!</b>", normal: "오래 막히면 <b>살짝 알려 준다!</b>", hard: "<b>보류</b>는 빼고 묶기!" }[lv]],
     prepare(lv) { game = new D.Game(PLAY.seed(), lv); clock = new PLAY.Clock(D.TIME); fx = []; ghosts = []; reveal = hint = glow = done = null; moved = lock = lastTick = phase = tipTo = 0; paper = Math.floor(Math.random() * 5); cup = 1; jobs = mix(JOB); memos = mix(MEMO); cur = null; clear(); down = null; named = ""; stage.classList.remove("storm"); tip(TIP); fit(); sign(); hud(); ticks(0); },
     start: run,
     pause() { cancelAnimationFrame(raf); clock.stop(); clear(); down = null; },

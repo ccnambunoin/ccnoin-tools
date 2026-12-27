@@ -4,12 +4,12 @@
   /* size: 주차장 칸 수(짧은 쪽, 긴 쪽). thin: 휴대폰을 가로로 든 화면에서 쓰는 납작한 주차장(칸 수는 비슷하고 차는 크게)
      fill: 처음과 나중에 채우는 비율. open: 처음부터 나갈 수 있는 차의 비율(처음, 나중). len: 한 칸·두 칸·세 칸 차가 나올 무게
      van: 송영차 수. need: 송영차를 꺼내려면 먼저 빼야 하는 차 수. hurry: 정시 출발 시간(기본, 앞차 하나마다 더하는 초)
-     cat: 고양이가 낮잠 자는 차(몇 번째 주차장부터). fine: 콩 부딪히면 잃는 초. hint: 이만큼 못 빼면 뺄 차가 들썩인다(0은 없음)
+     cat: 고양이가 낮잠 자는 차(몇 번째 주차장부터). fine: 콩 부딪히면 잃는 초. hint: 이만큼(초) 못 빼면 뺄 차 한 대가 들썩인다(0은 없음). show: 초록불 타임에 뺄 차를 몇 대나 알려 주나
      pt: 점수(한 대, 긴 차, 송영차, 정시 출발 덤, 싹 비움, 한 번도 안 콩) */
   const LEVELS = {
-    easy: { size: [5, 6], thin: [4, 7], fill: [.62, .8], open: [.55, .42], len: [0, 10, 1], van: 1, need: [1, 3], hurry: [6, 2], cat: 3, fine: 2, hint: 5, pt: { car: 8, long: 10, van: 15, on: 10, clear: 5, neat: 5 } },
-    normal: { size: [6, 7], thin: [5, 9], fill: [.8, .93], open: [.38, .28], len: [2, 9, 3], van: 1, need: [2, 6], hurry: [5, 1.5], cat: 2, fine: 2, hint: 9, pt: { car: 9, long: 11, van: 18, on: 14, clear: 12, neat: 8 } },
-    hard: { size: [7, 9], thin: [5, 12], fill: [.88, .97], open: [.26, .17], len: [3, 8, 5], van: 2, need: [3, 9], hurry: [5, 1.3], cat: 1, fine: 3, hint: 0, pt: { car: 10, long: 13, van: 18, on: 14, clear: 30, neat: 10 } }
+    easy: { size: [5, 6], thin: [4, 7], fill: [.62, .8], open: [.55, .42], len: [0, 10, 1], van: 1, need: [1, 3], hurry: [6, 2], cat: 3, fine: 1, hint: 8, show: 1, pt: { car: 8, long: 10, van: 15, on: 10, clear: 5, neat: 5 } },
+    normal: { size: [7, 9], thin: [5, 12], fill: [.8, .93], open: [.38, .28], len: [2, 9, 3], van: 1, need: [2, 6], hurry: [5, 1.5], cat: 2, fine: 2, hint: 20, show: 0, pt: { car: 9, long: 11, van: 18, on: 14, clear: 18, neat: 8 } },
+    hard: { size: [8, 11], thin: [6, 14], fill: [.88, .97], open: [.26, .17], len: [3, 8, 5], van: 2, need: [3, 9], hurry: [5, 1.3], cat: 1, fine: 3, hint: 0, show: 0, pt: { car: 10, long: 13, van: 18, on: 14, clear: 40, neat: 10 } }
   };
   const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const cells = c => Array.from({ length: c.len }, (_, i) => [c.x - DIR[c.d][0] * i, c.y - DIR[c.d][1] * i]); /* x, y: 차 머리가 있는 칸 */
