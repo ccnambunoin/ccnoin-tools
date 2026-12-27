@@ -12,6 +12,7 @@ body.g-pass,.g-pass{--sky:#8cc8f7;--ray:#a8d6fa;--hot:#d6341f;--mat:#e2f1fd}
 body.g-lunch,.g-lunch{--sky:#ffa9b8;--ray:#ffbfca;--hot:#c22b48;--mat:#ffe9ed}
 body.g-bung,.g-bung{--sky:#f0b458;--ray:#f6c87e;--hot:#b23a12;--mat:#fdebc8}
 body.g-bus,.g-bus{--sky:#8fc7a3;--ray:#a9d6b8;--hot:#1f6e43;--mat:#d9e6dd}
+body.g-battle,.g-battle{--sky:#f4745b;--ray:#f88a72;--hot:#c22b1a;--mat:#ffece4}
 body.g-bite,.g-bite{--sky:#f59ac0;--ray:#f8b4d0;--hot:#a3245f;--mat:#fde6ef}
 html:has(body.game){overflow:hidden;height:100%}
 :root{--vh:100vh}@supports (height:100dvh){:root{--vh:100dvh}} /* 새 단위를 모르는 브라우저에서도 크기를 셈할 수 있게 */
@@ -172,3 +173,6 @@ body.game{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:
 .king svg{position:absolute;left:-12px;top:-7px;width:38px;height:auto;transform:rotate(-13deg)}.king span{flex:none}.king b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 1.25rem/1.25 var(--title)}.king em{flex:none;font-style:normal;font-variant-numeric:tabular-nums}
 .cover .king.free{margin-left:0;padding:3px 14px;background:var(--page);border-style:dashed;border-width:2.5px;box-shadow:none;white-space:nowrap}.cover .king.off{display:none}
 .stage.ranked .wall.l{display:none}
+/* 배틀(play-battle.html): 지금 같이 하는 사람들의 순위, 시작 전과 끝난 뒤의 한마디 */
+.duel.side-rk li{gap:6px}.duel.side-rk .fc{--s:36px;margin:0 -2px}.duel.side-rk.thin .fc{display:none}.duel.side-rk .lg{font-size:.86em;letter-spacing:-.02em}.duel.thin.two li{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 7px;line-height:1.15}.duel.thin.two i{grid-row:span 2;align-self:center}.duel.thin.two li strong{display:block;color:var(--soft)}.duel.thin.two .me strong{color:var(--ink)}.duel .out{opacity:.55}.duel.rkl em{flex:none;font-style:normal;font-variant-numeric:tabular-nums;color:var(--soft)}.duel.rkl span{padding:0 5px;gap:4px}
+.gh .vsme{position:absolute;right:calc(150px + env(safe-area-inset-right,0px));top:12px;padding:4px 12px;background:var(--page);border:3px solid var(--ln);border-radius:14px;font-weight:400;font-size:1.0625rem;line-height:1.25}.gh .vsme[hidden]{display:none}.gh>div:has(.vsme){position:relative}.cover .acts.out{order:11;justify-self:center}.cover .acts.out .btn{min-height:46px;padding:4px 22px;font-size:1.0625rem}.cover .lvl{justify-self:center;margin:-4px 0 0;padding:3px 18px;background:var(--ln);color:#fff;border-radius:14px;font-size:1.25rem}.cover .wait{justify-self:center;padding:9px 22px;background:#ffe14d;color:var(--ink);border:3px solid var(--ln);border-radius:20px;font:400 1.375rem/1.25 var(--title)}

@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=6">
 <link rel="stylesheet" href="play-crowd.css?v=3">
 <style>
 .stage{display:block;touch-action:none;cursor:pointer}.gh,.bar,.mas{touch-action:manipulation}
@@ -22,8 +22,8 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="좌우로 움직이는 도시락을 맞춰 쌓는 화면. 스페이스나 누르기로 떨어뜨립니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">누르면 도시락이 떨어져요</p></div>
 <script src="play-sound.js?v=3"></script>
-<script src="play.js?v=5"></script>
-<script src="play-rank.js?v=5"></script>
+<script src="play.js?v=6"></script>
+<script src="play-rank.js?v=6"></script>
 <script src="play-art.js?v=4"></script>
 <script src="play-crowd.js?v=4"></script>
 <script src="play-lunch-core.js?v=3"></script>
@@ -304,7 +304,7 @@
   stage.addEventListener("pointerdown", e => { if (e.button > 0) return; e.preventDefault(); const t = performance.now(); if (t - press > 80) drop(); press = t; /* 두 손가락이 한꺼번에 닿으면 한 번으로 */ }); stage.addEventListener("contextmenu", e => e.preventDefault());
   addEventListener("keydown", e => { if (flow.state !== "play" || e.repeat || !(e.key === " " || e.key === "Enter" || e.key === "ArrowDown") || e.target.closest("button")) return; e.preventDefault(); drop(); });
   const finish = () => {
-    if (flow.state !== "play" || !over) return; cancelAnimationFrame(raf); const n = game.floor, c = game.clear, i = D.placeOf(n), shop = D.PLACES[i].shop; over = 0; const was = top0; if (n > top0) { top0 = n; PLAY.write("lunchTop." + game.level, n); }
+    if (flow.state !== "play" || !over) return; cancelAnimationFrame(raf); const n = game.floor, c = game.clear, i = D.placeOf(n), shop = D.PLACES[i].shop; over = 0; const was = top0; if (n > top0) { top0 = n; if (!PLAY.duel) PLAY.write("lunchTop." + game.level, n); }
     const more = [game.hot > 5 ? `찰떡 타임 한 번에 <b>${game.hot}층</b>을 쌓았다!` : "", was >= 6 && n > was ? `내 최고 층이 ${was}층에서 <b>${n}층</b>으로!` : "", game.best > 2 ? `최고 <b>${game.best}번 연속</b> 딱!` : ""].filter(Boolean)[0];
     flow.end({ score: game.score, title: !n ? "오늘은 임시 휴업!" : c ? `${shop} 개업!` : `${shop}, 와르르!`, bad: !n || !c && i < 2, say: !n ? "하나만 올려 볼까? 가자!" : c ? say("open", ["따끈할 때 드세요!", "줄 서세요, 줄!", "오늘은 만석이야!", "단골 예약 받아요!"]) : i > 4 ? say("s2", ["우주까지 갔다 왔어!", "지구로 떨어졌다!", "국물은 아직 떠 있어!"]) : i > 1 ? say("s1", ["폐업이 너무 빨라!", "간판은 살았어!", "다시 지으면 돼!", "뷰는 최고였는데!"]) : say("s0", ["내 계란말이…", "괜찮아, 다시 싸자!", "바닥 밥은 새들 거야!"]), mood: !n ? "머쓱" : c ? "별눈" : i > 2 ? "어질어질" : "눈물폭포", lines: [n ? `${n}층까지 쌓고, 딱 맞춘 건 ${game.exact}번!` : "화면을 누르면 도시락이 떨어진다!", ...(more ? [more] : [])], copy: `${n ? shop : "임시 휴업"}(${n}층), ${PLAY.n(game.score)}점` });
   };
@@ -315,7 +315,7 @@
   reset(); flow = PLAY.flow({
     id: "lunch", title: "도시락 탑 쌓기", cast: ["별눈", "메롱", "턱빠짐"], kids: ["dia", "koni", "ru"],
     how: lv => ["<b>콕 누르면</b> 도시락 툭! 삐져나오면 싹둑!", { easy: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", normal: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", hard: "네 번 연달아 딱 맞추면 <b>찰떡 타임!</b>" }[lv], { easy: "천천히 온다. 떨어뜨려도 <b>세 번 봐줌!</b>", normal: "가끔 바람! 떨어뜨려도 <b>두 번 봐줌!</b>", hard: "6층부터 <b>흔들린다!</b> 딱 한 번 봐줌" }[lv], "우주까지! <b>마지막 10초는 점수 두 배!</b>"],
-    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); reset(); top0 = Number(PLAY.read("lunchTop." + lv)) || 0; tip(innerWidth > innerHeight && innerHeight < 480 ? "휴대폰을 세로로 세우면 크게 보여요" : "빨간 칸에 오면 콕!"); fit(); hud(); },
+    prepare(lv) { game = new D.Game(PLAY.seed(), lv); reset(); top0 = Number(PLAY.read("lunchTop." + lv)) || 0; tip(innerWidth > innerHeight && innerHeight < 480 ? "휴대폰을 세로로 세우면 크게 보여요" : "빨간 칸에 오면 콕!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; reset(); draw(); hud(); }
   });
   PLAY.kid = "koni"; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); TRAY.addEventListener("load", () => draw());

@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=6">
 <link rel="stylesheet" href="play-crowd.css?v=3">
 <style>
 /* ── 안내줄 ── 높이를 못 박는다. 글이 길어지거나 점이 많아져도 그림이 커졌다 작아졌다 하지 않게 */
@@ -99,8 +99,8 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
 <main class="stage" id="stage"><div class="rooms" id="rooms" aria-hidden="true"></div><div class="rays" aria-hidden="true"></div><div class="album" id="album" aria-hidden="true"></div><div class="spot" id="spot"><div class="pane" data-p="0"><canvas></canvas></div><div class="pane" data-p="1"><canvas></canvas></div></div></main>
 <div class="mas"><button class="aid" id="aid" type="button"><span class="chip"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M19 19l8 8" stroke="#4a2c17" stroke-width="6" stroke-linecap="round"/><circle cx="12" cy="12" r="8.5" fill="#eaf8ff" stroke="#4a2c17" stroke-width="3.6"/><path d="M7.500 11q1-4 5-4" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/></svg><span>돋보기</span><b id="aidn">2</b></span><i class="fc" data-mas="ru" aria-hidden="true"></i></button><p class="tip" id="tip" aria-live="polite"></p></div>
 <script src="play-sound.js?v=3"></script>
-<script src="play.js?v=5"></script>
-<script src="play-rank.js?v=5"></script>
+<script src="play.js?v=6"></script>
+<script src="play-rank.js?v=6"></script>
 <script src="play-art.js?v=4"></script>
 <script src="play-crowd.js?v=4"></script>
 <script src="play-spots.js?v=4"></script>
@@ -229,7 +229,7 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
   const show = () => {
     slip = null; tick = 0; glow = null; drain = null; tour = null; fresh = -1; nudged = 0; box.classList.remove("flip", "one", "snap"); panes.forEach(p => p.classList.remove("tilt", "b")); clock = new PLAY.Clock(game.lv.time); eye = new PLAY.Clock(1e9); PLAY.total = game.lv.time / 1000; PLAY.calmDown(true); enter(game.at); aids();
     const my = ++load, f = develop(game.at), go = L => {
-      mixed = L; panes.forEach(p => p.classList.remove("wait")); phase = "find"; openAt = performance.now(); lay(); marks(); PLAY.write(PLAY.key("spotSeen", game.level), seen[game.level] = game.look()); if (flow.state === "play") { clock.run(); eye.run(); }
+      mixed = L; panes.forEach(p => p.classList.remove("wait")); phase = "find"; openAt = performance.now(); lay(); marks(); if (!PLAY.duel) PLAY.write(PLAY.key("spotSeen", game.level), seen[game.level] = game.look()); else game.look(); if (flow.state === "play") { clock.run(); eye.run(); }
       if (!keepW) keepW = { key: innerWidth + "x" + innerHeight, row: box.classList.contains("row"), w: parseInt(box.style.getPropertyValue("--w")) };
       const n = NUM[game.size]; say(game.only && game.at ? [`같은 그림인데 이번엔 딴 데 ${n} 군데!`] : [`${game.pic.title}! 틀린 데 ${n} 군데!`, `${game.pic.title}! ${n} 군데!`], true); hud(); mode();
       const next = game.at + 1; if (next < game.order.length) setTimeout(() => { if (my === load && game) develop(next); }, 900);
@@ -302,14 +302,14 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
   const flow = PLAY.flow({
     id: "spot", rec: () => only ? "spotOne" : "", title: "틀린그림찾기", cast: ["썩소", "별눈", "턱빠짐"], kids: ["dia", "ru", "koni"],
     how: k => { const v = S.LEVELS[k]; return [`그림 세 장! 한 장에 <b>${v.count[0]}군데</b>, <b>${v.time / 1000}초</b>!`, `하나에 <b>${v.pt}점</b>! 빨리 연달아 셋이면 <b>매의 눈 +${v.hawk}</b>!`, `막히면 <b>돋보기</b> 콕! 한 판에 ${NUM[v.aids]} 번!`, `헛손질하면 <b>-${v.late / 1000}초</b>, -${v.loss}점!`]; },
-    prepare(lv) { load++; game = new S.Game(SOLO, PLAY.read(PLAY.key("spotSeen", lv)) || seen[lv], Math.random, only, lv); mixed = null; keepW = null; clock = new PLAY.Clock(game.lv.time); eye = new PLAY.Clock(1e9); phase = "off"; run = 0; clean(); build(); develop(0).p.then(() => { if (game) game.all().forEach(f => { new Image().src = f; }); }, () => {}); aids(); tipE.textContent = ""; fit(); hud(); mode(); },
+    prepare(lv) { load++; game = PLAY.duel ? new S.Game(SOLO, null, PLAY.rnd(), "", lv) : new S.Game(SOLO, PLAY.read(PLAY.key("spotSeen", lv)) || seen[lv], Math.random, only, lv); mixed = null; keepW = null; clock = new PLAY.Clock(game.lv.time); eye = new PLAY.Clock(1e9); phase = "off"; run = 0; clean(); build(); develop(0).p.then(() => { if (game) game.all().forEach(f => { new Image().src = f; }); }, () => {}); aids(); tipE.textContent = ""; fit(); hud(); mode(); },
     start() { if (!stage.querySelector(".fx")) PLAY.plus(-99, -99, ""); fit(); show(); loop(); },
     pause() { cancelAnimationFrame(raf); clock.stop(); eye.stop(); if (wait) wait.stop(); }, resume() { if (phase === "fail") show(); else if (phase === "find") { clock.run(); eye.run(); } else if (phase === "show") wait.run(); loop(); },
     stop() { cancelAnimationFrame(raf); load++; game = clock = eye = wait = mixed = null; phase = "off"; keepW = null; clean(); marks(); aids(); hud(); mode(); enter(0); tipE.textContent = ""; }
   });
   /* 시작 화면에 그림 고르기: 여러 그림을 섞거나, 한 그림만 계속(숨은 곳은 할 때마다 바뀐다) */
   const chooser = () => {
-    const how = document.querySelector(".cover .how"); if (!how || document.querySelector(".pick")) return;
+    const how = document.querySelector(".cover .how"); if (!how || PLAY.duel || document.querySelector(".pick")) return;
     how.insertAdjacentHTML("beforebegin", `<label class="pick"><span>그림</span><select><option value="">랜덤 세 장 (모두 ${SOLO.length}장)</option>${SOLO.map(p => `<option value="${p.id}"${p.id === only ? " selected" : ""}>이것만 판다: ${p.title}</option>`).join("")}</select></label>`);
     document.querySelector(".pick select").addEventListener("change", e => { only = e.target.value; PLAY.write("spotOnly", only); flow.mine(); });
   };

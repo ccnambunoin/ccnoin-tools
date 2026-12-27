@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=6">
 <link rel="stylesheet" href="play-crowd.css?v=3">
 <style>
 /* 오래 누르고 있는 게임: 휴대폰의 길게 누르기 메뉴, 글자 고르기, 돋보기가 뜨지 않게 */
@@ -24,8 +24,8 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="디아가 책상에서 간식을 몰래 먹는 화면. 스페이스를 누르고 있으면 먹고, 동료가 움찔하면 뗍니다. 화살표나 1, 2, 3으로 간식을 고릅니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">꾹 누르면 냠냠!</p></div>
 <script src="play-sound.js?v=3"></script>
-<script src="play.js?v=5"></script>
-<script src="play-rank.js?v=5"></script>
+<script src="play.js?v=6"></script>
+<script src="play-rank.js?v=6"></script>
 <script src="play-art.js?v=4"></script>
 <script src="play-crowd.js?v=4"></script>
 <script src="play-bite-core.js?v=1"></script>
@@ -221,7 +221,7 @@
   flow = PLAY.flow({
     id: "bite", title: "몰래 한 입", cast: ["별눈", "냠냠", "비밀지킴"], kids: ["koni", "dia", "ru"],
     how: lv => [KEYS() ? "마우스나 <b>스페이스를 꾹!</b> 오래 먹을수록 점수 쑥쑥!" : "<b>꾹 누르면</b> 냠냠! 오래 먹을수록 점수 쑥쑥!", "동료가 <b>움찔</b>하면 손 떼기! <b>세 번 들키면 끝!</b>", KEYS() ? "바삭할수록 점수도 <b>소리도 크다!</b> 1, 2, 3으로 고르기" : "바삭할수록 점수도 <b>소리도 크다!</b> 골라 먹기", { easy: "<b>60초!</b> 코니 혼자, 천천히 돌아본다", normal: "<b>60초!</b> 에취는 속임수! 중간에 루도 온다", hard: "<b>60초!</b> 둘이 번갈아 본다! 속임수도 똑같이 생겼다!" }[lv]],
-    prepare(lv) { clean(); game = new D.Game((Math.random() * 4294967296) >>> 0, lv); tip(innerWidth > innerHeight && innerHeight < 480 ? "꾹 누르면 냠냠! 세로로 세우면 더 커진다" : KEYS() ? "스페이스나 마우스를 꾹!" : "꾹 누르면 냠냠!"); fit(); hud(); },
+    prepare(lv) { clean(); game = new D.Game(PLAY.seed(), lv); tip(innerWidth > innerHeight && innerHeight < 480 ? "꾹 누르면 냠냠! 세로로 세우면 더 커진다" : KEYS() ? "스페이스나 마우스를 꾹!" : "꾹 누르면 냠냠!"); fit(); hud(); },
     start: run, pause() { drop(); cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); clean(); game = null; draw(); hud(); }
   });
   PLAY.kid = "dia"; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud();

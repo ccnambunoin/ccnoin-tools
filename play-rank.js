@@ -5,7 +5,7 @@
 */
 window.RANK = (() => {
   const WHERE = "https://script.google.com/macros/s/AKfycby3kVINwg3q22CuVR9IFWhVewNCjj4P1d-WrOaKmixEH1HdYOQI181vi12LT0ea7y8n/exec"; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
-  const P = window.PLAY, R = { on: /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 };
+  const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 };
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
   R.GAMES = [["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"], ["bite", "몰래 한 입"]];
   /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 아홉 게임이면 9000점.
@@ -63,25 +63,31 @@ window.RANK = (() => {
      시작 화면: 제목 오른쪽 아래에 1등 이름표(P.king), 그리고 다섯 줄. 끝 화면: 다섯 줄. 무엇을 보여 줄지는 play.js 가 알려 준다(P.ranks) */
   const stage = document.querySelector(".stage"), id = (document.body.className.match(/\bg-(\w+)/) || [])[1];
   if (stage && R.GAMES.some(g => g[0] === id)) {
-    let data = null, at = 0, room = null, lv = "normal", shown = false, now = "", flips = 0, size = ""; const one = P.TIMED.includes(id), aside = cls => { const e = document.createElement("aside"); e.className = cls; e.setAttribute("aria-label", "이번 주 순위"); return e; }, box = aside("side-rk"), strip = aside("rkl"); box.hidden = strip.hidden = true; stage.append(box); document.querySelector(".gh").append(strip);
-    const five = k => R.five(data && data.ok && data.now[`${id}.${k}`] ? data.now[`${id}.${k}`].top.slice(0, 5) : []), note = () => !R.on ? "순위판은 곧 열려요!" : !data ? "순위 가져오는 중" : data.ok ? "" : "순위를 못 불러왔어요";
-    const fill = (e, my = true) => { const best = P.best(id, lv), say = note(); e.innerHTML = `<h2>이번 주 순위${one ? "" : `<small>${P.LEVELS[lv]}</small>`}</h2><ol>${five(lv).map(r => `<li class="${r.me ? "me" : r.n ? "" : "emp"}"><i>${r.rank}</i>${r.n ? `<b>${esc(r.n)}</b><strong>${P.show(id, r.s)}</strong>` : EMPTY}</li>`).join("")}</ol>${say ? `<p class="nt">${say}</p>` : ""}${my && best !== null ? `<p class="my">내 최고 <strong>${P.show(id, best)}</strong></p>` : ""}`; };
+    let data = null, at = 0, room = null, lv = "normal", shown = false, now = "", flips = 0, size = ""; const one = P.TIMED.includes(id), aside = cls => { const e = document.createElement("aside"); e.className = cls; e.setAttribute("aria-label", duel ? "지금 순위" : "이번 주 순위"); return e; }, box = aside("side-rk"), strip = aside("rkl"); const chip = document.createElement("b"); chip.className = "vsme"; chip.hidden = true; if (duel) { box.classList.add("duel"); strip.classList.add("duel"); document.querySelector(".gh>div").append(chip); } /* chip: 낮은 화면(휴대폰 가로)에서는 내 등수만 */ box.hidden = strip.hidden = true; stage.append(box); document.querySelector(".gh").append(strip);
+    const five = k => R.five(data && data.ok && data.now[`${id}.${k}`] ? data.now[`${id}.${k}`].top.slice(0, 5) : []), note = () => duel ? "" : !R.on ? "순위판은 곧 열려요!" : !data ? "순위 가져오는 중" : data.ok ? "" : "순위를 못 불러왔어요";
+    /* 배틀: 이번 주 순위 대신 지금 같이 하는 사람들의 순위. 내가 밖으로 밀리면 마지막 줄에 나를 */
+    let live = duel ? duel.board() : []; const cut = n => { const L = live.slice(0, n), i = live.findIndex(p => p.me); return i >= n ? [...L.slice(0, n - 1), live[i]] : L; }, face = p => P.face(p.kid, p.face).replace(/i(?= class)|i(?=>$)/g, "span"); /* 등수 동그라미(i)와 헷갈리지 않게 */
+    const fight = e => { const html = `<h2>지금 순위<small>${live.length}명</small></h2><ol>${cut(5).map(p => `<li class="${p.me ? "me" : ""}${p.out ? " out" : ""}"><i>${p.rank}</i>${face(p)}<b${p.nick.length > 6 ? ' class="lg"' : ""}>${esc(p.nick)}</b><strong>${p.out ? "나감" : P.show(id, p.s)}</strong></li>`).join("")}</ol>`; if (e.was !== html) { e.was = html; e.innerHTML = html; } };
+    if (duel) P.versus = L => { const a = live.find(p => p.me), b = L.find(p => p.me); live = L; draw(); if (a && b && b.rank < a.rank && b.s > 0 && !matchMedia("(prefers-reduced-motion:reduce)").matches) [box, strip].forEach(e => { if (!e.hidden) e.animate([{ scale: 1.07 }, { scale: 1 }], { duration: 320, easing: "ease-out" }); }); };
+    const fill = (e, my = true) => { if (duel) { fight(e); return; } const best = P.best(id, lv), say = note(); e.innerHTML = `<h2>이번 주 순위${one ? "" : `<small>${P.LEVELS[lv]}</small>`}</h2><ol>${five(lv).map(r => `<li class="${r.me ? "me" : r.n ? "" : "emp"}"><i>${r.rank}</i>${r.n ? `<b>${esc(r.n)}</b><strong>${P.show(id, r.s)}</strong>` : EMPTY}</li>`).join("")}</ol>${say ? `<p class="nt">${say}</p>` : ""}${my && best !== null ? `<p class="my">내 최고 <strong>${P.show(id, best)}</strong></p>` : ""}`; };
     const slim = () => room.width < (one ? 250 : 226); /* 좁으면 점수를 빼고 별명을 다 보여 준다 */
     /* 옆자리에 다섯 줄이 들어가는지. 낮은 화면은 줄 사이를 좁히고 '내 최고'를 뺀다. 그래도 안 되면 null */
-    const fit = () => { if (!room || room.width < 126) return null; const top = (room.top || 0) + (slim() ? 10 : 18), h = room.height + (room.top || 0) - top, use = 62 + (note() ? 26 : 0), my = P.best(id, lv) === null ? 0 : 45; const row = Math.min(31, Math.floor((h - use - my) / 5)); if (row >= 25) return { top, row, my: true }; const low = Math.min(31, Math.floor((h - use) / 5)); return low >= 23 ? { top, row: low, my: false } : null; };
+    const fit = () => { if (!room || room.width < 126) return null; const top = (room.top || 0) + (slim() ? 10 : 18), h = room.height + (room.top || 0) - top, use = 62 + (note() ? 26 : 0), my = duel || P.best(id, lv) === null ? 0 : 45; if (duel && slim()) { const r = Math.min(42, Math.floor((h - use) / Math.max(2, Math.min(5, live.length)))); if (r >= 35) return { top, row: r, my: true, two: true }; } /* 배틀은 점수가 중요하니 좁아도 두 줄로 보여 준다 */ const row = Math.min(31, Math.floor((h - use - my) / 5)); if (row >= 25) return { top, row, my: true }; const low = Math.min(31, Math.floor((h - use) / 5)); return low >= 23 ? { top, row: low, my: false } : null; };
     const draw = () => {
       const s = innerWidth + "x" + innerHeight; if (s !== size) { size = s; flips = 0; } const f = shown ? fit() : null; let want = !shown ? "" : f ? "box" : innerHeight >= 480 ? "line" : "";
       if (want === "box" && now === "line" && ++flips > 2) want = "line"; /* 띠가 나오고 들어가며 판 크기가 바뀌어 왔다 갔다 하지 않게 */ now = want; box.hidden = want !== "box"; strip.hidden = want !== "line"; stage.classList.toggle("ranked", want === "box");
-      if (want === "box") { const thin = slim(), w = Math.min(room.width - (thin ? 10 : 32), 250); box.classList.toggle("thin", thin); box.style.cssText = `width:${w}px;top:${f.top}px;left:${room.left + (room.width - w) / 2}px;--rh:${f.row}px`; fill(box, f.my); }
-      if (want === "line") strip.innerHTML = five(lv).map(r => `<span class="${r.me ? "me" : r.n ? "" : "emp"}"><i>${r.rank}</i>${r.n ? `<b>${esc(r.n)}</b>` : EMPTY}</span>`).join("");
+      if (want === "box") { const thin = slim(), w = Math.min(room.width - (thin ? 10 : 32), 250); box.classList.toggle("thin", thin); box.classList.toggle("two", !!f.two); box.style.cssText = `width:${w}px;top:${f.top}px;left:${room.left + (room.width - w) / 2}px;--rh:${f.row}px`; fill(box, f.my); }
+      if (duel) { const m = live.find(p => p.me), t = m && live.length > 1 ? `${m.rank}등 / ${live.length}명` : ""; chip.hidden = !shown || !!want || !t; if (chip.textContent !== t) chip.textContent = t; }
+      if (want === "line" && duel) { const html = cut(innerWidth < 600 ? 3 : 5).map(p => `<span class="${p.me ? "me" : ""}${p.out ? " out" : ""}"><i>${p.rank}</i><b>${esc(p.nick)}</b><em>${p.out ? "나감" : P.show(id, p.s)}</em></span>`).join(""); if (strip.was !== html) { strip.was = html; strip.innerHTML = html; } }
+      else if (want === "line") strip.innerHTML = five(lv).map(r => `<span class="${r.me ? "me" : r.n ? "" : "emp"}"><i>${r.rank}</i>${r.n ? `<b>${esc(r.n)}</b>` : EMPTY}</span>`).join("");
       document.querySelectorAll(".cover .side-rk").forEach(e => fill(e));
     };
     const load = async () => { if (!R.on) return; at = Date.now(); const d = await R.load(); if (d.ok || !data) data = d; draw(); if (P.renew) P.renew(); };
     P.aside = r => { room = r; draw(); };
     /* cover: 순위 칸을 넣을 덮개 화면. 넣을 자리(.rk5)가 있으면 거기에, 없으면 맨 아래에 */
     P.ranks = (k, cover) => { lv = k; shown = true; flips = 0; if (cover) (cover.querySelector(".rk5") || cover.querySelector(".in")).append(aside("side-rk")); else if (at && Date.now() - at > 120000) load(); draw(); };
-    P.king = k => { const r = five(k)[0]; return r.n ? `<p class="king">${R.CROWN}<span>1등</span><b>${esc(r.n)}</b><em>${P.unit(id, r.s)}</em></p>` : R.on && data && !data.ok ? `<p class="king free off"></p>` : `<p class="king free">${R.on && !data ? "1등은 누구?" : "1등 자리 비었다!"}</p>`; };
-    R.reload = load; load();
+    if (!duel) P.king = k => { const r = five(k)[0]; return r.n ? `<p class="king">${R.CROWN}<span>1등</span><b>${esc(r.n)}</b><em>${P.unit(id, r.s)}</em></p>` : R.on && data && !data.ok ? `<p class="king free off"></p>` : `<p class="king free">${R.on && !data ? "1등은 누구?" : "1등 자리 비었다!"}</p>`; };
+    R.reload = load; if (!duel) load();
   }
 
   /* 결과 화면에서 점수 올리기. 처음에는 별명을 묻고, 그다음부터는 저절로 올린다 */

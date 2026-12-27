@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=6">
 <style>
 /* 게임 고르는 화면. 카드마다 그 게임의 색과 그 게임에 실제로 나오는 장면을 씁니다 */
 body.look{background:var(--mat)}
@@ -39,6 +39,7 @@ main.wrap{padding-top:28px!important;padding-bottom:44px}
 .games .no1.free{padding-left:14px;background:none;border-style:dashed;border-width:2.5px;box-shadow:none;font-size:1rem}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.games a:hover .no1 svg{animation:crown .5s ease-in-out 2}}@keyframes crown{50%{transform:translateY(-6px) rotate(-3deg)}}
 .cup{display:flex;align-items:center;gap:4px 14px;margin:0 0 26px;padding:6px 20px 6px 10px;background:#ffe14d;border:4px solid var(--ln);border-radius:26px;box-shadow:0 7px 0 var(--ln);color:var(--ink);text-decoration:none;transition:transform .12s,box-shadow .12s}.cup:hover{transform:translateY(-3px);box-shadow:0 10px 0 var(--ln)}.cup:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ln)}.cup:focus-visible{outline:4px solid var(--hot);outline-offset:5px}.cup .fc{--s:96px}.cup span{display:grid;gap:2px;min-width:0}.cup b{font:400 1.375rem/1.25 var(--title);text-wrap:balance}.cup small{font-size:1.0625rem;line-height:1.35}
+.cup.vs{background:#f4745b}.cup+.cup{margin-top:-6px}@media (min-width:901px){.cup{width:calc(50% - 12px);float:left}.cup.vs{float:right;margin-top:0}.games{clear:both}}
 .memo{margin:30px 0 0;color:var(--soft);max-width:44em}
 @media (max-width:900px){.games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.games a{border-width:3px;border-radius:20px}.games a>svg{border-bottom-width:3px}.games div{padding:9px 11px 11px}.games h2{font-size:clamp(1.1875rem,5.4vw,1.625rem)}.games p{font-size:1rem;margin-bottom:7px}.games li:last-child:nth-child(odd){grid-column:1/-1}.games li:last-child:nth-child(odd) a{grid-template:auto/1fr 1fr}.games li:last-child:nth-child(odd) a>svg{height:100%;border-bottom:0;border-right:3px solid var(--ln)}}
 @media (max-width:560px){.cup{margin-bottom:20px;padding-right:14px;border-width:3px}.cup .fc{--s:70px}.cup b{font-size:1.125rem}.cup small{font-size:1rem}main.wrap{padding-top:20px!important}.games .me span:not(:last-child){display:none}.games .no1{padding:6px 9px 5px 32px}.games .no1.free{padding-left:9px}.games .no1 i{display:none}.games .no1 b{font-size:1.125rem}.games .no1 b.lg{font-size:1rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere}.games .new{display:block;width:fit-content;margin:4px 0 0}.games .no1 svg{width:36px;top:-13px;left:-7px}.memo{margin-top:24px}}
@@ -53,17 +54,18 @@ main.wrap{padding-top:28px!important;padding-bottom:44px}
 </div></header>
 <main class="wrap">
   <a class="cup" href="play-rank.html"><i class="fc" id="cup" aria-hidden="true"></i><span><b id="gift"></b><small id="sum"></small></span></a>
+  <a class="cup vs" href="play-battle.html"><i class="fc" id="vs" aria-hidden="true"></i><span><b>배틀 한판! 다 덤벼라!</b><small>방 번호 하나로 모여서 동시에 출발!</small></span></a>
   <ul class="games" id="games"></ul>
   <p class="memo" id="memo">점수는 이 기기에 저장돼요.</p>
 </main>
-<script src="play.js?v=5"></script>
-<script src="play-rank.js?v=5"></script>
+<script src="play.js?v=6"></script>
+<script src="play-rank.js?v=6"></script>
 <script src="play-art.js?v=4"></script>
 <script>
 (() => {
   const G = ART, $ = s => document.querySelector(s);
   $("#cast").innerHTML = PLAY.KID.map((k, i) => [k, PLAY.any(["메롱", "배꼽웃음", "의기양양", "윙크", "신남", "사랑", "반가움", "하트보내기", "축하나팔", "별눈"]), i === 1 ? "mid" : ""]).map(a => PLAY.face(...a)).join("");
-  $("#tip").textContent = PLAY.cheer(); $("#cup").outerHTML = PLAY.face("koni", "축하나팔"); $("#gift").textContent = RANK.GIFT;
+  $("#tip").textContent = PLAY.cheer(); $("#cup").outerHTML = PLAY.face("koni", "축하나팔"); $("#vs").outerHTML = PLAY.face("dia", "결심"); $("#gift").textContent = RANK.GIFT;
   const sum = d => { const [n, by] = RANK.mine(d), left = RANK.GAMES.filter(([g]) => !by[g]).length; $("#sum").textContent = n ? `내 종합 점수 ${PLAY.n(n)}점${left ? `, 아직 안 해 본 게임 ${left}개` : ""}` : "아홉 게임 점수를 모두 더해요"; }; sum();
   $("#games").innerHTML = RANK.GAMES.map(([id, t]) => { const one = PLAY.TIMED.includes(id), b = PLAY.levels(id).map(k => [one ? "" : PLAY.LEVELS[k], PLAY.best(id, k)]).filter(a => a[1] !== null); return `<li><a class="g-${id}" href="play-${id}.html"><svg viewBox="0 0 340 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${G[id][1]}</svg><div><h2>${t}${RANK.NEW.includes(id) ? `<i class="new">새 게임</i>` : ""}</h2><p>${G[id][0]}</p><span class="ft"><span class="me">${b.length ? "내 최고 " + b.map(a => `<span>${a[0]}<strong>${PLAY.show(id, a[1])}</strong></span>`).join("") : "도전!"}</span><span class="no1 free" data-no1="${id}">${RANK.on ? "1등은 누구?" : "1등 자리 비었다!"}</span></span></div></a></li>`; }).join("");
   /* 게임마다 이번 주 1등(사람이 있는 가장 어려운 난이도) */

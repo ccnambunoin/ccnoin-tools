@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=6">
 <link rel="stylesheet" href="play-crowd.css?v=3">
 <style>
 /* 회의실 한 칸: 뒷벽(창문, 화면, 집중도 그래프, 문), 바닥, 책상 세 줄. 크기(--bh 벽, --rh 한 줄, --sw 한 자리, --s 얼굴)는 아래 fit() 이 정한다 */
@@ -113,8 +113,8 @@
 </div></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">조는 얼굴을 콕!</p></div>
 <script src="play-sound.js?v=3"></script>
-<script src="play.js?v=5"></script>
-<script src="play-rank.js?v=5"></script>
+<script src="play.js?v=6"></script>
+<script src="play-rank.js?v=6"></script>
 <script src="play-art.js?v=4"></script>
 <script src="play-crowd.js?v=4"></script>
 <script src="play-doze-core.js?v=3"></script>
@@ -302,7 +302,7 @@
   flow = PLAY.flow({
     id: "doze", title: "졸지 마!", cast: ["영혼가출", "버럭", "메롱"], kids: ["dia", "koni", "ru"],
     how: lv => [KEYS() ? "<b>60초</b> 동안 조는 친구를 콕! 숫자키 <b>1~9</b>도 된다" : "<b>60초</b> 동안 조는 친구를 콕 눌러 깨우기!", `안 자는 친구는 <b>-${D.LEVELS[lv].loss}점</b>. ${{ easy: "하품 말고 <b>잠들면</b> 콕!", normal: "하품은 봐주고 <b>눈 뜨고 자면</b> 콕!", hard: "<b>눈 뜨고 자는</b> 친구도 있다!" }[lv]}`, `제때 못 깨우면 들킨다! <b>${{ easy: "여섯", normal: "다섯", hard: "네" }[lv]} 번</b> 들키면 끝!`, "깨우면 커피가 찬다. 다 차면 <b>각성 타임!</b>"],
-    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); acc = tick = 0; state = ""; reset(); plan = MEET.map((c, k) => { const F = c.filter(m => m !== was[k]); return PLAY.any(Math.random() < .75 ? F : c); }); was = plan; hall.style.setProperty("--dk", { easy: .55, normal: .76, hard: .82 }[lv]); enter(plan[0], 0, true); tip(KEYS() ? "조는 얼굴을 콕! 숫자키도 OK!" : "조는 얼굴을 콕!"); paint(); draw(); hud(); },
+    prepare(lv) { game = new D.Game(PLAY.seed(), lv); acc = tick = 0; state = ""; reset(); plan = MEET.map((c, k) => { const F = c.filter(m => m !== was[k]); return PLAY.any(Math.random() < .75 ? F : c); }); was = plan; hall.style.setProperty("--dk", { easy: .55, normal: .76, hard: .82 }[lv]); enter(plan[0], 0, true); tip(KEYS() ? "조는 얼굴을 콕! 숫자키도 OK!" : "조는 얼굴을 콕!"); paint(); draw(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; reset(); paint(); hud(); }
   });
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); addEventListener("resize", fit);

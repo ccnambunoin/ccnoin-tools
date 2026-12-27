@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=6">
 <link rel="stylesheet" href="play-crowd.css?v=3">
 <style>
 .stage{display:block;touch-action:none}.gh,.bar,.mas{touch-action:manipulation}#c{position:absolute}
@@ -22,8 +22,8 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="붕어빵 틀 여섯 개. 틀을 누를 때마다 반죽 붓기, 팥 넣기, 뒤집기, 꺼내기를 합니다. 자판은 Q W E A S D."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">틀을 콕! 반죽부터 붓자!</p></div>
 <script src="play-sound.js?v=3"></script>
-<script src="play.js?v=5"></script>
-<script src="play-rank.js?v=5"></script>
+<script src="play.js?v=6"></script>
+<script src="play-rank.js?v=6"></script>
 <script src="play-art.js?v=4"></script>
 <script src="play-crowd.js?v=4"></script>
 <script src="play-bung-core.js?v=1"></script>
@@ -217,7 +217,7 @@
   flow = PLAY.flow({
     id: "bung", title: "붕어빵 나왔습니다!", cast: ["냠냠", "별눈", "메롱"], kids: ["dia", "koni", "ru"],
     how: lv => ["틀을 콕콕! <b>붓고, 팥 넣고, 뒤집고, 꺼내고!</b>", "<b>노릇노릇할 때</b> 콕! 늦으면 새까맣게 탄다!", { easy: "천천히 익는다. 바늘이 <b>노란 칸</b>에 오면 지금!", normal: "불이 점점 세진다! <b>5연속이면 황금 붕어빵!</b>", hard: `틀마다 <b>불이 다르다!</b> 슈크림은 ${KEYS() ? "<b>스페이스</b>로!" : "<b>그릇</b> 콕!"}` }[lv], KEYS() ? `<b>70초!</b> 주문표 채우면 덤! 자판은 <b>${L && L.tall ? "QW AS ZX" : "QWE ASD"}</b>` : "<b>70초!</b> 주문표를 다 채우면 덤 점수!"],
-    prepare(lv) { game = new D.Game((Math.random() * 4294967296) >>> 0, lv); clear(); seat[0] = { o: game.slots[0].o, got: 0, t0: -1e3 }; tip("틀을 콕! 반죽부터 붓자!"); fit(); hud(); },
+    prepare(lv) { game = new D.Game(PLAY.seed(), lv); clear(); seat[0] = { o: game.slots[0].o, got: 0, t0: -1e3 }; tip("틀을 콕! 반죽부터 붓자!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; clear(); draw(); hud(); }
   });
   let tall = L && L.tall; const refit = () => { fit(); if (L && L.tall !== tall) { tall = L.tall; flow.how(); } };

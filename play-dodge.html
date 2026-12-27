@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=6">
 <link rel="stylesheet" href="play-crowd.css?v=3">
 <style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}</style>
 </head>
@@ -20,8 +20,8 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 떨어지는 일감을 좌우로 피하는 화면. 왼쪽, 오른쪽 방향키로 움직입니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로 끌어서 피해!</p></div>
 <script src="play-sound.js?v=3"></script>
-<script src="play.js?v=5"></script>
-<script src="play-rank.js?v=5"></script>
+<script src="play.js?v=6"></script>
+<script src="play-rank.js?v=6"></script>
 <script src="play-art.js?v=4"></script>
 <script src="play-crowd.js?v=4"></script>
 <script src="play-dodge-core.js?v=5"></script>
@@ -41,7 +41,7 @@
   };
   /* 위에서 내다보고 하는 말: [버틴 시간(초), 말, 크게 소리치기]. 다 지나면 뒤쪽 말을 되풀이한다 */
   const YELL = [[2, "어디 가~?"], [9, "벌써 6시야?"], [16, "이것도 받아!"], [21, "계단은 천천히!"], [29, "잠깐만!!", 1], [37, "커피는 마시고 가~"], [47, "같이 가~!"], [55, "아직 1층이야!", 1], [62, "벌써 나갔어?!", 1], [71, "내일 보자~"], [80, "나도 데려가!!", 1], [90, "간식 먹고 가~"], [101, "주말에 뭐 해?"], [112, "나 심심해!!", 1], [124, "별 떴다, 별!"], [127, "집이 어디야?"], [135, "이제 그만 쫓을까?"], [140, "진짜 잘 피한다!!", 1], [148, "우주까지 가?!", 1], [153, "일론 형, 나도 태워 줘~!"], [158, "외계인이다!!", 1], [167, "여기 구름 푹신하다~"], [172, "천사가 손 흔든다!"], [177, "날개 어디서 빌려?"], [185, "저도 퇴근이요!!", 1], [191, "오늘 진짜 대단하다!"], [198, "눈부셔~!"]], LOOP = 18;
-  let who = Object.keys(WHO).includes(PLAY.read("who")) ? PLAY.read("who") : "dia", W = 400, scale = 1, dpr = 1, ox = 0, oy = 0, view = { x0: 0, x1: W, y0: 0, y1: D.H }, game = null, raf = 0, last = 0, want = NaN, keys = [], tip = "", fx = [], shook = 0, over = 0, stride = 0, boss = { x: W / 2, face: "버럭" }; PLAY.kid = who;
+  let who = PLAY.duel ? PLAY.duel.kid : Object.keys(WHO).includes(PLAY.read("who")) ? PLAY.read("who") : "dia", W = 400, scale = 1, dpr = 1, ox = 0, oy = 0, view = { x0: 0, x1: W, y0: 0, y1: D.H }, game = null, raf = 0, last = 0, want = NaN, keys = [], tip = "", fx = [], shook = 0, over = 0, stride = 0, boss = { x: W / 2, face: "버럭" }; PLAY.kid = who;
   const fingers = new Map(); /* 대고 있는 손가락 → 마지막 가로 자리 */
 
   /* 그림은 판을 꽉 채우고, 달리는 길은 가운데 아래에 둔다. 길의 폭은 화면에 맞춰 정하고 한 판 동안 바꾸지 않는다 */
@@ -135,12 +135,12 @@
   let flow = null; flow = PLAY.flow({
     id: "dodge", title: "퇴근길을 사수하라!", cast: ["영혼가출", "턱빠짐", "눈물폭포"], get kids() { const o = PLAY.KID.filter(k => k !== who); return [o[0], who, o[1]]; },
     how: () => ["<b>집까지, 그 너머까지</b> 일감 피해서 튀어라!", "경보마다 <b>속도 제멋대로</b>! 호통은 <b>5단계</b>", "<b>방송길86 음료랑 옥수수빵</b>은 생명 +1씩!", coarse() ? "화면을 좌우로 끌어서 움직인다!" : "마우스를 따라온다! 방향키도 된다!"],
-    prepare() { game = null; fit(); game = new D.Game((Math.random() * 4294967296) >>> 0, W); best = PLAY.best("dodge", "normal"); passed = rode = false; warned = null; fx = []; over = shook = stride = 0; want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해!" : "마우스나 방향키로 피해!"); fit(); hud(); },
+    prepare() { game = null; fit(); game = new D.Game(PLAY.seed(), W); best = PLAY.duel ? null : PLAY.best("dodge", "normal"); passed = rode = false; warned = null; fx = []; over = shook = stride = 0; want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해!" : "마우스나 방향키로 피해!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); document.body.classList.remove("panic"); game = null; fit(); draw(0); hud(); }
   });
   /* 시작 화면에서 캐릭터 고르기: 고른 캐릭터가 가운데 크게 나온다 */
   const pickers = () => {
-    const how = document.querySelector(".cover .how"); if (!how || document.querySelector(".who")) return;
+    const how = document.querySelector(".cover .how"); if (!how || PLAY.duel || document.querySelector(".who")) return;
     how.insertAdjacentHTML("beforebegin", `<div class="who" role="group" aria-label="누구로 할까요">${PLAY.KID.map(k => `<button type="button" data-who="${k}" aria-pressed="${k === who}">${PLAY.face(k, "웃음")}${WHO[k]}</button>`).join("")}</div>`);
     document.querySelector(".who").addEventListener("click", e => { const b = e.target.closest("[data-who]"); if (!b) return; who = PLAY.kid = b.dataset.who; PLAY.write("who", who); const ks = flow.kids(); document.querySelectorAll(".cast .fc").forEach((f, i) => { f.style.setProperty("--r", PLAY.KID.indexOf(ks[i])); }); document.querySelectorAll("[data-who]").forEach(x => x.setAttribute("aria-pressed", x === b)); wear(); });
   };

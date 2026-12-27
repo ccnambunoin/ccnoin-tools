@@ -51,6 +51,10 @@ window.PLAY = (() => {
   /* 캐릭터 얼굴: play/faces.webp(웃긴 얼굴 14가지)와 play/faces2.webp(귀여운 얼굴 18가지). 세로로 디아·코니·루 */
   const KID = ["dia", "koni", "ru"], FACE = ["웃음", "미소", "의기양양", "별눈", "메롱", "배꼽웃음", "턱빠짐", "영혼가출", "눈물폭포", "삐침", "썩소", "화남", "버럭", "버럭눈"], MORE = ["사랑", "윙크", "하트보내기", "축하나팔", "콧노래", "번뜩", "궁금", "냠냠", "영차", "어질어질", "머쓱", "당황", "감동", "안도", "반가움", "결심", "신남", "비밀지킴"];
   const any = L => L[Math.floor(Math.random() * L.length)], at = (kid, face) => { const i = MORE.indexOf(face); return `--c:${i < 0 ? Math.max(0, FACE.indexOf(face)) : i};--r:${Math.max(0, KID.indexOf(kid))}${i < 0 ? "" : ";--n:18;background-image:url(play/faces2.webp?v=6)"}`; };
+  /* 배틀 한판(play-battle.html): 게임이 그 화면 안의 틀에서 열리면 문제 번호, 시작, 끝을 바깥이 정한다. 기록과 순위에는 남기지 않는다 */
+  const duel = P.duel = (() => { try { return window.parent !== window && /[?&]battle\b/.test(location.search) && window.parent.BATTLE || null; } catch { return null; } })();
+  P.seed = () => duel ? duel.seed >>> 0 : (Math.random() * 4294967296) >>> 0;
+  P.rnd = () => { if (!duel) return Math.random; let a = duel.seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   P.any = any; P.KID = KID; P.FACE = FACE; P.MOREF = MORE; P.at = at; P.kid = "dia"; /* kid: 아래 말풍선에서 말하는 캐릭터 */
   P.face = (kid, face, cls = "") => `<i class="fc ${cls}" style="${at(kid, face)}" aria-hidden="true"></i>`; ["", "2"].forEach(n => { new Image().src = `play/faces${n}.webp?v=6`; });
   /* 온몸 자세: play/pose-<묶음>-<캐릭터>.webp 한 장에 가로로 자세 넷(두 장씩 까딱까딱), 세로로 여러 줄. all 은 모든 게임이 같이 쓰고, 나머지는 게임마다 하나씩 */
@@ -107,11 +111,11 @@ window.PLAY = (() => {
     let n = 3, id; const note = P.note || "", show = () => { if (!n) { P.uncover(); P.sound("go"); done(); return; } P.cover(`<b aria-live="assertive">${n}</b>${note ? `<p class="yell">${note}</p>` : ""}`, {}, "count"); P.sound("count"); n--; id = setTimeout(show, 600); };
     show(); return () => clearTimeout(id);
   };
-  P.copy = async (text, b) => {
+  P.copy = async (text, b, label = "결과 복사") => {
     let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch {
       const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch { /* 아래에서 알린다 */ } t.remove();
     }
-    b.textContent = ok ? "복사했어요" : "복사가 안 돼요"; setTimeout(() => { if (b.isConnected) b.textContent = "결과 복사"; }, 1800);
+    b.textContent = ok ? "복사했어요" : "복사가 안 돼요"; setTimeout(() => { if (b.isConnected) b.textContent = label; }, 1800);
   };
   /* 직원에게 건네는 말. 아침, 점심, 퇴근 무렵, 금요일에는 그때 어울리는 말이 섞인다. 방금 한 말은 또 하지 않는다 */
   const CHEER = ["오늘의 퀘스트: 무사 퇴근!", "전화 응대 완료! 경험치 +100", "서류 보스 격파!", "물 한 잔! 체력 +10", "어르신 미소에 힘 충전!", "반려? 목숨 하나 더 있다!", "간식 발견! 체력 풀충전!", "방송길86 커피 장착 완료!", "할 일 하나 클리어!", "레벨 업까지 조금 남았다!", "옆자리 선생님과 파티 결성!", "행사 준비 스테이지 클리어!", "칼퇴 스킬 충전 중!", "기지개 발동! 방어력 +5", "오늘 폼 좋다! 신기록 각!", "콤보 가자! 손 풀었지?", "한 판 더! 이번엔 된다!", "오늘의 MVP 등장!", "친절 포인트 적립 완료!", "쉬는 시간 버프 발동!", "집중력 회복! 다시 출격!", "오늘도 클리어! 고생했다!"];
@@ -127,7 +131,7 @@ window.PLAY = (() => {
   const LINKS = `<a class="btn" href="play.html">게임 고르기</a><a class="btn" href="index.html">홈으로</a>`, NAV = `<div class="two">${LINKS}</div>`;
   P.flow = game => {
     let state = "ready", cancel = null, back = false; /* back: 멈췄다가 이어서 셋을 세는 중 */
-    const ask = new URLSearchParams(location.search).get("lv"), saved = P.read("lv." + game.id), rec = () => game.rec && game.rec() || game.id; const solo = P.TIMED.includes(game.id); let lv = solo ? "normal" : [ask, saved].find(k => Object.keys(P.LEVELS).includes(k)) || "normal", played = lv; /* lv: 고른 난이도(다음 판), played: 지금 하는 판의 난이도 */
+    const ask = new URLSearchParams(location.search).get("lv"), saved = P.read("lv." + game.id), rec = () => game.rec && game.rec() || game.id; const solo = P.TIMED.includes(game.id); let lv = solo ? "normal" : [duel && duel.lv, ask, saved].find(k => Object.keys(P.LEVELS).includes(k)) || "normal", played = lv; /* lv: 고른 난이도(다음 판), played: 지금 하는 판의 난이도 */
     const N = v => P.show(game.id, v), L_ = k => solo ? "" : P.LEVELS[k] + " ";
     const row = () => solo ? "" : `<div class="lv" role="group" aria-label="난이도">${Object.entries(P.LEVELS).map(([k, t]) => `<button type="button" data-do="lv" data-lv="${k}" aria-pressed="${k === lv}">${t}</button>`).join("")}</div>`;
     const how = () => game.how(lv).map(h => `<li>${h}</li>`).join(""), mine = () => { const b = P.best(rec(), lv); return b === null ? `${solo ? "오늘이" : P.LEVELS[lv] + "은"} 첫 도전!` : `${solo ? "내 " : L_(lv)}최고 <b>${P.unit(game.id, b)}</b>`; }, king = () => P.king ? P.king(lv) : "", crown = () => { const k = cover && cover.querySelector(".king"); if (k) k.outerHTML = king(); }; /* king: 제목 오른쪽 아래 1등 이름표(play-rank.js) */
@@ -138,20 +142,32 @@ window.PLAY = (() => {
     };
     /* 시작 화면의 세 얼굴: 가운데가 크고 양옆이 빼꼼 */
     const cast = g => { const F = ["메롱", "별눈", "웃음", "의기양양", "윙크", "신남", "사랑", "하트보내기", "축하나팔", "콧노래", "반가움", "궁금", "결심", "냠냠"].sort(() => Math.random() - .5), [a, b, c] = F, k = g.kids || ["dia", "koni", "ru"]; /* 판마다 다른 얼굴 */ return `<div class="cast">${P.face(k[0], a)}${P.face(k[1], b, "mid")}${P.face(k[2], c)}</div>`; };
+    /* 배틀: 지금 점수를 바깥에 알리고, 끝나면 다른 사람을 기다린다 */
+    let told = 0; const now = () => { const g = window.GAME && window.GAME.game; return g ? Math.max(0, Math.round(solo ? g.tenths : g.score) || 0) : 0; };
+    const bye = `<div class="acts out"><button class="btn" type="button" data-do="out">나가기</button></div>`; let away = 0;
+    const meet = () => { state = "ready"; P.calmDown(); P.cover(`${cast(game)}<div class="ttl"><h1>${game.title}</h1></div>${solo ? "" : `<p class="lvl">${P.LEVELS[lv]}</p>`}<ul class="how">${how()}</ul><p class="wait" role="status">선수 입장 중!</p>${bye}`, { out: () => duel.quit() }); P.tell("ready"); if (P.ranks) P.ranks(lv); };
+    const over = ({ score, title, lines = [], bad = false, mood, say }) => {
+      if (state === "end") return; state = "end"; clearInterval(told); P.calmDown(); P.sound(bad ? "end" : "win"); const v = Math.max(0, Math.round(score) || 0);
+      P.cover(`<div class="cast one">${P.face(P.kid, mood || any(bad ? ["머쓱", "눈물폭포", "어질어질"] : ["별눈", "의기양양", "신남"]), "mid")}${P.pose(P.kid, any(bad ? ["걱정", "화이팅"] : ["쌍엄지", "쌍브이", "양손인사"]))}<b class="talk">${say || any(bad ? ["아깝다!", "다음 판이 있다!"] : ["나 좀 했다?", "이 정도면 1등?"])}</b></div><h1>${title}</h1><p class="big${solo ? " sec" : ""}">${N(v)}</p>${lines.slice(0, 1).map(l => `<p>${l}</p>`).join("")}<p class="wait" role="status">다른 선수 기다리는 중!</p>${bye}`, { out: () => duel.quit() }, bad ? "bad" : "", 700);
+      P.tell("end", { cover, bad, best: false }); if (P.ranks) P.ranks(played, cover); duel.done(v);
+    };
+    if (duel) { P.go = () => { if (state === "ready") begin(); }; P.halt = title => { if (state === "count") { if (cancel) cancel(); over({ score: 0, title, bad: true }); } else if (state === "play") { const v = now(); game.pause(); over({ score: v, title }); } }; }
     const ready = () => {
+      if (duel) { meet(); return; }
       state = "ready";
       const art = window.ART && ART[game.id] && matchMedia("(min-width:960px) and (min-height:600px)").matches ? `<div class="art"><div class="shot" aria-hidden="true"><svg viewBox="0 0 340 230">${ART[game.id][1]}</svg></div><div class="rk5"></div></div>` : "";
       P.calmDown(); P.cover(`${art}${cast(game)}<div class="ttl"><h1>${game.title}</h1>${king()}</div>${row()}<ul class="how" aria-live="polite">${how()}</ul><p class="mine">${mine()}</p><div class="acts">${read("sound") === null && SN ? `<button class="btn primary" type="button" data-do="loud">소리 켜고 시작</button><button class="btn" type="button" data-do="mute">조용히 시작</button>` : `<button class="btn primary" type="button" data-do="go">시작하기</button>`}${NAV}</div>${read("sound") === null && SN ? "" : P.soundButton()}`, { go: begin, lv: level, snd: P.soundToggle, loud: () => { P.setSound(true); begin(); }, mute: () => { P.setSound(false); begin(); } }, art ? "first" : ""); P.tell("ready"); if (P.ranks) P.ranks(lv, cover);
     };
-    const begin = () => { if (state === "count" || state === "play") return; state = "count"; back = false; played = lv; if (P.ranks) P.ranks(played); P.calmDown(); document.querySelectorAll(".fx").forEach(l => l.replaceChildren()); P.tell("count"); game.prepare && game.prepare(lv); P.note = ""; cancel = P.count(() => { state = "play"; if (SN) SN.music(game.id); P.tell("play"); game.start(); }); };
+    const begin = () => { if (state === "count" || state === "play") return; state = "count"; back = false; played = lv; if (P.ranks) P.ranks(played); P.calmDown(); document.querySelectorAll(".fx").forEach(l => l.replaceChildren()); P.tell("count"); game.prepare && game.prepare(lv); P.note = ""; cancel = P.count(() => { state = "play"; if (SN) SN.music(game.id); P.tell("play"); game.start(); if (duel) told = setInterval(() => { if (state === "play") duel.score(now()); }, 250); }); };
     const pause = why => {
+      if (duel) { if (why === "quit") duel.quit(); return; } /* 배틀은 멈출 수 없다 */
       if (state !== "play") return; state = "pause"; if (SN) SN.hush(); game.pause(); P.tell("pause");
       P.cover(`<div class="cast one rest">${P.face(P.kid, why === "quit" ? any(["눈물폭포", "감동", "당황"]) : any(["궁금", "안도", "냠냠"]), "mid")}${P.pose(P.kid, why === "quit" ? any(["감동눈물", "걱정"]) : any(["양손인사", "화이팅"]))}</div><h1>${why === "quit" ? "그만할래?" : "일시 정지!"}</h1><p>${why === "quit" ? "이번 판 점수는 사라진다!" : "3, 2, 1 세고 다시 출발!"}</p><p class="yell">${P.cheer()}</p><div class="acts"><button class="btn primary" type="button" data-do="on">이어서 하기</button><button class="btn" type="button" data-do="off">그만하기</button>${NAV}</div>`, { on: resume, off: () => { if (state !== "pause") return; if (SN) SN.stop(); game.stop(); ready(); } });
     };
     const resume = () => { if (state !== "pause") return; state = "count"; back = true; cancel = P.count(() => { state = "play"; if (SN) SN.again(); P.tell("play"); game.resume(); }); };
     /* say: 결과 화면의 말풍선, mood: 그 얼굴 */
     const end = ({ score, title, lines = [], bad = false, copy, mood, say }) => {
-      if (state !== "play") return; state = "end"; P.calmDown(); const r = P.record(rec(), score, played), L = P.LEVELS[played], zero = score <= 0, best = !bad && r.up && r.before !== null; /* 첫판은 신기록으로 치지 않는다 */
+      if (state !== "play") return; if (duel) { over({ score, title, lines, bad, mood, say }); return; } state = "end"; P.calmDown(); const r = P.record(rec(), score, played), L = P.LEVELS[played], zero = score <= 0, best = !bad && r.up && r.before !== null; /* 첫판은 신기록으로 치지 않는다 */
       P.sound(bad ? "end" : "win");
       const M = solo ? "내" : L, news = !score && !solo ? "몸 풀기 끝! 이제 진짜 한 판!" : r.before === null ? `${solo ? "내" : L} 첫 기록 달성!` : r.up ? `${M} 최고보다 ${solo ? N(score - r.before) + " 더 버텼다!" : P.n(score - r.before) + "점 올랐다!"}` : score === r.before ? `${M} 최고 기록이랑 동점!` : `${M} 최고까지 ${P.unit(game.id, r.before - score)} 남았다!`;
       const face = mood || (bad || zero ? any(["눈물폭포", "영혼가출", "어질어질", "머쓱"]) : best ? any(["별눈", "축하나팔", "사랑"]) : any(["의기양양", "웃음", "배꼽웃음", "윙크", "신남", "하트보내기"])), line = say || (zero ? any(["괜찮아, 다시 해 보자!", "몸 풀었으니까 이제 시작!", "한 판 더 하자, 응?"]) : bad ? any(["괜찮아, 한 번 더!", "아깝다! 또 하자!", "다음엔 될 거야!"]) : best ? any(["신기록이야!!", "우와, 최고야!!", "너무 잘했어!!"]) : r.before === null ? any(["첫판인데 잘했어!", "우와, 처음 맞아?", "좋아, 한 판 더!"]) : any(["잘했어!", "오늘도 화이팅!", "다음엔 신기록 가자!", "멋지다! 한 판 더?"]));
@@ -164,7 +180,7 @@ window.PLAY = (() => {
     /* 위쪽 띠의 소리 단추. M 자를 눌러도 된다 */
     const q = $("#quit"), spk = document.createElement("button"), pair = document.createElement("div"); pair.className = "lft"; q.before(pair); pair.append(q); if (SN) { spk.type = "button"; spk.className = "spk"; pair.append(spk); P.setSound === undefined || (spk.innerHTML = SPK(snd()), spk.setAttribute("aria-label", snd() ? "소리 끄기" : "소리 켜기")); spk.addEventListener("click", () => { P.soundToggle(); spk.blur(); }); addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M" || e.key === "ㅡ") && !e.repeat && !(e.target.closest && e.target.closest("input"))) P.soundToggle(); }); }
     q.addEventListener("click", () => pause("quit"));
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) return; if (state === "play") pause("away"); else if (state === "count") { if (cancel) cancel(); if (back) { state = "play"; pause("away"); } else ready(); } });
+    document.addEventListener("visibilitychange", () => { if (duel) { if (SN && state === "play") document.hidden ? SN.hush() : SN.again(); /* 끝까지 버티는 게임을 숨겨 놓고 자리를 비우면 모두가 기다리게 된다 */ clearTimeout(away); if (solo && document.hidden && (state === "play" || state === "count")) away = setTimeout(() => P.halt("자리 비움!"), 15000); return; } if (!document.hidden) return; if (state === "play") pause("away"); else if (state === "count") { if (cancel) cancel(); if (back) { state = "play"; pause("away"); } else ready(); } });
     addEventListener("keydown", e => { if (e.key === "Escape") pause("quit"); });
     P.renew = () => { const m = cover && cover.querySelector(".mine"); if (m) m.innerHTML = mine(); crown(); }; wear("미소"); ready(); return { ready, end, pause, mine: P.renew, how() { const h = cover && cover.querySelector(".how"); if (h) h.innerHTML = how(); }, kids: () => game.kids || KID, get state() { return state; }, get level() { return state === "ready" ? lv : played; } };
   };
