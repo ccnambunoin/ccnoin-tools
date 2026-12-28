@@ -212,7 +212,7 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
   };
   const aids = () => { const n = game ? game.aids : 2; $("#aidn").textContent = n; aidB.disabled = !!game && (!n || game.aid >= 0); aidB.setAttribute("aria-label", `돋보기 도움, ${n}번 남음`); if (aidB.disabled) aidB.classList.remove("nudge"); };
   const hud = () => {
-    const T = game ? game.lv.time : 60000; let l = clock ? clock.left : T, pts = game ? game.score : 0; if (drain && phase === "show") { const q = Math.min(1, wait.used / 850), step = Math.floor(q * 7); l = drain.left * (1 - q); pts -= Math.round(drain.bonus * (1 - q)); if (step !== drain.step) { drain.step = step; if (step < 7) PLAY.sound("tick"); } }
+    const T = (game ? game.lv : S.LEVELS.normal).time; let l = clock ? clock.left : T, pts = game ? game.score : 0; if (drain && phase === "show") { const q = Math.min(1, wait.used / 850), step = Math.floor(q * 7); l = drain.left * (1 - q); pts -= Math.round(drain.bonus * (1 - q)); if (step !== drain.step) { drain.step = step; if (step < 7) PLAY.sound("tick"); } }
     const sec = Math.ceil(l / 1000); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10 && phase !== "show"); $("#bar").style.transform = `scaleX(${l / T})`;
     if (phase === "find" && sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } if (phase === "find" && flow.state === "play") PLAY.hurry(sec); $("#score").textContent = PLAY.n(pts); $("#sub").textContent = `그림 ${game ? Math.min(S.PICS, game.at + 1) : 1}/${S.PICS}`;
   };
