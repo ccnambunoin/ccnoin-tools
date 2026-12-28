@@ -48,7 +48,7 @@
   };
   const sorry = (t, p) => P.cover(`<div class="cast one">${P.face(me.kid, "당황", "mid")}</div><h1>${t}</h1><p>${p}</p><div class="acts"><button class="btn primary" type="button" data-do="ok">알겠다!</button></div>`, { ok: P.uncover });
   const leave = () => { shut(); if (room) room.stop(); room = null; asked = false; seen = null; P.uncover(); $("#room").hidden = true; $("#net").hidden = true; $("#door").hidden = false; if (history.state && history.state.battle) history.back(); scrollTo(0, 0); };
-  let stay0 = null; const ask = () => { if (!room || asked) return; asked = true; const on = room.phase === "play" || room.phase === "load", stay = () => { asked = false; P.uncover(); if (frame) frame.contentWindow.focus(); else if (room && room.phase === "result") result(room.round.result); }; P.cover(`<div class="cast one">${P.face(me.kid, "당황", "mid")}</div><h1>나갈까?</h1><p>${on ? "지금 판은 아직 안 끝났다!" : room.list.length < 2 ? "혼자라서 나가면 방이 사라져요!" : "방 번호로 다시 들어올 수 있어요."}</p><div class="acts"><button class="btn primary" type="button" data-do="stay">계속하기</button><button class="btn" type="button" data-do="out">나가기</button></div>`, { stay, out: leave }); stay0 = stay; };
+  let stay0 = null; const half = () => { const r = room.round, s = r && r.mine && r.S.get(room.id); return !!s && !s.d; }; /* 내 판이 아직 안 끝났나 */ const ask = () => { if (!room || asked) return; asked = true; const on = room.phase === "play" || room.phase === "load", stay = () => { asked = false; P.uncover(); if (frame) frame.contentWindow.focus(); else if (room && room.phase === "result") result(room.round.result); }; P.cover(`<div class="cast one">${P.face(me.kid, "당황", "mid")}</div><h1>나갈까?</h1><p>${on ? half() ? "지금 나가면 이번 판 순위에서 빠져요!" : "지금 판은 아직 안 끝났다!" : room.list.length < 2 ? "혼자라서 나가면 방이 사라져요!" : "방 번호로 다시 들어올 수 있어요."}</p><div class="acts"><button class="btn primary" type="button" data-do="stay">계속하기</button><button class="btn" type="button" data-do="out">나가기</button></div>`, { stay, out: leave }); stay0 = stay; };
   $("#leave").addEventListener("click", ask);
   /* 휴대폰의 뒤로 가기로 방이 통째로 날아가지 않게 */
   addEventListener("popstate", () => { if (!room || room.phase === "join") return; history.pushState({ battle: 1 }, "", here()); ask(); });
@@ -95,7 +95,7 @@
   const run = () => { inner().go(); if (!asked) frame.contentWindow.focus(); };
   const go = r => { if (!r.mine) { draw(); return; } if (dud === r.r) { room.score(0, true); return; } want = true; if (boot) run(); };
   const halt = t => { const p = inner(); if (boot && p && p.halt) p.halt(t); if (room && room.round && room.round.mine && !room.round.S.get(room.id).d) room.score(room.round.S.get(room.id).v, true); };
-  const board = L => { const p = inner(); if (p && p.versus) p.versus(L); const n = $("#now"); if (n && room.round) put(n, L.map(q => `<li><i class="k">${q.rank}</i>${P.face(q.kid, q.face)}<b>${esc(q.nick)}</b><strong>${q.out ? "나감" : P.show(room.round.g, q.s)}</strong></li>`).join("")); };
+  const board = L => { const p = inner(); if (p && p.versus) p.versus(L); const n = $("#now"); if (n && room.round) put(n, L.map(q => `<li${q.out ? ' class="out"' : ""}><i class="k">${q.rank || "-"}</i>${P.face(q.kid, q.face)}<b>${esc(q.nick)}</b><strong>${q.out ? "나감" : P.show(room.round.g, q.s)}</strong></li>`).join("")); };
 
   /* ── 시상대 ── */
   const POSE = [["트로피받기", "부채춤", "난타치기"], ["쌍엄지", "박수", "쌍브이"], ["양손인사", "폴짝", "화이팅"]];
@@ -103,10 +103,10 @@
     if (!room) return; const r = room.round;
     if (!L) { asked = false; shut(); draw(); sorry("출발을 못 했다!", "다시 시작해 주세요."); return; }
     if (!r.mine) { draw(); return; } if (fix && seen !== r.r) return; /* 이미 시상대를 닫았으면 다시 띄우지 않는다 */
-    if (asked) { asked = false; } shut(); draw(); const g = r.g, show = v => P.unit(g, v), w = L.filter(p => p.rank === 1 && p.s > 0), mine = L.find(p => p.me), top = L.slice(0, 3), won = w.some(p => p.me), all = L.length;
+    if (asked) { asked = false; } shut(); draw(); const g = r.g, show = v => P.unit(g, v), w = L.filter(p => p.rank === 1 && p.s > 0), mine = L.find(p => p.me), IN = L.filter(p => !p.out), top = IN.slice(0, 3), won = w.some(p => p.me), all = L.length; /* 하다가 나간 사람은 시상대에 안 올라가고 맨 밑에 '나감' */
     const title = !w.length ? "모두 몸 풀기!" : won ? w.length > 1 ? "공동 우승이다!" : "내가 1등이다!!" : w.length > 1 ? "공동 우승!" : `${esc(w[0].nick)} 우승!`;
     const spot = [1, 0, 2].filter(i => top[i]).map(i => { const p = top[i]; const k = Math.min(p.rank, 3) - 1; return `<li class="${"abc"[k]}${p.me ? " me" : ""}">${P.pose(p.kid, POSE[k][(p.nick.length + p.s) % 3], "", false)}<div class="st"><i>${p.rank > 1 || !p.s ? "" : R.CROWN}${p.rank}등</i><b${p.nick.length > 5 ? ' class="lg"' : ""}>${esc(p.nick)}</b><strong>${show(p.s)}</strong></div></li>`; }).join("");
-    const tail = L.slice(3).map(p => `<li class="${p.me ? "me" : ""}"><i class="k">${p.rank}등</i><b>${esc(p.nick)}</b><strong>${show(p.s)}</strong></li>`).join(""), line = won ? "" : mine && w.length ? `${mine.rank}등! 1등까지 ${show(w[0].s - mine.s)}` : "";
+    const tail = [...IN.slice(3), ...L.filter(p => p.out)].map(p => `<li class="${p.me ? "me" : ""}${p.out ? " out" : ""}">${p.out ? "" : `<i class="k">${p.rank}등</i>`}<b>${esc(p.nick)}</b><strong>${p.out ? "나감" : show(p.s)}</strong></li>`).join(""), line = mine && mine.out ? "중간에 끊겨서 이번 판은 순위에서 빠졌다!" : won ? IN.length < 2 ? "끝까지 남은 사람이 이긴다!" : "" : mine && w.length ? `${mine.rank}등! 1등까지 ${show(w[0].s - mine.s)}` : "";
     P.cover(`<h1>${title}</h1>${line ? `<p>${line}</p>` : ""}<ol class="pod" style="--k:${top.length}">${spot}</ol><hr>${tail ? `<ol class="tail" start="4">${tail}</ol>` : ""}<div class="acts">${room.host ? `<button class="btn primary" type="button" data-do="more">한 판 더!</button><button class="btn" type="button" data-do="back">다른 게임 고르기</button>` : `<button class="btn primary" type="button" data-do="back">대기실로</button>`}</div>`,
       { more: () => { if (!room.start()) { back(); } }, back: () => back() }, `podium best${all > 6 ? " lots" : ""}`, fix ? 0 : 900);
     if (seen !== r.r) P.sound(won ? "win" : "crown"); seen = r.r;

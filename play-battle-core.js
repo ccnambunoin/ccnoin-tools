@@ -73,7 +73,7 @@
       this.all = all; this.follow(); this.say("change");
     }
     /* 끊겼다 다시 이어짐: 오래 비웠으면 번호표를 맨 뒤로(그사이 방장이 된 사람의 판을 빼앗지 않게) */
-    again(all) { if (this.now() - this.back > GRACE && all.size) this.me.n = Math.max(...[...all.values()].map(p => p.n)) + 1; this.back = 0; this.all = all; this.sent = ""; this.push(); }
+    again(all) { if (this.now() - this.back > GRACE && all.size) this.me.n = Math.max(...[...all.values()].map(p => p.n)) + 1; this.back = 0; this.all = all; this.sent = ""; this.push(); const r = this.round; if (r && r.mine && r.st === "end" && !r.sure) this.send(); /* 끊긴 채로 혼자 끝낸 판: 점수를 보내면 방장이 진짜 결과를 다시 알려 준다 */ }
     /* 지금 방에 있는 사람들(잠깐 끊긴 사람까지), 번호표 순서 */
     get list() { const L = [[this.id, this.me], ...this.all, ...[...this.left].map(([k, v]) => [k, v.p])].map(([k, p]) => ({ id: k, ...p, me: k === this.id, off: this.left.has(k) })).sort((a, b) => a.n - b.n || (a.id < b.id ? -1 : 1)); if (L[0]) L[0].host = true; return L; }
     get host() { return this.phase !== "join" && this.list[0].id === this.id; }
@@ -90,17 +90,18 @@
       if (!o || typeof o.r !== "string" || !GAMES.includes(o.g) || !LEVELS.includes(o.lv) || !Array.isArray(o.who) || this.old.has(o.r) || this.round && this.round.r === o.r) return;
       if (this.round && this.round.st === "play" && this.round.mine) return; /* 하던 판을 끊지 않는다 */
       const who = o.who.filter(k => typeof k === "string").slice(0, MAX), P = new Map(this.list.map(p => [p.id, p])), t = this.now();
-      this.old.add(o.r); this.round = { r: o.r, g: o.g, lv: o.lv, seed: num(o.seed, 0, 4294967295), who, st: "load", at: t, t0: 0, ready: new Set(), sent: 0, told: null, mine: who.includes(this.id) && !(late && o.go), S: new Map(who.map(k => { const p = P.get(k) || {}; return [k, { nick: p.nick || "누군가", kid: p.kid || "dia", face: p.face || "웃음", v: 0, d: false, at: t }]; })) };
+      this.old.add(o.r); this.round = { r: o.r, g: o.g, lv: o.lv, seed: num(o.seed, 0, 4294967295), who, st: "load", at: t, t0: 0, ready: new Set(), sent: 0, told: null, mine: who.includes(this.id) && !(late && o.go), S: new Map(who.map(k => { const p = P.get(k) || {}; return [k, { nick: p.nick || "누군가", kid: p.kid || "dia", face: p.face || "웃음", v: 0, d: false, o: false, at: t }]; })) };
       this.phase = "load"; this.say("load", this.round); this.say("board", this.board());
     }
     ready() { const r = this.round; if (!r || !r.mine) return; r.up = true; r.ready.add(this.id); r.oks = this.now(); this.wire.cast("ok", { r: r.r, i: this.id }); }
     go() { const r = this.round; if (!r || r.st !== "load") return; r.st = "play"; r.t0 = this.now(); r.S.forEach(s => { s.at = r.t0; }); this.phase = "play"; this.push(); this.say("go", r); }
     /* 게임이 알려 주는 내 점수. done: 내 판이 끝남 */
-    score(v, done = false) { const r = this.round; if (!r || !r.mine || r.st !== "play") return; const s = r.S.get(this.id); if (s.d) return; const old = s.v; s.v = num(v, 0, 9999999); s.at = this.now(); if (done) { s.d = true; this.send(); } else if (s.v !== old) this.say("board", this.board()); }
+    score(v, done = false) { const r = this.round; if (!r || !r.mine || r.st !== "play") return; const s = r.S.get(this.id); if (s.d) return; const old = s.v; s.v = num(v, 0, 9999999); s.at = this.now(); if (done) { s.d = true; s.t = s.at; this.send(); } else if (s.v !== old) this.say("board", this.board()); }
     send() { const r = this.round, s = r.S.get(this.id); r.sent = this.now(); r.told = s.v; this.wire.cast("s", { r: r.r, i: this.id, v: s.v, d: s.d ? 1 : 0 }); this.say("board", this.board()); }
     gone(k) { const r = this.round, s = r.S.get(k); return k !== this.id && (!this.here(k) || r.st === "play" && !s.d && this.now() - s.at > QUIET); }
-    /* 지금 순위: 점수가 같으면 같은 등수 */
-    board() { const r = this.round; if (!r) return []; let rank = 0, last = null; return [...r.S].map(([k, s]) => ({ id: k, nick: s.nick, kid: s.kid, face: s.face, s: s.v, d: s.d, out: !s.d && this.gone(k), me: k === this.id })).sort((a, b) => b.s - a.s || a.out - b.out).map((p, i) => { if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; }); }
+    /* 지금 순위: 점수가 같으면 같은 등수. 하다가 나간 사람(out)은 점수가 높아도 맨 아래, 등수 없음(0). 제 판을 다 끝내고 나간 사람은 그대로 둔다. 다시 들어와 이어지면 순위에도 돌아온다 */
+    left0(k, s) { return !s.d && this.gone(k); }
+    board() { const r = this.round; if (!r) return []; let rank = 0, last = null; return [...r.S].map(([k, s]) => ({ id: k, nick: s.nick, kid: s.kid, face: s.face, s: s.v, d: s.d, out: r.st === "end" ? s.o : this.left0(k, s), me: k === this.id })).sort((a, b) => a.out - b.out || b.s - a.s).map((p, i) => { if (p.out) return { ...p, rank: 0 }; if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; }); }
     hear(e, p) {
       const r = this.round, k = String(p.i || "");
       if (e === "bye") { this.byes.add(k); if (!this.all.has(k) && !this.left.has(k)) return; const q = this.all.get(k) || this.left.get(k).p; this.all.delete(k); this.left.delete(k); this.say("bye", q); this.follow(); this.say("change"); return; }
@@ -114,7 +115,7 @@
       else if (e === "s" && k !== this.id && r.S.has(k)) { const s = r.S.get(k); s.at = this.now(); if (!s.d) { s.v = num(p.v, 0, 9999999); s.d = !!p.d; } if (r.st === "load") this.go(); this.say("board", this.board()); }
       else if (e === "end" && r.st === "play" && this.fix(p.l)) { r.sure = true; this.finish(); }
     }
-    fix(l) { if (!Array.isArray(l)) return false; const r = this.round; for (const L of l) if (Array.isArray(L) && r.S.has(L[0])) { const s = r.S.get(L[0]); s.v = num(L[1], 0, 9999999); s.d = !!L[2]; } return true; }
+    fix(l) { if (!Array.isArray(l)) return false; const r = this.round; for (const L of l) if (Array.isArray(L) && r.S.has(L[0])) { const s = r.S.get(L[0]); s.v = num(L[1], 0, 9999999); s.d = !!L[2]; s.o = L.length > 3 ? !!L[3] : this.left0(L[0], s); } return true; }
     /* 등수를 정하고, 1등이면 왕관 하나(바로잡으면 다시 셈한다) */
     settle() { const r = this.round; r.result = this.board(); const w = r.result.find(p => p.me), won = r.mine && w && w.rank === 1 && w.s > 0 && r.result.length > 1 ? 1 : 0; this.me.win = Math.max(0, this.me.win + won - (r.won || 0)); r.won = won; this.push(); }
     tick() {
@@ -129,15 +130,16 @@
       const gap = every(r.who.length), end = r.t0 + COUNT + long(r.g, r.lv), rest = r.who.filter(k => k !== this.id);
       if (r.mine) {
         if (own.v !== r.told && t - r.sent >= gap || t - r.sent >= Math.max(4000, gap * 2)) this.send();
-        /* 퇴근길: 다 끝나고 내가 가장 오래 버텼으면 거기서 우승 */
-        if (!own.d && !r.cut && r.g === "dodge" && rest.length && rest.every(k => r.S.get(k).d || this.gone(k)) && own.v > Math.max(...rest.map(k => r.S.get(k).v))) { r.cut = true; this.say("halt", "끝까지 살아남았다!"); }
+        /* 퇴근길: 다 끝나고 내가 가장 오래 버텼으면 거기서 우승. 나간 사람의 기록은 넘지 않아도 된다 */
+        if (!own.d && !r.cut && r.g === "dodge" && rest.length && rest.every(k => r.S.get(k).d || this.gone(k)) && own.v > Math.max(0, ...rest.filter(k => !this.left0(k, r.S.get(k))).map(k => r.S.get(k).v))) { r.cut = true; this.say("halt", "끝까지 살아남았다!"); }
         if (!own.d && !r.cut && t > end) { r.cut = true; this.say("halt", "시간 끝!"); }
       }
       if ([...r.S].every(([k, s]) => s.d || this.gone(k) || k === this.id && !r.mine) && t - r.t0 > COUNT || t > end + 4000) { if (this.host) { this.finish(); return; } if (!r.over) r.over = t; else if (t - r.over > 1600) this.finish(); /* 방장이 알려 주는 결과를 잠깐 기다린다 */ } else r.over = 0;
     }
     finish() {
-      const r = this.round; if (!r || r.st === "end") return; const was = r.st; if (this.host && was === "play" && !r.sure) { const o = { r: r.r, l: [...r.S].map(([k, s]) => [k, s.v, s.d ? 1 : 0]) }; r.sure = true; [0, 500, 1400].forEach(ms => setTimeout(() => { if (!this.shut) this.wire.cast("end", o); }, ms)); }
-      r.st = "end"; this.phase = was === "play" ? "result" : "lobby"; if (was === "play") { this.last = { r: r.r, l: [...r.S].map(([k, s]) => [k, s.v, s.d ? 1 : 0]) }; this.settle(); } else this.push(); this.say("result", r.result || null); this.say("change"); if (!this.host) this.follow(); /* 그사이 다음 판이 시작됐으면 바로 들어간다 */
+      const r = this.round; if (!r || r.st === "end") return; const was = r.st; const lost = this.back && this.now() - this.back > GRACE; if (!r.sure) r.S.forEach((s, k) => { s.o = this.left0(k, s) || k === this.id && !!lost && !(s.d && s.t < this.back); }); /* lost: 내가 오래 끊겨 있다. 남들 화면에서는 내가 나간 것이므로 내 화면도 그렇게 */ /* 누가 나갔는지는 끝나는 순간에 정한다(방장이 알려 준 것이 있으면 그대로) */ const l = [...r.S].map(([k, s]) => [k, s.v, s.d ? 1 : 0, s.o ? 1 : 0]);
+      if (this.host && was === "play" && !r.sure && !lost) { const o = { r: r.r, l }; r.sure = true; [0, 500, 1400].forEach(ms => setTimeout(() => { if (!this.shut) this.wire.cast("end", o); }, ms)); }
+      r.st = "end"; this.phase = was === "play" ? "result" : "lobby"; if (was === "play") { this.last = { r: r.r, l }; this.settle(); } else this.push(); this.say("result", r.result || null); this.say("change"); if (!this.host) this.follow(); /* 그사이 다음 판이 시작됐으면 바로 들어간다 */
     }
     lobby() { if (this.phase === "result") { this.phase = "lobby"; this.say("change"); } }
     /* why: 들어가지 못한 까닭(taken, none, full). 없으면 스스로 나감 */

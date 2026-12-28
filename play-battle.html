@@ -59,7 +59,7 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 .pod{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,210px));justify-content:center;align-items:end;gap:10px;margin:0;padding:0;list-style:none}.pod li{display:grid;justify-items:center;min-width:0}.pod .ps{width:min(100%,210px);aspect-ratio:330/315;margin-bottom:-6px}.pod .st{position:relative;display:grid;align-content:start;justify-items:center;gap:2px;width:100%;padding:8px 6px 10px;border:4px solid var(--ln);border-radius:18px 18px 0 0;border-bottom:0;background:#fffdf6;min-height:var(--h)}.pod li.a .st{--h:158px;background:#ffd23f}.pod li.b .st{--h:122px;background:#dfe6ea}.pod li.c .st{--h:98px;background:#f0b27a}
 .pod .st i{font:400 2rem/1 var(--title);font-style:normal}.pod b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;font-size:1.25rem;line-height:1.25}.pod strong{font:400 1.375rem/1.15 var(--title);font-variant-numeric:tabular-nums}.pod .me b{padding:0 9px;border-radius:9px;background:var(--ln);color:#fff}
 .pod .st i{display:flex;align-items:center;gap:7px;white-space:nowrap}.pod .st svg{width:42px;height:auto}.pod+hr{width:100%;height:6px;margin:-16px 0 0;border:0;border-radius:4px;background:var(--ln)}
-.tail{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 10px;width:100%}.tail li{display:flex;align-items:center;gap:8px;min-height:40px;padding:1px 12px;border:3px solid var(--ln);border-radius:14px;background:var(--page);font-size:1.0625rem}.tail i.k{font-style:normal;color:var(--hot)}.tail b{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.tail .me{background:#ffef9c}
+.tail{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 10px;width:100%}.tail li{display:flex;align-items:center;gap:8px;min-height:40px;padding:1px 12px;border:3px solid var(--ln);border-radius:14px;background:var(--page);font-size:1.0625rem}.tail i.k{font-style:normal;color:var(--hot)}.tail b{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.tail .me{background:#ffef9c}.tail .out,#now .out{color:var(--soft)}.tail .out{background:none;border-style:dashed}.tail .out.me{background:#ffef9c}
 .podium .acts{max-width:460px;width:100%;justify-self:center;position:sticky;bottom:10px;z-index:2}
 /* 일곱 명부터: 시상대를 줄이고 단추는 아래에 붙인다 */.podium.lots .in{gap:12px}.podium.lots h1{font-size:clamp(1.875rem,6vw,2.75rem)}.podium.lots .pod .ps{width:min(100%,128px)}.podium.lots .pod li.a .st{--h:116px}.podium.lots .pod li.b .st{--h:98px}.podium.lots .pod li.c .st{--h:90px}.podium.lots .acts{grid-template-columns:1fr 1fr;gap:8px;max-width:520px;padding:8px;background:var(--page);border:3px solid var(--ln);border-radius:26px}.podium.lots .acts:has(>:only-child){grid-template-columns:1fr}.podium.lots .acts .btn{min-height:54px;padding:4px 8px;font-size:1.125rem}
 .goes .lv{margin:0}@media (min-width:901px){#room .hi nav{margin-bottom:-50px}#room .num{margin:0}}
@@ -107,9 +107,9 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 <p class="net" id="net" role="status" hidden>끊겼다! 다시 잇는 중…</p>
 <script src="play-sound.js?v=6"></script>
 <script src="play.js?v=11"></script>
-<script src="play-rank.js?v=10"></script>
+<script src="play-rank.js?v=11"></script>
 <script src="play-art.js?v=8"></script>
-<script src="play-battle-core.js?v=6"></script>
-<script src="play-battle.js?v=4"></script>
+<script src="play-battle-core.js?v=7"></script>
+<script src="play-battle.js?v=5"></script>
 </body>
 </html>
