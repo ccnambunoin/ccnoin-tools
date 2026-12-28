@@ -1,13 +1,13 @@
-/* 퇴근길을 사수하라!(일감 피하며 집까지 가기): 화면과 상관없는 규칙. 1초를 120번으로 나눠 계산해서 기기 속도가 달라도 똑같이 움직입니다.
-   난이도는 없습니다. 처음에는 천천히, 버틸수록 빨라집니다. 2분을 버티면 집에 닿아 판이 끝납니다.
-   기록은 버틴 시간(부딪히면 3초씩 빠짐)이고, 집에 닿으면 남은 생명과 아슬아슬이 덤으로 붙습니다. */
+/* 퇴근길을 사수하라!(일감 피하며 달리기): 화면과 상관없는 규칙. 1초를 120번으로 나눠 계산해서 기기 속도가 달라도 똑같이 움직입니다.
+   난이도는 없습니다. 10초까지는 몸풀기, 그 뒤로 쏟아지고 2분과 3분에 한 단계씩 더 빨라집니다. 끝이 없어서 맞을 때까지 달립니다.
+   기록은 버틴 시간(부딪히면 3초씩 빠짐)입니다. */
 (root => {
-  const H = 520, DT = 1 / 120, GOAL = 120 /* 집에 닿는 때(초). 여기서 끝난다 */, SPEED = 560, GROUND = H - 22, TOP = 46, EDGE = 18, SAFE = 1.3, FINE = 3 /* 부딪히면 기록에서 빠지는 시간(초). 집에 닿았을 때 남은 생명 하나에 붙는 시간이기도 하다 */, WALK = 46, SUCK = EDGE + 16; /* TOP: 물건이 나오는 선반의 아래쪽 */
-  /* 배경이 지나간 거리. 건물을 나서면(1분) 성큼성큼 */
-  const way = t => WALK * t + 34 * Math.max(0, t - 60);
+  const H = 520, DT = 1 / 120, SPEED = 560, GROUND = H - 22, TOP = 46, EDGE = 18, SAFE = 1.3, FINE = 3 /* 부딪히면 기록에서 빠지는 시간(초) */, WALK = 46, SUCK = EDGE + 16; /* TOP: 물건이 나오는 선반의 아래쪽 */
+  /* 배경이 지나간 거리. 건물을 나서면(1분) 성큼성큼, 2분과 3분에는 더 빨리 지나간다. when: 그 거리에 닿는 때 */
+  const HASTE = [[0, WALK], [60, 34], [120, 16], [180, 44]], way = t => HASTE.reduce((s, [a, v]) => s + v * Math.max(0, t - a), 0), when = d => { let t = 0, s = 0, v = 0; for (const [a, k] of HASTE) { const n = s + v * (a - t); if (n > d) break; s = n; t = a; v += k; } return t + (d - s) / v; };
   /* 떨어지는 것. r: 반지름, f: 떨어지는 빠르기(저마다 달라서 나중에 나온 것이 앞지르기도 한다). urgent: 위에서 깜빡인 뒤 쏜살같이 */
   const KIND = { paper: { r: 15, f: 1 }, stack: { r: 16, f: .84 }, phone: { r: 13, f: 1.1 }, clock: { r: 14, f: 1 }, meet: { r: 15, f: .92 }, msg: { r: 14, f: 1.16 }, urgent: { r: 14, f: 1.8 }, call: { r: 14, f: 1.8 }, say: { h: 26, f: .95 }, drink: { r: 17 }, bread: { r: 17 } };
-  const HOLD = .6, TOPV = 880; /* 긴급이 떨어지기 전 깜빡이는 시간, 아무리 빨라도 여기까지 */
+  const HOLD = .6; /* 긴급이 떨어지기 전 깜빡이는 시간 */
   /* 떨어지는 말풍선. MUST는 두 배로 자주 나온다. LONG은 길어서 한 번에 하나만, 띄엄띄엄 나온다 */
   const MUST = ["결재 가져와~", "줄 서!", "경로식당 몇 시예요?", "따르르르르르릉"],
     LONG = ["왜 당구장 아무나 이용 못 하냐고!!!", "탁구장 평수를 1,000평으로 넓혀 달라고~", "따르르르르르르르르르르르르르르르릉", "퇴근하는데 미안한데 하나만 물어볼게~", "이건 진짜 최종이고 그건 진짜 진짜 최종!", "메일 보냈고 톡도 남겼고 전화도 했어~"],
@@ -23,23 +23,31 @@
   const rest = t => Math.max(5.5, 15 - .07 * t), RIDE = 3.4;
   /* 방향키: 짧게 누르면 조금, 길게 누르면 점점 빨라진다(처음 빠르기, 1초에 붙는 빠르기, 끝) */
   const KEY = [105, 900, 440];
-  /* 지나는 곳: 언제부터, 이름, 자주 나오는 것 */
-  const STAGE = [
-    { t: 0, id: "office", name: "2층 사무실", bad: ["paper", "paper", "stack", "phone", "say", "say", "meet"] },
-    { t: 18, id: "stairs", name: "1층으로 내려가는 계단", bad: ["stack", "paper", "clock", "say", "say", "msg"] },
-    { t: 30, id: "cafe", name: "1층 카페 방송길86", bad: ["paper", "phone", "say", "say", "stack", "msg"] },
-    { t: 46, id: "lobby", name: "1층 퇴근문", bad: ["phone", "say", "say", "paper", "clock", "meet"] },
-    { t: 60, id: "front", name: "복지관 앞", bad: ["paper", "stack", "clock", "say", "say", "msg"] },
-    { t: 72, id: "street", name: "방송길 상가거리", bad: ["paper", "phone", "clock", "say", "say", "msg", "meet"] },
-    { t: 91, id: "market", name: "풍물시장 골목", bad: ["paper", "phone", "clock", "say", "say", "msg", "stack"], talk: ["떡볶이 먹고 가~", "호떡 두 개 천 원!", "어묵 국물 공짜야~", "귤 한 봉지만 사~", "시식하고 가~"] },
-    { t: 99, id: "river", name: "공지천 다리", bad: ["paper", "phone", "clock", "say", "say", "msg", "stack"], talk: ["오리배 탈 사람~?", "달 보고 가~", "강바람 시원하지?", "사진 한 장만!"] },
-    { t: 108, id: "far", name: "우리 동네", bad: ["paper", "phone", "clock", "say", "say", "msg", "meet"], talk: ["배달 왔습니다~", "분리수거 오늘이야!", "엘리베이터 잡아 줘~"] },
-    { t: 115, id: "alley", name: "집 앞 골목", bad: ["paper", "phone", "clock", "say", "say", "msg", "meet"], talk: ["야옹~", "벌써 집이야?", "열쇠 어디 뒀어?"] }
-  ];
+  /* 지나는 곳. t: 언제부터(건물 안팎 처음 일곱 곳), len: 그 뒤로는 배경의 길이만큼. bad: 자주 나오는 것 */
+  const OUTS = ["paper", "phone", "clock", "say", "say", "msg", "meet"], OUT2 = ["paper", "phone", "clock", "say", "say", "msg", "stack"], PLACE = {
+    office: { t: 0, name: "2층 사무실", bad: ["paper", "paper", "stack", "phone", "say", "say", "meet"] },
+    stairs: { t: 18, name: "1층으로 내려가는 계단", bad: ["stack", "paper", "clock", "say", "say", "msg"] },
+    cafe: { t: 30, name: "1층 카페 방송길86", bad: ["paper", "phone", "say", "say", "stack", "msg"] },
+    lobby: { t: 46, name: "1층 퇴근문", bad: ["phone", "say", "say", "paper", "clock", "meet"] },
+    front: { t: 60, name: "복지관 앞", bad: ["paper", "stack", "clock", "say", "say", "msg"] },
+    street: { t: 72, len: 1510, name: "방송길 상가거리", bad: OUTS },
+    market: { t: 91, len: 680, name: "풍물시장 골목", bad: OUT2, talk: ["떡볶이 먹고 가~", "호떡 두 개 천 원!", "어묵 국물 공짜야~", "귤 한 봉지만 사~", "시식하고 가~"] },
+    lego: { len: 1420, name: "레고랜드 앞", bad: OUTS, talk: ["한 번만 타고 가~", "솜사탕 먹을래?", "폐장 시간이야~", "사진 찍어 줘~", "줄 두 시간이래!"] },
+    soyang: { len: 1500, name: "소양2교", bad: OUT2, talk: ["야경 미쳤다!", "사진 한 장만!", "강바람 시원하지?", "노래 한 곡 하고 가~", "다리 위에서 뛰지 마~"] },
+    dak: { len: 1230, name: "닭갈비 골목", bad: OUTS, talk: ["닭갈비 2인분이요~", "볶음밥은 먹어야지!", "우동 사리 추가?", "막국수도 있어~", "앞치마 드릴까?"] },
+    station: { len: 1190, name: "춘천역", bad: OUT2, talk: ["막차 놓친다!", "서울 가는 거야?", "문 닫힙니다~", "내려야 돼, 비켜 줘~", "승차권 어디 뒀어?"] },
+    river: { len: 760, name: "공지천 다리", bad: OUT2, talk: ["오리배 탈 사람~?", "달 보고 가~", "강바람 시원하지?", "사진 한 장만!"] },
+    cable: { len: 1260, name: "의암호 케이블카", bad: OUTS, talk: ["무서우면 손 잡아!", "저 아래 봐 봐!", "마지막 탑승이요~", "호수 진짜 예쁘다~"] },
+    far: { len: 1120, name: "우리 동네", bad: OUTS, talk: ["배달 왔습니다~", "분리수거 오늘이야!", "엘리베이터 잡아 줘~"] },
+    alley: { len: 900, name: "집 앞 골목", bad: OUTS, talk: ["야옹~", "어디 가? 집 여기야!", "열쇠 어디 뒀어?"] }
+  };
+  /* 집 앞을 지나치면 상가거리부터 다시 한 바퀴. lap: 몇 바퀴째(15분어치를 미리 늘어놓는다) */
+  const ROUTE = Object.keys(PLACE), STAGE = []; for (let i = 0, t = 0; t < 905; i++) { const back = ROUTE.length - 5, lap = i < ROUTE.length ? 1 : 2 + Math.floor((i - ROUTE.length) / back), id = i < ROUTE.length ? ROUTE[i] : ROUTE[5 + (i - ROUTE.length) % back], p = PLACE[id]; if (lap === 1 && p.t !== undefined) t = p.t; STAGE.push({ ...p, t, id, lap }); if (p.len) t = when(way(t) + p.len); }
   /* 버틴 시간에 따라: 떨어지는 빠르기, 나오는 사이(폭 360에 하나), 서 있는 쪽으로 오는 정도, 흔들리는 폭 */
-  const step = (t, a) => Math.max(0, Math.min(1, (t - a) / 3)); /* 1분에 한 단계 */
-  const HARD = 1.14; /* 떨어지는 빠르기와 나오는 양에 똑같이 곱한다. 둘이 겹쳐 약 1.3배 */
-  const fall = t => HARD * Math.min(700, 140 + 2.7 * Math.min(t, 60) + 2.1 * Math.max(0, t - 60) + 30 * step(t, 60)), gapOf = t => (.3 + 1.3 * Math.exp(-t / 65)) / HARD, aim = t => Math.min(.34, .03 + t * .0026), swing = t => t < 40 ? 0 : Math.min(64, (t - 40) * .9);
+  const step = (t, a, d = 3) => Math.max(0, Math.min(1, (t - a) / d)), warm = t => step(t, 10, 2) * Math.exp(-Math.max(0, Math.min(t, 180) - 10) / 60); /* warm: 10초에 확 오르고 갈수록 옅어진다 */
+  const FAST = 1.482, MANY = 1.482; /* 예전(1.14)의 1.3배씩: 떨어지는 빠르기, 나오는 양 */
+  const pace = t => (1 + .1 * step(t, 120)) * (1 + .75 * step(t, 180)); /* 2분에 조금 더, 3분에 그 1.7배 */
+  const fall = t => { const u = Math.min(t, 120); return FAST * (140 + 2.7 * Math.min(u, 60) + 2.1 * Math.max(0, u - 60) + .8 * Math.max(0, Math.min(t, 180) - 120) + 30 * step(u, 60)) * (1 + .22 * warm(t)) * pace(t); }, topv = t => 1150 + 620 * step(t, 180) /* 아무리 빨라도 여기까지 */, gapOf = t => (.3 + 1.3 * Math.exp(-Math.min(t, 180) / 65)) / MANY / (1 + .8 * warm(t)), aim = t => Math.min(.34, .03 + t * .0026), swing = t => t < 40 ? 0 : Math.min(64, (t - 40) * .9);
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   /* 부딪히는 몸: 그림보다 조금 작은 동그라미 둘(머리, 몸통) */
   const BODY = [{ dy: -43, r: 11.5 }, { dy: -18, r: 8.5 }];
@@ -47,14 +55,14 @@
     const cy = GROUND + b.dy; if (it.r) return Math.hypot(it.x - px, it.y - cy) - it.r - b.r;
     return Math.hypot(Math.max(0, Math.abs(it.x - px) - it.w / 2), Math.max(0, Math.abs(it.y - cy) - it.h / 2)) - b.r;
   };
+  const PACE = [10, 120, 180]; /* 한 단계씩 확 오르는 때(초) */
   class Game {
     /* W: 달릴 수 있는 폭. 넓은 화면은 넓게, 대신 그만큼 더 많이 떨어진다(빽빽한 정도는 같다) */
-    constructor(seed, W = 400) { this.W = W; this.cup = 1; /* 생명: 하나가 한 번 막아 준다. 방송길86 음료와 옥수수빵을 먹으면 하나씩, 끝없이 는다 */ this.safe = 0; this.rnd = rng(seed); this.n = 0; this.t = 0; this.px = W / 2; this.vx = 0; this.speed = 0; this.items = []; this.over = false; this.cut = 0; this.plus = 0; this.near = 0; this.snack = 0; this.next = .9; this.brew = 8; this.acc = 0; this.id = 0; this.hit = null; this.events = []; this.at = 0;
-      this.alarm = null; this.ring = 15; this.boost = 1; this.off = 0; /* 커피 향기에 끌려 어긋난 만큼 */ this.long = 24; this.did = {}; this.prev = ""; this.cars = 0; this.bag = []; }
-    get tenths() { return Math.max(0, Math.floor(this.n / 12) - this.cut * 10) + this.plus; } /* 버틴 시간(0.1초 단위, 버림). 부딪힌 만큼 빼고, 집에 닿으면 덤을 더한다 */
+    constructor(seed, W = 400) { this.W = W; this.cup = 1; /* 생명: 하나가 한 번 막아 준다. 방송길86 음료와 옥수수빵을 먹으면 하나씩, 끝없이 는다 */ this.safe = 0; this.rnd = rng(seed); this.n = 0; this.t = 0; this.px = W / 2; this.vx = 0; this.speed = 0; this.items = []; this.over = false; this.cut = 0; this.near = 0; this.snack = 0; this.next = .9; this.brew = 8; this.acc = 0; this.id = 0; this.hit = null; this.events = []; this.at = 0;
+      this.alarm = null; this.ring = 15; this.boost = 1; this.off = 0; /* 커피 향기에 끌려 어긋난 만큼 */ this.long = 24; this.did = {}; this.prev = ""; this.gear = 0; this.cars = 0; this.bag = []; }
+    get tenths() { return Math.max(0, Math.floor(this.n / 12) - this.cut * 10); } /* 버틴 시간(0.1초 단위, 버림). 부딪힌 만큼 뺀다 */
     get score() { return this.tenths; }
     get stage() { return STAGE[this.at]; }
-    get home() { return this.over && !this.hit; } /* 퇴근에 성공했다 */
     get wail() { return !!this.alarm; }
     /* 지금 지나가는 차: who 0 관장님 차, 1 부장님 차 */
     get car() { const a = this.alarm, q = a && a.type === "car" ? (this.t - a.from - .7) / RIDE : -1; return q >= 0 && q < 1 ? { who: a.who, q } : null; }
@@ -65,7 +73,7 @@
       const k = KIND[kind], W = this.W, r = this.rnd, good = kind === "drink" || kind === "bread", t = this.t, long = !!text, s = text || (kind === "say" ? this.talk() : ""), w = s ? wideOf(s) : 0, half = k.r || w / 2;
       let x = half + 4 + r() * Math.max(0, W - 2 * half - 8); if (kind === "call") x = Math.max(half + 4, Math.min(W - half - 4, this.px)); else if (!good && !long && r() < aim(t) * 400 / W) x = Math.max(half + 4, Math.min(W - half - 4, this.px + (r() - .5) * 50)); /* 가만히 있으면 맞는다 */
       if (long) { const free = Math.max(0, W - w - 96) * r() + 4; x = r() < .5 ? half + free : W - half - free; } /* 긴 말풍선은 한쪽에 지나갈 틈(96)을 꼭 남긴다 */
-      const it = { id: ++this.id, kind, good, x, y: TOP - 26, v: good ? Math.min(250, 150 + t * .8) : Math.min(TOPV, fall(t) * k.f * (long ? .76 : .76 + r() * .5)), r: k.r || 0, w, h: s ? k.h : 0, text: s, long, hold: kind === "urgent" || kind === "call" ? HOLD : 0, best: 99, done: false, rot: (r() - .5) * .5, spin: (r() - .5) * 1.4, skin: Math.floor(r() * 2) }, z = swing(t);
+      const it = { id: ++this.id, kind, good, x, y: TOP - 26, v: good ? Math.min(250, 150 + t * .8) : Math.min(topv(t), fall(t) * k.f * (long ? .76 : .76 + .08 * step(t, 180) + r() * (.5 - .16 * step(t, 180)))), r: k.r || 0, w, h: s ? k.h : 0, text: s, long, hold: kind === "urgent" || kind === "call" ? HOLD : 0, best: 99, done: false, rot: (r() - .5) * .5, spin: (r() - .5) * 1.4, skin: Math.floor(r() * 2) }, z = swing(t);
       if (it.hold) { it.y = TOP + 12; it.rot = it.spin = 0; }
       if (z && !good && (kind === "paper" || kind === "msg" || t > 90 && kind === "stack") && r() < .7) { it.sway = z * (.7 + r() * .3); it.mid = Math.max(half + 4 + it.sway, Math.min(W - half - 4 - it.sway, x)); it.at = r() * Math.PI * 2; it.x = it.mid + it.sway * Math.sin(it.at); }
       this.items.push(it);
@@ -86,6 +94,7 @@
       g.off += ((on ? a.side * (40 + 15 * a.lv) : 0) - g.off) * Math.min(1, DT * 2.4);
       let mv = 0; if (dir) { g.speed = g.dir === dir ? Math.min(KEY[2], g.speed + KEY[1] * DT) : KEY[0]; mv = dir * g.speed * DT; } else if (Number.isFinite(want)) { const m = SPEED * DT; mv = Math.max(-m, Math.min(m, want + g.off - g.px)); } if (on && (dir || !Number.isFinite(want))) mv += a.side * (30 + 14 * a.lv) * on * DT; g.dir = dir;
       const to = Math.max(EDGE, Math.min(g.W - EDGE, g.px + mv)); g.vx = (to - g.px) / DT; g.px = to;
+      if (PACE[g.gear] && g.t >= PACE[g.gear]) g.events.push({ k: "pace", at: PACE[g.gear++] });
       if (g.at + 1 < STAGE.length && g.t >= STAGE[g.at + 1].t) { g.at++; g.events.push({ k: "stage", at: g.at }); }
       if (a && g.t >= a.till) g.calm(); else if (!a && g.t >= g.ring) g.warn();
       if (on && g.t - a.from > 1.4 && (a.side < 0 ? g.px < SUCK : g.px > g.W - SUCK) && g.t >= g.safe) { g.lose({ kind: "aroma" }); if (g.over) return; if (g.alarm) g.calm(true); }
@@ -99,19 +108,18 @@
       if (g.t >= g.brew) { g.spawn(g.rnd() < .5 ? "drink" : "bread"); g.brew = g.t + 12 + g.rnd() * 5; }
       for (const it of g.items) {
         if (it.hold > 0) { it.hold -= DT; continue; }
-        it.y += it.v * (it.good ? 1 : Math.min(g.boost, Math.max(1, TOPV / it.v))) * DT; if (it.sway) { it.at += 3.2 * DT; it.x = it.mid + it.sway * Math.sin(it.at); it.rot = .45 * Math.cos(it.at); } else if (it.kind !== "urgent") it.rot += it.spin * DT; if (it.done) continue;
+        it.y += it.v * (it.good ? 1 : Math.min(g.boost, Math.max(1, topv(g.t) / it.v))) * DT; if (it.sway) { it.at += 3.2 * DT; it.x = it.mid + it.sway * Math.sin(it.at); it.rot = .45 * Math.cos(it.at); } else if (it.kind !== "urgent") it.rot += it.spin * DT; if (it.done) continue;
         const gap = Math.min(gapTo(it, g.px, BODY[0]), gapTo(it, g.px, BODY[1])); it.best = Math.min(it.best, gap);
         if (it.good) { if (gap < 9) { it.done = it.gone = true; g.snack++; g.cup++; g.events.push({ k: "eat", what: it.kind, x: it.x, y: it.y }); } }
         else if (gap < 0) { it.done = it.gone = true; g.lose(it); if (g.over) { it.gone = false; return; } continue; }
         if (it.y > GROUND - 14) { it.done = true; if (!it.good && it.best < 15) { g.near++; g.events.push({ k: "near", x: g.px, y: GROUND - 72 }); } }
       }
       g.items = g.items.filter(it => !it.gone && it.y < H + 50);
-      if (g.t >= GOAL) { g.over = true; g.plus = g.cup * FINE * 10 + Math.min(100, g.near); g.events.push({ k: "home" }); } /* 집이다! 남은 생명 하나에 3초, 아슬아슬 한 번에 0.1초 */
     }
     /* 실제로 흐른 시간(초)만큼. 화면이 잠깐 멎어도 한꺼번에 0.1초까지만 */
     run(sec, want, dir) { this.acc += Math.min(.1, Math.max(0, sec)); while (this.acc >= DT && !this.over) { this.step(want, dir); this.acc -= DT; } }
   }
   /* 화면에 맞는 폭: 휴대폰은 400, 넓은 화면은 640까지 */
   const wide = (w, h) => Math.round(Math.max(400, Math.min(640, w / h * H * (w > h * 1.2 ? .8 : 1))));
-  root.DODGE = { H, DT, GOAL, FINE, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS: [TALK, MUST, LONG, ...Object.values(MORE), ...STAGE.map(s => s.talk || [])].flat(), way, fall, gapOf, rest, wide, wideOf, gapTo, Game };
+  root.DODGE = { H, DT, FINE, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS: [TALK, MUST, LONG, ...Object.values(MORE), ...Object.values(PLACE).map(s => s.talk || [])].flat(), way, when, fall, gapOf, rest, wide, wideOf, gapTo, Game };
 })(typeof window !== "undefined" ? window : globalThis);

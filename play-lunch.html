@@ -22,11 +22,11 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="좌우로 움직이는 도시락을 맞춰 쌓는 화면. 스페이스나 누르기로 떨어뜨립니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">누르면 도시락이 떨어져요</p></div>
 <script src="play-sound.js?v=5"></script>
-<script src="play.js?v=8"></script>
+<script src="play.js?v=9"></script>
 <script src="play-rank.js?v=8"></script>
-<script src="play-art.js?v=6"></script>
+<script src="play-art.js?v=7"></script>
 <script src="play-crowd.js?v=6"></script>
-<script src="play-lunch-core.js?v=4"></script>
+<script src="play-lunch-core.js?v=5"></script>
 <script>
 (() => {
   const D = LUNCH, $ = s => document.querySelector(s), cv = $("#c"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', TAU = Math.PI * 2; let g = cv.getContext("2d");
@@ -44,7 +44,7 @@
   const MENU = [["어제 남은 카레", "카레", "carr"], ["엄마 손맛", "손맛", "egg"], ["풀밭", "풀", "broc"], ["고기 어디", "고기?", "broc"], ["김치 두 배", "김치", "chili"], ["계란말이 부자", "계란", "egg"], ["멸치 대가족", "멸치", "fish"], ["문어 소시지", "문어", "saus"], ["콩밥 콩 많이", "콩", "rice"], ["칼퇴 기원밥", "칼퇴", "rice"], ["월요일 맛", "월", "chili"], ["금요일 맛", "금", "shrimp"], ["냉장고 정리", "정리", "carr"], ["떡갈비 한 점", "한 점", "saus"], ["새우튀김 하나", "새우", "shrimp"], ["밥 위에 밥", "밥밥", "rice"], ["김밥 꼬다리", "꼬다리", "kim"], ["감자 또 감자", "감자", "carr"], ["반찬은 추억", "추억", "rice"], ["뺏어 먹기 금지", "금지", "saus"], ["점심값 굳음", "굳음", "egg"], ["두부 인생", "두부", "broc"], ["브로콜리 숲", "숲", "broc"], ["남의 도시락", "남의", "shrimp"], ["콩나물 합창단", "콩나물", "rice"], ["생선은 눈감음", "생선", "fish"], ["볶음밥 어게인", "볶음밥", "carr"], ["김 부자", "김", "kim"], ["단무지 다섯", "단무지", "egg"], ["매운맛 후회", "매움", "chili"], ["주먹밥 한 주먹", "주먹밥", "rice"], ["오이 빼고", "빼고", "kim"], ["햄은 숨겼다", "햄", "saus"], ["회의용 간식", "간식", "shrimp"], ["아침 겸 점심", "겸사", "egg"], ["세 끼째 미역", "미역", "broc"]];
   const FIT = ["착! 빈틈이 없다!", "자로 쟀나?!", "손끝이 예술이다!", "밥알 하나 안 흘렸다!", "도시락 장인 등장!", "퍼펙트!", "김 한 장 차이도 없다!", "와, 풀로 붙인 줄!", "별점 다섯 개!", "오늘 손맛 미쳤다!", "눈금도 없이 이걸?!", "계란말이도 박수친다!", "각이 살아 있다!", "이 정도면 자석이다!", "소리까지 맛있다!"];
   const CUT = ["아깝다, 조금만 더!", "한 귀퉁이 안녕!", "잘린 건 내가 먹을게!", "괜찮아, 맛은 똑같아!", "식빵도 가장자리는 떼잖아!", "소시지가 탈출했다!", "반만 배달하는 줄 알았다!", "앗, 밥알 우수수!", "반찬 하나 기부했다!", "새들이 좋아한다!", "이 정도는 티 안 난다!", "모서리 시식 코너!", "살짝 흘렸다, 아무도 못 봤다!"], LATE = ["한 박자 늦었다!", "반 숟갈 늦었다!", "지나갔다, 조금 빨리!"], SOON = ["한 박자 빨랐다!", "배고파서 급했다!", "조금만 기다렸다가!"];
-  const THIN = ["젓가락 탑이 됐다! 딱 맞추자!", "이쑤시개 위기! 딱 맞추면 회복!", "한 입 거리만 남았다!", "좁다 좁아! 숨 참고 콕!"], OOPS = ["괜찮아, 왕 도시락 간다!", "하나쯤은 바닥도 먹어야지!", "못 본 걸로 하자!", "주방에서 새로 싸 왔다!"], OOPS2 = ["괜찮아, 한 번 더!", "못 본 걸로 하자!", "주방에서 새로 싸 왔다!"];
+  const THIN = ["젓가락 탑이 됐다! 딱 맞추자!", "이쑤시개 위기! 딱 맞추면 회복!", "한 입 거리만 남았다!", "좁다 좁아! 숨 참고 콕!"];
   const BYE = ["내 도시락!!!", "와르르르!!", "3초 안에 주워!!", "으앙, 내 점심!!", "누가 창문 열었어?!", "국물까지 쏟았다!!", "오늘 점심은 라면이다!!", "아직 3초 안 지났다!!", "젓가락은 살았다!!", "중력 반칙이야!!", "내 계란말이!!", "방금 재채기 누구야?!"];
   const NOTE = { gold: ["황금 도시락!", "딱 맞추면 확 넓어진다"], king: ["왕 도시락!", "대충 놔도 안 잘린다"], twin: ["1+1 도시락!", "한 번에 두 층!"], soup: ["국물 도시락!", "안 흘리면 덤!"], wind: ["바람 분다!", "세 개만 버티자"], fever: ["찰떡 타임!", "대충 놓아도 착!"], rush: ["막판 점수 두 배!", "한 층이라도 더!"] };
   const PLACE = [["", ""], ["사무실 통과!", "다들 창문에 붙었다"], ["옥상 돌파!", "빨래 조심!"], ["구름 뚫었다!", "폭신폭신"], ["비행기 추월!", "기내식 긴장해라"], ["로켓이랑 나란히!", "화성까지 배달 갑니다"], ["달 도착!", "떡방아 쿵덕"], ["우주정거장!", "국물이 둥둥"], ["외계인 동네!", "번호표 뽑으세요"], ["천사 동네!", "날개 달고 줄 섰다"], ["하늘 끝 도착!", "하나님도 한 그릇?"]];
@@ -299,7 +299,7 @@
   };
 
   /* ── 진행 ── */
-  const hud = () => { const l = game ? game.left : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / D.TIME})`; $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = game && game.life ? `${game.floor}층, 봐주기 ${game.life}번` : `${game ? game.floor : 0}층`; if (flow && flow.state === "play" && !over) { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec); } };
+  const hud = () => { const l = game ? game.left : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${l / D.TIME})`; $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = `${game ? game.floor : 0}층`; if (flow && flow.state === "play" && !over) { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec); } };
   /* 규칙이 알려 주는 일 */
   const COLOR = { gold: "#ffd23f", king: "#ffc6ee", twin: "#c9f2b8", soup: "#ffc3ab", wind: "#cfeaff" };
   const news = () => game.events.splice(0).forEach(e => {
@@ -330,8 +330,7 @@
       PLAY.sound("slice"); PLAY.tell("soft"); PLAY.plus(X, Y, "+" + r.got); const late = Math.sign(r.cut.side) === c.dir; if (r.left < game.lv.w * .32) { PLAY.mood("턱빠짐", 900); tip(say("thin", THIN)); } else { PLAY.mood("웃음", 500); tip(bird ? say("bird", ["비둘기가 물고 갔다, 구구 땡큐!", "새가 낚아챘다!", "비둘기 간식이 됐다!"]) : SPACE() && Math.random() < .4 ? "잘린 도시락이 둥둥 떠간다!" : c.kind === "soup" ? "앗, 국물 흘렸다!" : Math.random() < .4 ? say(late ? "late" : "soon", late ? LATE : SOON) : say("cut", CUT)); }
     } else {
       toss(() => ({ k: "piece", x: c.x, y: yOf(i) - 38 - HI * 1.5, w: c.w, i: c.k, kind: c.kind, vx: Math.sign(r.d) * 40, vy: 0, vr: Math.sign(r.d) * 3, life: 1.3 })); const [x, y2] = px(c.x, yOf(i) - 50);
-      if (r.k === "save") { PLAY.sound("bad"); PLAY.bad(x, y2, game.lv.help ? "왕 도시락 출동!" : "괜찮아, 한 번 더!"); const cut = PLAY.cut(x, y2 - 30, r.fine); tip(`${say("oops", game.lv.help ? OOPS : OOPS2)}${cut ? ` ${cut}!` : ""}`); }
-      else { PLAY.sound("crash"); if (window.SND) SND.stop(); over = now || 1; tilt = Math.sign(r.d) || 1; notes = []; note("와르르르!", "", "#ff9d8a", { ms: 1600 }); const F2 = Object.keys(FOOD); toss(j => ({ k: F2[(j * 5 + i) % F2.length], x: top.x + (Math.random() - .5) * 90, y: yOf(i) - Math.random() * -160, vx: Math.random() * 420 - 210 + tilt * 60, vy: -260 - Math.random() * 260, vr: Math.random() * 14 - 7, s: 1.25, life: 1.5 }), still ? 5 : 18); PLAY.mark(x, y2, false); PLAY.boss(say("bye", BYE), 1250); PLAY.mood("눈물폭포", 2500); tip("와르르…"); }
+      PLAY.sound("crash"); if (window.SND) SND.stop(); over = now || 1; tilt = Math.sign(r.d) || 1; notes = []; note("와르르르!", "", "#ff9d8a", { ms: 1600 }); const F2 = Object.keys(FOOD); toss(j => ({ k: F2[(j * 5 + i) % F2.length], x: top.x + (Math.random() - .5) * 90, y: yOf(i) - Math.random() * -160, vx: Math.random() * 420 - 210 + tilt * 60, vy: -260 - Math.random() * 260, vr: Math.random() * 14 - 7, s: 1.25, life: 1.5 }), still ? 5 : 18); PLAY.mark(x, y2, false); PLAY.boss(say("bye", BYE), 1250); PLAY.mood("눈물폭포", 2500); tip("와르르…");
     }
     if (top0 >= 6 && game.floor > top0 && !passed) { passed = true; note("내 최고 돌파!", `${game.floor}층째 신기록`, "#ffe14d"); PLAY.sound("coffee"); } news(); hud();
   };
@@ -348,7 +347,7 @@
   const reset = () => { cam = pan = tick = over = hue = press = now = 0; land = -1e9; bits = []; rings = []; notes = []; passed = false; scene = { i: 0, from: 0, t: -1e9, cam: 0, p: 0 }; menu = mixUp(MENU); gags = mixUp(GAG.map((_, i) => i)); board = any([["어제 그 메뉴", "(맛있음)"], ["제육인 듯", "제육 아닌"], ["비밀입니다", "먹어 보면 앎"], ["계란말이", "빨리 오는 순"], ["맛있는 거", "더 맛있는 거"]]); };
   reset(); flow = PLAY.flow({
     id: "lunch", title: "도시락 탑 쌓기", cast: ["별눈", "메롱", "턱빠짐"], kids: ["dia", "koni", "ru"],
-    how: lv => ["<b>콕 누르면</b> 도시락 툭! 삐져나오면 싹둑!", { easy: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", normal: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", hard: "네 번 연달아 딱 맞추면 <b>찰떡 타임!</b>" }[lv], { easy: "천천히 온다. 떨어뜨려도 <b>세 번 봐줌!</b>", normal: "가끔 바람! 떨어뜨려도 <b>두 번 봐줌!</b>", hard: "6층부터 <b>흔들린다!</b> <b>두 번 봐줌!</b>" }[lv], `떨어뜨리면 <b>-${D.LEVELS[lv].fine}초!</b> 마지막 10초는 <b>점수 두 배!</b>`],
+    how: lv => ["<b>콕 누르면</b> 도시락 툭! 삐져나오면 싹둑!", { easy: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", normal: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", hard: "네 번 연달아 딱 맞추면 <b>찰떡 타임!</b>" }[lv], { easy: "천천히 온다! 그래도 <b>떨어뜨리면 끝!</b>", normal: "가끔 바람! <b>하나라도 떨어뜨리면 끝!</b>", hard: "6층부터 <b>흔들린다!</b> 하나라도 <b>떨어뜨리면 끝!</b>" }[lv], "1분 버티면 <b>개업!</b> 마지막 10초는 <b>점수 두 배!</b>"],
     prepare(lv) { game = new D.Game(PLAY.seed(), lv); reset(); top0 = Number(PLAY.read("lunchTop." + lv)) || 0; tip(innerWidth > innerHeight && innerHeight < 480 ? "휴대폰을 세로로 세우면 크게 보여요" : "빨간 칸에 오면 콕!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; reset(); draw(); hud(); }
   });

@@ -22,6 +22,8 @@ window.PLAY = (() => {
     for (const g of ["docs", "spot", "doze", "spotOne"]) { const e = read(g + ".easy"), n = read(g), h = more(n, read(g + ".hard")); [g, g + ".easy", g + ".hard"].forEach(drop); if (e) write(g, e); if (h) write(g + ".hard", h); }
     ["dodge", "pass", "lunch"].forEach(g => [g, g + ".easy", g + ".hard"].forEach(drop)); write("v3", true);
   }
+  /* 2026년 12월 28일: 퇴근길은 집에서 끝나지 않고 훨씬 빨라졌고, 도시락 탑은 한 번만 떨어뜨려도 끝난다. 둘 다 새로 시작한다 */
+  if (read("v4") !== true) { ["dodge", "lunch"].forEach(g => [g, g + ".easy", g + ".hard"].forEach(drop)); ["easy", "normal", "hard"].forEach(l => drop("lunchTop." + l)); write("v4", true); }
   P.read = read; P.write = write; P.n = v => Math.round(v).toLocaleString("ko-KR");
   /* 난이도: 최고 점수는 난이도마다 따로 남긴다. 보통은 난이도 없이 게임 이름 그대로 */
   /* 오래 버티기 게임은 점수 대신 버틴 시간(0.1초 단위)을 적는다 */
