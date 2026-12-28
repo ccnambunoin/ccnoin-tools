@@ -7,11 +7,11 @@ window.RANK = (() => {
   const WHERE = "https://script.google.com/macros/s/AKfycby3kVINwg3q22CuVR9IFWhVewNCjj4P1d-WrOaKmixEH1HdYOQI181vi12LT0ea7y8n/exec"; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
   const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 };
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
-  R.GAMES = [["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"], ["bite", "몰래 한 입"], ["box", "택배 뜯어라!"]];
-  /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 열 게임이면 10000점.
+  R.GAMES = [["box", "택배 뜯어라!"], ["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"]];
+  /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 아홉 게임이면 9000점.
      그 난이도의 1등 점수(1등이 PAR 보다 낮으면 PAR)와 견준다. PAR 은 꽤 잘한 점수이고, 고치면 직원의견함/Code.gs 의 PAR 도 같이 고친다 */
   R.FULL = { easy: 600, normal: 800, hard: 1000 };
-  R.PAR = { docs: [1700, 1400, 800], dodge: [0, 1200, 0], spot: [2300, 2500, 2500], doze: [1450, 1600, 1850], pass: [2400, 1200, 900], lunch: [1250, 1500, 650], bung: [1500, 1500, 1500], bus: [1500, 1500, 1500], bite: [1500, 1500, 1500], box: [2000, 1500, 1250] };
+  R.PAR = { docs: [1200, 950, 550], dodge: [0, 1200, 0], spot: [1800, 2200, 2400], doze: [1250, 1350, 1500], pass: [1700, 850, 600], lunch: [1000, 1200, 550], bung: [1000, 1000, 1000], bus: [1000, 1000, 1000], box: [1500, 1200, 950] };
   R.point = (game, lv, score, top = 0) => { const i = ["easy", "normal", "hard"].indexOf(lv), full = P.TIMED.includes(game) ? 1000 : R.FULL[lv]; return Math.round(full * Math.min(1, score / Math.max(1, R.PAR[game][i], top))); };
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
@@ -39,7 +39,7 @@ window.RANK = (() => {
   R.load = async () => { const d = await call(WHERE + "?rank=1"); return d && d.ok && d.now && d.last && d.all ? d : { ok: false, code: d && d.code || "error" }; };
   R.send = async (game, lv, score, nick) => {
     again(nick);
-    const r = await post({ kind: "score", game, lv, score, nick });
+    const r = await post({ kind: "score", game, lv, score, nick, rule: 2 });
     if (r && r.ok) { trust(nick); const m = me(), sent = m.sent && m.week === r.week ? m.sent : {}; sent[`${game}.${lv}`] = r.best; keep({ nick, week: r.week, sent }); }
     return r || { ok: false, code: "error" };
   };

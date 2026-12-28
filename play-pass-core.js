@@ -2,7 +2,7 @@
    서류는 모두 지어낸 것이다. 짜임새(품목표, 한글 금액, 붙임, 결재 칸)만 보통 쓰는 서류를 닮았다. 실제 문서의 글, 이름, 금액, 가게는 넣지 않는다.
    내는 쪽(고양이, 눈사람…)과 사유는 마음껏 웃겨도 되지만, 숫자와 날짜는 웃기려고 틀리지 않는다. 틀린 곳은 오직 LOOK 에 적힌 것뿐이다. */
 (root => {
-  const TIME = 90, LAST10 = 10, KID = ["dia", "koni", "ru"], WD = ["월", "화", "수", "목", "금", "토", "일"], YEAR = new Date().getFullYear(), LAST = [31, new Date(YEAR, 2, 0).getDate(), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const TIME = 60, LAST10 = 10, KID = ["dia", "koni", "ru"], WD = ["월", "화", "수", "목", "금", "토", "일"], YEAR = new Date().getFullYear(), LAST = [31, new Date(YEAR, 2, 0).getDate(), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   /* 서류를 내는 쪽. 셋(디아, 코니, 루) 말고는 물건과 동물 */
   const NAME = { dia: "디아", koni: "코니", ru: "루", cat: "고양이", snow: "눈사람", pot: "화분", copy: "복사기", cup: "커피머신", turtle: "거북이", alarm: "알람시계", vac: "로봇청소기", penguin: "펭귄", pen: "볼펜", mon: "월요일" };
   /* 확인할 것. 난이도마다 가짓수가 다르고, 한 판 동안 늘거나 바뀌지 않는다 */
@@ -10,8 +10,8 @@
   /* rows: 품목 수(0이면 금액 한 줄), loss: 틀리면 깎이는 점수, late: 틀리면 줄어드는 시간(초)
      base: 한 장의 점수, step: 이어서 맞힐 때마다 더하기(열 번까지), note: 쪽지 한 장의 점수, all: 쪽지 묶음을 다 맞힌 덤, heat: 이만큼 이어서 맞히면 도장에 불이 붙는다, fire: 불붙은 시간(초), rush: 급행 서류를 두 배로 쳐 주는 시간(초) */
   const LEVELS = {
-    easy: { look: ["blank", "date", "clip", "stain"], rows: 0, loss: 20, late: 1, base: 16, step: 2, note: 18, all: 20, heat: 9, fire: 6, rush: 8 },
-    normal: { look: ["blank", "date", "clip", "stain", "calc", "han"], rows: 2, loss: 20, late: 2, base: 10, step: 1, note: 12, all: 20, heat: 6, fire: 6, rush: 9 },
+    easy: { look: ["blank", "date", "clip", "stain"], rows: 0, loss: 20, late: 1, base: 16, step: 2, note: 18, all: 20, heat: 7, fire: 6, rush: 8 },
+    normal: { look: ["blank", "date", "clip", "stain", "calc", "han"], rows: 2, loss: 20, late: 2, base: 10, step: 1, note: 12, all: 20, heat: 5, fire: 6, rush: 9 },
     hard: { look: ["blank", "date", "clip", "stain", "calc", "han", "dup", "priv"], rows: 3, loss: 20, late: 3, base: 9, step: 1, note: 10, all: 15, heat: 5, fire: 6, rush: 12 }
   };
   /* 서식. form: table 품목표, trip 날짜와 돈, rest 날짜만, men 사람 수와 돈 */
@@ -47,7 +47,7 @@
       this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.rnd = rng(seed); this.score = 0; this.streak = 0; this.best = 0; this.right = 0; this.wrong = 0; this.pens = 0; this.n = 0; this.row = 0; this.bags = {};
       this.heat = 0; this.till = 0; this.fires = 0; this.left = 0; this.clean = false; this.noted = 0; this.quick = 0; this.rushed = 0; this.guests = {}; this.at = 0;
       /* 깜짝 사건: 앞, 가운데, 뒤에 하나씩. 쪽지 묶음과 급행 서류가 적어도 한 번씩, 차례와 때는 판마다 다르다 */
-      const E = ["notes", "rush", this.rnd() < .5 ? "notes" : "rush"].map(k => [this.rnd(), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); this.plan = [[13, 21], [33, 43], [55, 65]].map(([a, b], i) => [a + this.rnd() * (b - a), E[i]]);
+      const E = ["notes", "rush", this.rnd() < .5 ? "notes" : "rush"].map(k => [this.rnd(), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); this.plan = [[9, 15], [22, 29], [36, 43]].map(([a, b], i) => [a + this.rnd() * (b - a), E[i]]);
       this.open = this.rnd() < .5 ? ["fine", "easy"] : ["easy", "fine"]; /* 처음 두 장: 웃기지만 멀쩡한 것 하나, 한눈에 이상한 것 하나 */ this.doc = this.deal(0);
     }
     any(L) { return L[Math.floor(this.rnd() * L.length)]; }

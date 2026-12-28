@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=8">
+<link rel="stylesheet" href="play.css?v=9">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 .stage{display:block;touch-action:none}.gh,.bar,.mas{touch-action:manipulation}#c{position:absolute;z-index:0}
@@ -36,17 +36,17 @@
 </style>
 </head>
 <body class="game g-box">
-<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">60초</b><div class="sc"><strong id="score">0</strong><span id="sub">0상자</span></div></div></header>
+<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">45초</b><div class="sc"><strong id="score">0</strong><span id="sub">0상자</span></div></div></header>
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="상자에 적힌 방향키를 순서대로 누르면 상자가 뜯깁니다. 자판은 방향키와 스페이스바."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">상자에 적힌 순서대로 누르자!</p></div>
-<script src="play-sound.js?v=5"></script>
-<script src="play.js?v=9"></script>
-<script src="play-rank.js?v=8"></script>
-<script src="play-art.js?v=7"></script>
-<script src="play-crowd.js?v=6"></script>
+<script src="play-sound.js?v=6"></script>
+<script src="play.js?v=10"></script>
+<script src="play-rank.js?v=9"></script>
+<script src="play-art.js?v=8"></script>
+<script src="play-crowd.js?v=7"></script>
 <script src="play-box-items.js?v=1"></script>
-<script src="play-box-core.js?v=1"></script>
+<script src="play-box-core.js?v=2"></script>
 <script>
 (() => {
   const D = BOX, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', TAU = Math.PI * 2;
@@ -252,7 +252,7 @@
   PLAY.total = D.TIME; PLAY.kid = "koni"; fit();
   flow = PLAY.flow({
     id: "box", title: "택배 뜯어라!", cast: ["신남", "별눈", "메롱"], kids: ["dia", "koni", "ru"],
-    how: lv => ["상자의 <b>방향키를 순서대로!</b> 북북 뜯자!", { easy: "<b>세 개짜리</b> 상자! 천천히 해도 된다!", normal: `마지막은 ${KEYS() ? "<b>스페이스바로 쾅!</b>" : "<b>쾅!</b>"} 보라색은 <b>반대쪽 화살표!</b>`, hard: `빨간 점선은 <b>둘 같이!</b> 보라색은 <b>반대쪽!</b>` }[lv], "안 틀리고 <b>등불</b> 다 켜면 <b>폭풍 뜯기!</b><span class='wd'> 막 눌러!</span>", `<b>60초!</b> 틀리거나 놓치면 <b>-${D.LEVELS[lv].fine}초!</b> <span class="wd">점점 빨라진다!</span>`],
+    how: lv => ["상자의 <b>방향키를 순서대로!</b> 북북 뜯자!", { easy: "<b>세 개짜리</b> 상자! 천천히 해도 된다!", normal: `마지막은 ${KEYS() ? "<b>스페이스바로 쾅!</b>" : "<b>쾅!</b>"} 보라색은 <b>반대쪽 화살표!</b>`, hard: `빨간 점선은 <b>둘 같이!</b> 보라색은 <b>반대쪽!</b>` }[lv], "안 틀리고 <b>등불</b> 다 켜면 <b>폭풍 뜯기!</b><span class='wd'> 막 눌러!</span>", `<b>45초!</b> 틀리거나 놓치면 <b>-${D.LEVELS[lv].fine}초!</b> <span class="wd">점점 빨라진다!</span>`],
     prepare(lv) { game = new D.Game(PLAY.seed(), lv); clear(); tip(L && L.wide && KEYS() ? "방향키로 노란 칸부터 순서대로!" : "노란 칸부터 순서대로 누르자!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); loose(); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; clear(); draw(); hud(); }
   });

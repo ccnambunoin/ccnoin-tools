@@ -24,6 +24,8 @@ window.PLAY = (() => {
   }
   /* 2026년 12월 28일: 퇴근길은 집에서 끝나지 않고 훨씬 빨라졌고, 도시락 탑은 한 번만 떨어뜨려도 끝난다. 둘 다 새로 시작한다 */
   if (read("v4") !== true) { ["dodge", "lunch"].forEach(g => [g, g + ".easy", g + ".hard"].forEach(drop)); ["easy", "normal", "hard"].forEach(l => drop("lunchTop." + l)); write("v4", true); }
+  /* 같은 날: 한 판이 짧아져서(퇴근길만 그대로) 예전 점수와 견줄 수 없다. 모두 새로 시작하고, 없어진 게임의 기록도 지운다 */
+  if (read("v5") !== true) { ["docs", "spot", "doze", "pass", "lunch", "bung", "bus", "box", "bite"].forEach(g => [g, g + ".easy", g + ".hard"].forEach(drop)); ["easy", "normal", "hard"].forEach(l => drop("lunchTop." + l)); write("v5", true); }
   P.read = read; P.write = write; P.n = v => Math.round(v).toLocaleString("ko-KR");
   /* 난이도: 최고 점수는 난이도마다 따로 남긴다. 보통은 난이도 없이 게임 이름 그대로 */
   /* 오래 버티기 게임은 점수 대신 버틴 시간(0.1초 단위)을 적는다 */
@@ -61,7 +63,7 @@ window.PLAY = (() => {
   P.face = (kid, face, cls = "") => `<i class="fc ${cls}" style="${at(kid, face)}" aria-hidden="true"></i>`; ["", "2"].forEach(n => { new Image().src = `play/faces${n}.webp?v=6`; });
   /* 온몸 자세: play/pose-<묶음>-<캐릭터>.webp 한 장에 가로로 자세 넷(두 장씩 까딱까딱), 세로로 여러 줄. all 은 모든 게임이 같이 쓰고, 나머지는 게임마다 하나씩 */
   const POSE = {all:  ["쌍엄지", "하트안기", "트로피받기", "박수", "쌍브이", "부채춤", "난타치기", "안아드리기", "양손인사", "화이팅", "폴짝", "마음전하기", "깜짝", "걱정", "땀닦기", "마음흐림", "감동눈물", "수줍어요", "미안해요", "마감시간"], docs:  ["결재도장", "서류나르기", "컴퓨터업무", "커피나르기", "아이디어", "업무도구함", "퍼즐맞추기", "체크하기", "책읽기", "개인정보", "인공지능묻기", "온라인신청"], spot:  ["사진찍어주기", "생각하기", "큰글씨로보기", "정답", "쉿", "셀카찍기", "그림그리기", "위쪽안내", "벽화그리기", "작품전시", "꽃꽂이", "도예교실"], doze:  ["회의메모", "확성기", "장구치기", "텀블러쓰기", "커피내리기", "기타배우기", "노래교실", "강의하기", "사회보기", "옆구리체조", "훌라후프", "책읽기"], pass:  ["체크하기", "결재도장", "신청서쓰기", "전화상담", "회원증보이기", "택배배달", "말_확인했어요", "정답", "접수창구", "묻고답하기", "상담기록", "안전점검"], lunch:  ["맛있게냠냠", "급식나누기", "도시락배달", "요리교실", "붕어빵", "팥빙수", "수박", "군고구마", "채소썰기", "도시락전하기", "반찬나눔", "김장나눔"], dodge:  ["퇴근길", "여행가방", "버스나들이", "자전거타기", "전화상담", "택배배달", "운전하기", "영화보기", "파크골프", "달리기", "물놀이", "노르딕걷기"]};
-  P.POSE = POSE; P.poseAt = (kid, name, set, small) => { const s = POSE.all.includes(name) ? "all" : { bung: "lunch", bus: "dodge", bite: "docs", box: "pass" }[set] || set, i = POSE[s].indexOf(name), rows = Math.ceil(POSE[s].length / 4); return { u: `play/pose-${s}-${kid}${small ? "-s" : ""}.webp?v=6`, c: i % 4 * 2, y: (i >> 2) / (rows - 1) * 100, z: rows * 100 }; };
+  P.POSE = POSE; P.poseAt = (kid, name, set, small) => { const s = POSE.all.includes(name) ? "all" : { bung: "lunch", bus: "dodge", box: "pass" }[set] || set, i = POSE[s].indexOf(name), rows = Math.ceil(POSE[s].length / 4); return { u: `play/pose-${s}-${kid}${small ? "-s" : ""}.webp?v=6`, c: i % 4 * 2, y: (i >> 2) / (rows - 1) * 100, z: rows * 100 }; };
   P.pose = (kid, name, cls = "", small = true) => { const p = P.poseAt(kid, name, "all", small); return `<i class="ps ${cls}" style="background-image:url(${p.u});--pc:${p.c};--py:${p.y}%;--pz:${p.z}%" aria-hidden="true"></i>`; };
   /* 화면 아래 캐릭터의 표정을 바꾼다. 잠깐 뒤에 웃는 얼굴로 돌아온다 */
   let rest = 0; const wear = f => document.querySelectorAll("[data-mas]").forEach(e => { e.style.cssText = at(e.dataset.mas || P.kid, f); });

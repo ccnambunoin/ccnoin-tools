@@ -1,16 +1,16 @@
 /* 도시락 탑 쌓기: 화면과 상관없는 규칙. 좌우로 오가는 도시락을 눌러 떨어뜨리고, 밖으로 나온 만큼 잘려 나간다.
    하나라도 떨어뜨리면 그 자리에서 끝난다. 연달아 딱 맞추면 찰떡 타임(대충 놓아도 착 붙는다). 가끔 반가운 도시락(황금, 왕, 1+1)과 까다로운 일(바람, 국물)이 하나씩 온다 */
 (root => {
-  const W = 360, TIME = 60, HIGH = 36, SPAN = 215, NEAR = 145, DT = 1 / 120, MIN = 9, FEVER = 6, RUSH = 10; /* HIGH: 도시락 하나의 높이. SPAN: 가운데에서 좌우로 움직이는 폭(멀리서 다가와서 볼 시간이 넉넉하다). NEAR: 찰떡 타임에는 가까이에서 바로바로 온다. MIN: 이보다 좁게 걸치면 떨어진다. RUSH: 마지막 이만큼은 점수 두 배 */
+  const W = 360, TIME = 45, HIGH = 36, SPAN = 215, NEAR = 145, DT = 1 / 120, MIN = 9, FEVER = 6, RUSH = 10; /* HIGH: 도시락 하나의 높이. SPAN: 가운데에서 좌우로 움직이는 폭(멀리서 다가와서 볼 시간이 넉넉하다). NEAR: 찰떡 타임에는 가까이에서 바로바로 온다. MIN: 이보다 좁게 걸치면 떨어진다. RUSH: 마지막 이만큼은 점수 두 배 */
   /* w: 처음 너비. v: 빠르기(처음, 한 층마다 더하기, 끝). tol: 이만큼 어긋나도 딱 맞음. soft: 처음 세 층은 이만큼 더 봐준다. sway: 탑이 흔들리는 폭(끝).
      grow: 딱 맞출 때마다 넓어지는 만큼, 세 번째마다 더. need: 찰떡 타임까지 연달아 몇 번(할 때마다 늘어난다). pt: 그냥 놓기, 딱 맞추기(연속 1, 2, 3번째부터). king: 왕 도시락이 더해 주는 너비와 적어도 이만큼(처음 너비의 몇 배), gold: 황금 도시락이 더해 주는 너비, end: 끝까지 버티면 층마다 주는 덤, trick: 까다로운 일이 오는지, help: 너무 좁아지면 왕 도시락이 온다 */
   const LEVELS = {
-    easy: { w: 172, v: [122, 1.5, 195], tol: 12, soft: 1.5, sway: 0, grow: [6, 10], king: [52, .62], gold: 48, need: [3, 4, 5, 6], pt: [11, 13, 14, 15], end: 0, trick: false, help: true },
-    normal: { w: 160, v: [150, 2.6, 270], tol: 8, soft: 1.6, sway: 0, grow: [2, 8], king: [32, .3], gold: 42, need: [3, 5, 6, 7], pt: [11, 12, 13, 14], end: 0, trick: true, help: true },
-    hard: { w: 150, v: [172, 2.9, 320], tol: 7, soft: 1.3, sway: 8, grow: [0, 8], king: [24, .2], gold: 16, need: [4, 7, 9, 9], pt: [6, 7, 9, 12], end: 2, trick: true, help: true }
+    easy: { w: 172, v: [122, 2, 195], tol: 12, soft: 1.5, sway: 0, grow: [6, 10], king: [52, .62], gold: 48, need: [3, 4, 5, 6], pt: [11, 13, 14, 15], end: 0, trick: false, help: true },
+    normal: { w: 160, v: [150, 3.5, 270], tol: 8, soft: 1.6, sway: 0, grow: [2, 8], king: [32, .3], gold: 42, need: [3, 5, 6, 7], pt: [11, 12, 13, 14], end: 0, trick: true, help: true },
+    hard: { w: 150, v: [172, 3.9, 320], tol: 7, soft: 1.3, sway: 8, grow: [0, 8], king: [24, .2], gold: 16, need: [4, 7, 9, 9], pt: [6, 7, 9, 12], end: 2, trick: true, help: true }
   };
   /* 몇 층부터 어디인지. name: 지나갈 때, shop: 끝 화면의 식당 이름 */
-  const PLACES = [[0, "구내식당", "구내식당 1호점"], [4, "사무실 창문", "창가 자리 식당"], [9, "옥상", "옥상 비둘기 식당"], [15, "구름", "구름 위 식당"], [21, "비행기 길", "비행기 옆 식당"], [27, "로켓 길", "로켓 옆 식당"], [33, "달", "달 전망 식당"], [40, "우주정거장", "우주정거장 구내식당"], [47, "외계인 동네", "외계인 단골 식당"], [55, "천사 동네", "천사 날개 식당"], [64, "하늘 끝", "하늘 끝 식당"]].map(([f, name, shop]) => ({ f, name, shop })), BONUS = 14;
+  const PLACES = [[0, "구내식당", "구내식당 1호점"], [3, "사무실 창문", "창가 자리 식당"], [7, "옥상", "옥상 비둘기 식당"], [11, "구름", "구름 위 식당"], [16, "비행기 길", "비행기 옆 식당"], [20, "로켓 길", "로켓 옆 식당"], [25, "달", "달 전망 식당"], [30, "우주정거장", "우주정거장 구내식당"], [35, "외계인 동네", "외계인 단골 식당"], [41, "천사 동네", "천사 날개 식당"], [48, "하늘 끝", "하늘 끝 식당"]].map(([f, name, shop]) => ({ f, name, shop })), BONUS = 14;
   const placeOf = n => { let i = PLACES.length - 1; while (i && n < PLACES[i].f) i--; return i; };
   class Game {
     constructor(seed, level = "normal") {
@@ -24,10 +24,10 @@
     get need() { return this.lv.need[Math.min(this.fevers, this.lv.need.length - 1)]; }
     /* 지금 도시락의 빠르기: 바람을 타면 빠르고, 거스르면 느리다 */
     pace(c = this.cur) { return this.speed * (c.windy ? c.dir === this.wind?.dir ? 1.24 : .84 : 1); }
-    /* 탑이 흔들리는 만큼(어려움): 여섯 층부터 조금씩 */
+    /* 탑이 흔들리는 만큼(어려움): 다섯 층부터 조금씩 */
     get left() { return Math.max(0, TIME - this.t); }
     get sway() { return this.swayAt(this.t); }
-    swayAt(t) { return this.lv.sway ? this.lv.sway * Math.min(1, Math.max(0, this.floor - 5) / 14) * Math.sin(t * 2.1) : 0; }
+    swayAt(t) { return this.lv.sway ? this.lv.sway * Math.min(1, Math.max(0, this.floor - 4) / 11) * Math.sin(t * 2.1) : 0; }
     get clear() { return this.over && !this.fell; }
     tell(k, d) { this.events.push({ k, ...d }); }
     /* 다음에 올 특별한 것: 반가운 것과 까다로운 것이 번갈아 온다. 쉬움은 반가운 것만 */

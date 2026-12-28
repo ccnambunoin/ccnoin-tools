@@ -1,6 +1,6 @@
 /* 붕어빵 나왔습니다!: 화면과 상관없는 규칙. 틀 여섯 개(보통부터 아홉 개)에 반죽 붓기 → 속 넣기 → 뒤집기 → 꺼내기. 알맞게 익었을 때 뒤집고 꺼내야 높은 점수 */
 (root => {
-  const TIME = 70, DT = 1 / 120, SOFT = .3, NEXT = 1.15, FIRE = [0, 18, 36, 52]; /* SOFT: 이보다 덜 익으면 물컹해서 뒤집히지 않는다(빠른 두 번 누르기를 막아 준다). FIRE: 불이 세지는 때. NEXT: 손님이 가고 다음 손님이 오기까지 */
+  const TIME = 50, DT = 1 / 120, SOFT = .3, NEXT = 1.15, FIRE = [0, 13, 26, 37]; /* SOFT: 이보다 덜 익으면 물컹해서 뒤집히지 않는다(빠른 두 번 누르기를 막아 준다). FIRE: 불이 세지는 때. NEXT: 손님이 가고 다음 손님이 오기까지 */
   /* cook: 한 면이 다 익는 시간(불 1단부터 4단). zone: 노릇노릇한 때(1이 딱 알맞음). early: 이만큼 일러도 먹을 만하다. burn: 여기부터 새까맣다. heat: 틀마다 다른 불 세기
      pay: [노릇노릇, 그럭저럭, 덜 익음], combo: 연속마다 더하기(다섯 번까지), gold: 5연속마다 나오는 황금 붕어빵 덤, tip: 주문을 다 채우면 하나마다 덤(빨리 줄수록 반까지 더), wait: 손님이 기다려 주는 시간
      n: 틀 수, fills: 속 종류, fine: 태우거나 덜 익은 채 꺼내면 줄어드는 시간(초) */
@@ -16,7 +16,7 @@
       this.streak = 0; this.best = 0; this.baked = 0; this.perfect = 0; this.burnt = 0; this.raw = 0; this.served = 0; this.lost = 0; this.golden = 0; this.sold = 0; this.fire = 0; this.fill = "bean"; this.cut = 0; this.cutAt = -9; const N = this.lv.n;
       const h = Array.from({ length: N }, (_, i) => this.lv.heat[i % this.lv.heat.length]); for (let i = N - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
       /* st: empty 빈 틀, batter 반죽, a 첫 면 굽는 중, b 뒤집은 뒤, burnt 탔다. d: 지금 면이 익은 정도, q: 첫 면의 점수(0 덜 익음, 1 그럭저럭, 2 노릇노릇) */
-      this.molds = h.map(heat => ({ st: "empty", d: 0, q: 0, k: "bean", heat })); this.no = 0; this.group = 26 + this.r() * 16; this.sizes = []; this.kinds = []; this.slots = [0, 1, 2].map(i => ({ o: null, at: i * .8 }));
+      this.molds = h.map(heat => ({ st: "empty", d: 0, q: 0, k: "bean", heat })); this.no = 0; this.group = 16 + this.r() * 10; this.sizes = []; this.kinds = []; this.slots = [0, 1, 2].map(i => ({ o: null, at: i * .8 }));
       this.step0();
     }
     get cook() { return this.lv.cook[this.fire]; }

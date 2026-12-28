@@ -1,9 +1,9 @@
 /*
-  배틀 한판의 화면. 방의 규칙은 play-battle-core.js, 게임은 열 게임 화면을 그대로 틀(iframe)에 불러 씁니다.
+  배틀 한판의 화면. 방의 규칙은 play-battle-core.js, 게임은 아홉 게임 화면을 그대로 틀(iframe)에 불러 씁니다.
   게임 쪽(play.js)은 window.BATTLE 을 보고 같은 문제를 받고, 점수를 여기로 알려 줍니다.
 */
 (() => {
-  const P = Object.create(PLAY), R = RANK, B = BTL, $ = s => document.querySelector(s), any = P.any, esc = R.esc, NAME = Object.fromEntries(R.GAMES), LONG = { docs: "1분 반", dodge: "끝까지 버티기!", spot: "3~4분", doze: "1분", pass: "1분 반", lunch: "1분", bung: "1분 10초", bus: "1분 반", bite: "1분", box: "1분" };
+  const P = Object.create(PLAY), R = RANK, B = BTL, $ = s => document.querySelector(s), any = P.any, esc = R.esc, NAME = Object.fromEntries(R.GAMES), LONG = { docs: "1분", dodge: "끝까지 버티기!", spot: "2분", doze: "45초", pass: "1분", lunch: "45초", bung: "50초", bus: "1분", box: "45초" };
   const FACES = ["웃음", "별눈", "메롱", "의기양양", "윙크", "신남", "사랑", "냠냠", "결심", "썩소", "버럭", "콧노래"], kept = P.read("battle"), me = kept && typeof kept === "object" ? { nick: String(kept.nick || ""), kid: kept.kid, face: kept.face } : { nick: "", kid: any(P.KID), face: any(FACES) };
   if (!P.KID.includes(me.kid)) me.kid = "dia"; if (!FACES.includes(me.face)) me.face = "웃음"; if (!me.nick) me.nick = R.nick();
   const keep = () => P.write("battle", { nick: me.nick, kid: me.kid, face: me.face });

@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src wss://emlhxudunuceelbcxzlt.supabase.co; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=8">
+<link rel="stylesheet" href="play.css?v=9">
 <style>
 /* 배틀 한판: 문 앞(별명, 방 만들기, 번호로 들어가기) → 대기실(번호, 사람들, 게임 고르기) → 게임(틀 안) → 시상대 */
 body.look{min-height:100vh;min-height:100dvh;background:var(--mat)}[hidden]{display:none!important}
@@ -69,7 +69,7 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
   .folk.many li{gap:3px;padding:1px 7px 1px 2px}.folk.many .fc{--s:40px}.folk.many em{font-size:.875rem;padding:1px 5px}
   .pics{gap:8px;margin:0}.pics span{font-size:.9375rem;padding:5px 3px}.pics button{border-radius:13px}
   .goes{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;padding:10px max(16px,calc(50% - 300px)) calc(12px + env(safe-area-inset-bottom,0px));background:var(--mat);border-top:3px solid var(--ln);border-radius:0}.goes .lv button{min-height:44px}.goes .btn{min-height:58px}}
-@media (min-width:600px) and (max-width:900px){.pics{grid-template-columns:repeat(5,minmax(0,1fr))}.folk.many{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:600px) and (max-width:900px){.pics svg{aspect-ratio:340/150}.folk.many{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:480px){.pod{gap:5px}.pod .st i{font-size:1.625rem;gap:4px}.pod .st svg{width:32px}.pod b{font-size:1.0625rem}.pod b.lg{white-space:normal;word-break:break-all;text-wrap:balance;line-height:1.1;font-size:1rem}.pod strong{font-size:1.125rem}.hi nav .btn{padding:4px 11px;font-size:1rem}.num{gap:8px 10px}}
 @media (max-height:480px){.cover.podium .in{max-width:900px;gap:8px}.pod .ps{width:92px}.pod li.a .st{--h:96px}.pod li.b .st{--h:80px}.pod li.c .st{--h:70px}.pod .st{padding:4px 4px 6px}.pod .st i{font-size:1.375rem}.pod .st svg{width:30px}.podium .acts{max-width:640px}.pod+hr{margin-top:-8px}.podium.lots .acts{position:static}
   #room .hi{padding-bottom:10px}#room .hi .wrap{padding-top:8px}#room .hi nav{margin-bottom:-50px}.num{margin:0}.num li{width:44px;height:52px;font-size:2.125rem;border-width:3px;border-radius:13px;box-shadow:0 3px 0 var(--ln)}#room main{padding-bottom:100px}.goes{grid-template-columns:1fr 1fr;align-items:center;padding-block:7px 8px}.goes p,.goes>:only-child{grid-column:1/-1}.goes .btn:only-of-type{min-height:50px}.goes>.btn:first-child{grid-column:1/-1}}.podium .acts:has(>:only-child){grid-template-columns:minmax(0,1fr);max-width:360px}
@@ -105,11 +105,11 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 </div>
 <div id="game" hidden></div>
 <p class="net" id="net" role="status" hidden>끊겼다! 다시 잇는 중…</p>
-<script src="play-sound.js?v=5"></script>
-<script src="play.js?v=9"></script>
-<script src="play-rank.js?v=8"></script>
-<script src="play-art.js?v=7"></script>
-<script src="play-battle-core.js?v=4"></script>
-<script src="play-battle.js?v=2"></script>
+<script src="play-sound.js?v=6"></script>
+<script src="play.js?v=10"></script>
+<script src="play-rank.js?v=9"></script>
+<script src="play-art.js?v=8"></script>
+<script src="play-battle-core.js?v=5"></script>
+<script src="play-battle.js?v=3"></script>
 </body>
 </html>

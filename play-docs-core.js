@@ -1,6 +1,6 @@
 /* 결재해주세요!(더해서 10이 되게 묶기): 화면과 상관없는 규칙. 브라우저와 node 시험에서 같이 씁니다. */
 (root => {
-  const TIME = 90000, HOLD = 99, FINAL = 8000, COFFEE = 3000; /* FINAL: 이만큼 남으면 끝까지 도장 폭풍. COFFEE: 커피 서류가 벌어 주는 시간 */ /* HOLD: 보류 서류. 어떤 합과도 10이 안 되니 네모에 들어가면 저절로 안 묶인다 */
+  const TIME = 60000, HOLD = 99, FINAL = 8000, COFFEE = 3000; /* FINAL: 이만큼 남으면 끝까지 도장 폭풍. COFFEE: 커피 서류가 벌어 주는 시간 */ /* HOLD: 보류 서류. 어떤 합과도 10이 안 되니 네모에 들어가면 저절로 안 묶인다 */
   /* cols, rows: 판 크기. 쉬울수록 장수가 적어서 종이가 크게 보인다. 판의 장수로 가로 칸 수를 알 수 있게 셋의 장수는 서로 다르다.
      keep: 이 안에 또 묶으면 연속(ms). hint: 이만큼 막히면 알려 준다(0은 안 알려 줌). kind: 틀려도 연속이 안 끊긴다.
      miss: 틀리면 줄어드는 시간(ms). pair: 옆에 짝을 심어 두는 정도. hold: 보류 서류 수. most: 처음에 붙어 있는 두 장 짝이 이보다 많으면 다시 만든다. least: 처음에 묶을 곳이 적어도 이만큼. low: 묶을 곳이 이보다 적으면 새 서류로 바꾼다(판 뒤쪽만 갑자기 어려워지지 않게)
@@ -57,7 +57,7 @@
     constructor(seed, level = "normal") {
       this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.rnd = rng(seed); this.luck = rng(seed ^ 0x5bd1e995); this.board = board(this.rnd, this.lv); this.score = 0; this.sheets = 0; this.stamps = 0; this.boards = 1; this.streak = 0; this.bestStreak = 0; this.last = -Infinity;
       this.lost = 0; this.slips = 0; this.heat = 0; this.stormTo = 0; this.storms = 0; this.final = false; this.top = 0; this.topWas = []; this.events = []; /* top: 가장 크게 묶은 장수, events: 화면이 꺼내 가는 소식 */
-      this.ev = null; this.bag = []; this.nextEv = 9000 + this.luck() * 6000; this.seen = { gold: 0, coffee: 0, rush: 0 }; this.done = { gold: 0, coffee: 0, rush: 0 };
+      this.ev = null; this.bag = []; this.nextEv = 6000 + this.luck() * 4000; this.seen = { gold: 0, coffee: 0, rush: 0 }; this.done = { gold: 0, coffee: 0, rush: 0 };
     }
     left(now) { return Math.max(0, TIME - now - this.lost); }
     hot(now) { return this.final || now < this.stormTo; }
@@ -69,12 +69,12 @@
       if (!this.final && left <= FINAL) { this.final = true; this.stormTo = 0; this.events.push({ k: "final" }); }
       if (this.stormTo && now >= this.stormTo) { this.stormTo = 0; this.heat = 0; this.events.push({ k: "calm" }); }
       if (this.ev && now >= this.ev.to) { this.events.push({ k: "gone", ev: this.ev }); this.ev = null; this.nextEv = now + this.gap(); }
-      if (!this.ev && now >= this.nextEv && left > 14000 && !this.hot(now)) {
+      if (!this.ev && now >= this.nextEv && left > 12000 && !this.hot(now)) {
         if (!this.bag.length) this.bag = mix(this.seen.coffee > 1 ? ["gold", "rush"] : ["gold", "rush", "coffee"], this.luck); const i = this.spot(), k = this.bag.pop(); if (i < 0) return;
         const ms = k === "rush" ? this.lv.wait : 12000; this.ev = { k, i, at: now, to: now + ms, ms }; this.seen[k]++; this.events.push({ k: "come", ev: this.ev });
       }
     }
-    gap() { return 6000 + this.luck() * 5000; }
+    gap() { return 4500 + this.luck() * 3500; }
     /* 합이 10이면 치우고 {got, cells, was, streak, fresh, big, hot, storm, ev} */
     take(r, now) {
       this.tick(now); const cells = inside(this.board, r); if (!cells.length) return null;

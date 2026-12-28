@@ -10,23 +10,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=8">
+<link rel="stylesheet" href="play.css?v=9">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 .stage{display:block;touch-action:none}.gh,.bar,.mas{touch-action:manipulation}#c{position:absolute}
 </style>
 </head>
 <body class="game g-bung">
-<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">70초</b><div class="sc"><strong id="score">0</strong><span id="sub">0마리</span></div></div></header>
+<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">50초</b><div class="sc"><strong id="score">0</strong><span id="sub">0마리</span></div></div></header>
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="붕어빵 틀. 누를 때마다 반죽 붓기, 속 넣기, 뒤집기, 꺼내기를 합니다. 자판은 숫자키 1부터 9."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">틀을 콕! 반죽부터 붓자!</p></div>
-<script src="play-sound.js?v=5"></script>
-<script src="play.js?v=9"></script>
-<script src="play-rank.js?v=8"></script>
-<script src="play-art.js?v=7"></script>
-<script src="play-crowd.js?v=6"></script>
-<script src="play-bung-core.js?v=2"></script>
+<script src="play-sound.js?v=6"></script>
+<script src="play.js?v=10"></script>
+<script src="play-rank.js?v=9"></script>
+<script src="play-art.js?v=8"></script>
+<script src="play-crowd.js?v=7"></script>
+<script src="play-bung-core.js?v=3"></script>
 <script>
 (() => {
   const D = BUNG, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', TAU = Math.PI * 2;
@@ -218,7 +218,7 @@
   fit(); /* 설명에 자판 이름이 들어가므로 판 모양을 먼저 정한다 */
   flow = PLAY.flow({
     id: "bung", title: "붕어빵 나왔습니다!", cast: ["냠냠", "별눈", "메롱"], kids: ["dia", "koni", "ru"],
-    how: lv => ["틀을 콕콕! <b>붓고, 팥 넣고, 뒤집고, 꺼내고!</b>", "<b>노릇노릇할 때</b> 콕! 늦으면 새까맣게 탄다!", { easy: "천천히 익는다. 바늘이 <b>노란 칸</b>에 오면 지금!", normal: "틀이 <b>아홉 개!</b> 5연속이면 <b>황금 붕어빵!</b>", hard: `팥, 슈크림, <b>고구마!</b> 속은 ${KEYS() ? "<b>스페이스</b>로" : "<b>그릇을 콕</b> 눌러"} 바꾸기` }[lv], `<b>70초!</b> 태우거나 덜 익으면 <b>-${D.LEVELS[lv].fine}초!</b>${KEYS() ? ` 숫자키 <b>1~${D.LEVELS[lv].n}</b>로도 된다` : ""}`],
+    how: lv => ["틀을 콕콕! <b>붓고, 팥 넣고, 뒤집고, 꺼내고!</b>", "<b>노릇노릇할 때</b> 콕! 늦으면 새까맣게 탄다!", { easy: "천천히 익는다. 바늘이 <b>노란 칸</b>에 오면 지금!", normal: "틀이 <b>아홉 개!</b> 5연속이면 <b>황금 붕어빵!</b>", hard: `팥, 슈크림, <b>고구마!</b> 속은 ${KEYS() ? "<b>스페이스</b>로" : "<b>그릇을 콕</b> 눌러"} 바꾸기` }[lv], `<b>50초!</b> 태우거나 덜 익으면 <b>-${D.LEVELS[lv].fine}초!</b>${KEYS() ? ` 숫자키 <b>1~${D.LEVELS[lv].n}</b>로도 된다` : ""}`],
     prepare(lv) { game = new D.Game(PLAY.seed(), lv); clear(); seat[0] = { o: game.slots[0].o, got: 0, t0: -1e3 }; tip("틀을 콕! 반죽부터 붓자!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; clear(); draw(); hud(); }
   });

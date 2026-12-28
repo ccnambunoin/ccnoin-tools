@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=8">
+<link rel="stylesheet" href="play.css?v=9">
 <style>
 /* 명예의 전당: 맨 위에 모든 게임을 더한 종합 순위(시상대), 그 아래 게임마다 한 장씩. 게임 카드에서 난이도를 고른다 */
 body.look{min-height:100vh;min-height:100dvh;background:var(--mat)}
@@ -46,7 +46,7 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
 .mine{margin:26px 0 0;background:var(--page);border:3px solid var(--ln);border-radius:22px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.mine[hidden]{display:none}.mine p{margin:0}.mine>p:first-child{flex:1 1 200px;font-size:1.125rem}.mine button{min-height:46px;padding:4px 16px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink)}.mine input{flex:1 1 150px;min-width:0;height:46px;padding:0 12px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink);font-size:1.125rem}.mine form{display:contents}.mine .memo{flex-basis:100%;color:var(--soft)}.mine .say{flex-basis:100%;color:var(--warn)}.mine .say:empty{display:none}
 .rule{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:4px;color:var(--soft);font-size:1.0625rem}
 @media (max-width:900px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:620px){.games{grid-template-columns:1fr;gap:16px}.cd .in{min-height:0}.cd .in>p{padding:14px 0}.gift{font-size:1.0625rem;padding-right:14px}.gift .fc{--s:58px}.pod .fc{--s:76px}.pod li:first-child .fc{--s:104px}.all{padding:12px 10px 14px}.six{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 5px}.six a{font-size:clamp(.8125rem,3.7vw,1rem)}}
+@media (max-width:620px){.games{grid-template-columns:1fr;gap:16px}.cd .in{min-height:0}.cd .in>p{padding:14px 0}.gift{font-size:1.0625rem;padding-right:14px}.gift .fc{--s:58px}.pod .fc{--s:76px}.pod li:first-child .fc{--s:104px}.all{padding:12px 10px 14px}.six{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.six a{font-size:clamp(.8125rem,3.7vw,1rem)}}
 </style>
 </head>
 <body class="look g-docs">
@@ -61,13 +61,13 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
   <ul class="games" id="games" aria-label="게임별 순위"></ul>
   <section class="mine" id="mine" aria-label="내 별명" hidden></section>
   <p class="gift" id="yell"></p>
-  <ul class="rule"><li>종합 점수는 게임마다 제일 잘한 난이도 하나씩, 열 게임을 더해요.</li><li>한 게임 만점은 쉬움 600점, 보통 800점, 어려움 1,000점이에요. 퇴근길은 난이도가 없어서 1,000점이고요.</li><li>점수는 1등과 견줘서 매겨요. 1등 점수가 낮을 때는 정해 둔 기준 점수와 견줘요.</li><li id="how" hidden></li></ul>
+  <ul class="rule"><li>종합 점수는 게임마다 제일 잘한 난이도 하나씩, 아홉 게임을 더해요.</li><li>한 게임 만점은 쉬움 600점, 보통 800점, 어려움 1,000점이에요. 퇴근길은 난이도가 없어서 1,000점이고요.</li><li>점수는 1등과 견줘서 매겨요. 1등 점수가 낮을 때는 정해 둔 기준 점수와 견줘요.</li><li id="how" hidden></li></ul>
 </main>
-<script src="play.js?v=9"></script>
-<script src="play-rank.js?v=8"></script>
+<script src="play.js?v=10"></script>
+<script src="play-rank.js?v=9"></script>
 <script>
 (() => {
-  const $ = s => document.querySelector(s), P = PLAY, R = RANK, q = new URLSearchParams(location.search), WHO = { docs: ["dia", "의기양양"], dodge: ["koni", "버럭"], spot: ["ru", "별눈"], doze: ["dia", "영혼가출"], pass: ["koni", "궁금"], lunch: ["ru", "냠냠"], bung: ["koni", "냠냠"], bus: ["ru", "신남"], bite: ["dia", "비밀지킴"], box: ["koni", "신남"] }, SHORT = { docs: "결재", dodge: "퇴근길", spot: "틀린그림", doze: "졸지 마", pass: "반려", lunch: "도시락", bung: "붕어빵", bus: "송영차", bite: "한 입", box: "택배" };
+  const $ = s => document.querySelector(s), P = PLAY, R = RANK, q = new URLSearchParams(location.search), WHO = { docs: ["dia", "의기양양"], dodge: ["koni", "버럭"], spot: ["ru", "별눈"], doze: ["dia", "영혼가출"], pass: ["koni", "궁금"], lunch: ["ru", "냠냠"], bung: ["koni", "냠냠"], bus: ["ru", "신남"], box: ["koni", "신남"] }, SHORT = { docs: "결재", dodge: "퇴근길", spot: "틀린그림", doze: "졸지 마", pass: "반려", lunch: "도시락", bung: "붕어빵", bus: "송영차", box: "택배" };
   const LV = {}, open = {}; let wk = "now", data = null, busy = false; for (const [g] of R.GAMES) LV[g] = P.levels(g).includes("normal") ? "normal" : P.levels(g)[0]; if (LV[q.get("game")] && P.levels(q.get("game")).includes(q.get("lv"))) LV[q.get("game")] = q.get("lv");
   const FACES = [["dia", "별눈"], ["koni", "의기양양"], ["ru", "신남"]], none = (kid, face, text, btn = "") => `<div class="none">${P.face(kid, face)}<p>${text}</p>${btn}</div>`;
   const rows = (d, max = 50) => R.five(d.top, max, wk === "now");

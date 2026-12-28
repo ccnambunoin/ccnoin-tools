@@ -10,23 +10,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=8">
+<link rel="stylesheet" href="play.css?v=9">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 .stage{display:block;touch-action:none;cursor:pointer}.gh,.bar,.mas{touch-action:manipulation}
 </style>
 </head>
 <body class="game g-lunch">
-<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">60초</b><div class="sc"><strong id="score">0</strong><span id="sub">0층</span></div></div></header>
+<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">45초</b><div class="sc"><strong id="score">0</strong><span id="sub">0층</span></div></div></header>
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="좌우로 움직이는 도시락을 맞춰 쌓는 화면. 스페이스나 누르기로 떨어뜨립니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">누르면 도시락이 떨어져요</p></div>
-<script src="play-sound.js?v=5"></script>
-<script src="play.js?v=9"></script>
-<script src="play-rank.js?v=8"></script>
-<script src="play-art.js?v=7"></script>
-<script src="play-crowd.js?v=6"></script>
-<script src="play-lunch-core.js?v=5"></script>
+<script src="play-sound.js?v=6"></script>
+<script src="play.js?v=10"></script>
+<script src="play-rank.js?v=9"></script>
+<script src="play-art.js?v=8"></script>
+<script src="play-crowd.js?v=7"></script>
+<script src="play-lunch-core.js?v=6"></script>
 <script>
 (() => {
   const D = LUNCH, $ = s => document.querySelector(s), cv = $("#c"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', TAU = Math.PI * 2; let g = cv.getContext("2d");
@@ -347,7 +347,7 @@
   const reset = () => { cam = pan = tick = over = hue = press = now = 0; land = -1e9; bits = []; rings = []; notes = []; passed = false; scene = { i: 0, from: 0, t: -1e9, cam: 0, p: 0 }; menu = mixUp(MENU); gags = mixUp(GAG.map((_, i) => i)); board = any([["어제 그 메뉴", "(맛있음)"], ["제육인 듯", "제육 아닌"], ["비밀입니다", "먹어 보면 앎"], ["계란말이", "빨리 오는 순"], ["맛있는 거", "더 맛있는 거"]]); };
   reset(); flow = PLAY.flow({
     id: "lunch", title: "도시락 탑 쌓기", cast: ["별눈", "메롱", "턱빠짐"], kids: ["dia", "koni", "ru"],
-    how: lv => ["<b>콕 누르면</b> 도시락 툭! 삐져나오면 싹둑!", { easy: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", normal: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", hard: "네 번 연달아 딱 맞추면 <b>찰떡 타임!</b>" }[lv], { easy: "천천히 온다! 그래도 <b>떨어뜨리면 끝!</b>", normal: "가끔 바람! <b>하나라도 떨어뜨리면 끝!</b>", hard: "6층부터 <b>흔들린다!</b> 하나라도 <b>떨어뜨리면 끝!</b>" }[lv], "1분 버티면 <b>개업!</b> 마지막 10초는 <b>점수 두 배!</b>"],
+    how: lv => ["<b>콕 누르면</b> 도시락 툭! 삐져나오면 싹둑!", { easy: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", normal: "연속 딱이면 <b>찰떡 타임!</b> 대충 놔도 착!", hard: "네 번 연달아 딱 맞추면 <b>찰떡 타임!</b>" }[lv], { easy: "천천히 온다! 그래도 <b>떨어뜨리면 끝!</b>", normal: "가끔 바람! <b>하나라도 떨어뜨리면 끝!</b>", hard: "5층부터 <b>흔들린다!</b> 하나라도 <b>떨어뜨리면 끝!</b>" }[lv], "45초 버티면 <b>개업!</b> 마지막 10초는 <b>점수 두 배!</b>"],
     prepare(lv) { game = new D.Game(PLAY.seed(), lv); reset(); top0 = Number(PLAY.read("lunchTop." + lv)) || 0; tip(innerWidth > innerHeight && innerHeight < 480 ? "휴대폰을 세로로 세우면 크게 보여요" : "빨간 칸에 오면 콕!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; reset(); draw(); hud(); }
   });
