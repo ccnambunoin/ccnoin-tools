@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=9">
+<link rel="stylesheet" href="play.css?v=10">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* 회의실 한 칸: 뒷벽(창문, 화면, 집중도 그래프, 문), 바닥, 책상 세 줄. 크기(--bh 벽, --rh 한 줄, --sw 한 자리, --s 얼굴)는 아래 fit() 이 정한다 */
@@ -55,7 +55,7 @@
 .room{left:0;right:0;top:var(--bh);bottom:0;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
 .desk{z-index:calc(12 + var(--w)*5);left:calc((2 - var(--w))*1.1%);right:calc((2 - var(--w))*1.1%);top:calc(var(--bh) + var(--rh)*(var(--w) + .73));height:calc(var(--rh)*.235);border:3px solid var(--ln);border-radius:9px 9px 5px 5px;background:linear-gradient(#e9b478 0 30%,var(--ln) 30% calc(30% + 3px),#c98b4e calc(30% + 3px));pointer-events:none}
 .desk::before{content:"";position:absolute;left:0;right:0;top:calc(30% + 3px);bottom:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--sw) - 3px),#a8703a 0 var(--sw))}.desk::after{content:"";position:absolute;left:1%;right:1%;top:calc(100% + 3px);height:calc(var(--rh)*.06);background:rgb(50 25 40/.24);border-radius:0 0 50% 50%}
-.seat{--z:calc(10 + var(--w)*5);position:relative;padding:0;border:0;background:none;min-height:0;min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.seat{--z:calc(10 + var(--w)*5);position:relative;padding:0;border:0;background:none;min-height:0;min-width:0;touch-action:none;-webkit-tap-highlight-color:transparent}
 .seat>*{position:absolute;pointer-events:none}
 .ch{z-index:var(--z);left:50%;bottom:24%;width:calc(var(--s)*.8);height:calc(var(--rh)*.5);margin-left:calc(var(--s)*-.4);background:#7d6bc4;border:3px solid var(--ln);border-radius:28% 28% 0 0/34% 34% 0 0;box-shadow:inset 0 7px 0 #9788d6}
 /* 얼굴은 play/doze.webp(가로 9가지)와 play/faces.webp, faces2.webp. 세 장의 칸이 똑같이 맞는다. --g: 턱 밑의 빈 만큼 내려 앉힌다 */
@@ -113,8 +113,8 @@
 </div></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">조는 얼굴을 콕!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=10"></script>
-<script src="play-rank.js?v=9"></script>
+<script src="play.js?v=11"></script>
+<script src="play-rank.js?v=10"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
 <script src="play-doze-core.js?v=5"></script>
@@ -208,7 +208,7 @@
     st.left = X + "px"; st.top = Y + "px"; st.width = W + "px"; st.height = H + "px"; V("--bh", bh); V("--rh", rh); V("--sw", sw); V("--s", s); V("--lw", lw); { const gap = sw / 2 - s * .27, iw = Math.min(s * .27, gap + 5); V("--iw", iw); V("--ir", clamp((gap - iw) * .42, 0, 40)); } V("--fs", clamp(s * .108, 15, 21)); hall.classList.toggle("thin", thin); hall.classList.toggle("low", low);
     /* 화면은 불이 꺼져도 환해야 해서 벽과 따로 띄운다 */
     const a = low ? [11, 13, lw - 26, H * .5] : (() => { const r = hall.querySelector(".back").children[1], x = r.offsetLeft; return [x, 12, r.offsetWidth, bh - (bh < 125 ? 20 : 32)]; })(); scr.style.cssText = `left:${a[0]}px;top:${a[1]}px;width:${a[2]}px;height:${a[3]}px;--st:${clamp(Math.min(a[2] * .094, a[3] * .27), 17, 42).toFixed(1)}px;--sm:${clamp(Math.min(a[2] * .056, a[3] * .17), 15, 24).toFixed(1)}px`; $("#gt").setAttribute("font-size", thin || low ? 23 : 19);
-    if (PLAY.replace) PLAY.replace();
+    snug(); if (PLAY.replace) PLAY.replace();
   };
   PLAY.board = () => L ? [L.X, L.Y, L.X + L.W, L.Y + L.H] : [0, 0, 0, 0];
   const up = (i, t) => { const [x, y] = spot(i, .6); PLAY.plus(x + (L.low ? L.s * .5 : 0), y, t); };
@@ -233,7 +233,9 @@
   const mums = () => { /* 잠꼬대: 한 번에 하나만. 처음 두 사람 위에는 콕! */ if (!game || game.hot || game.ev && game.ev.k !== "snack") return; game.seats.forEach((s, i) => { if (s.state !== "nap" || note[i].s === s.from || game.t - s.from < .25) return; note[i].s = s.from; if (game.woke < (game.level === "hard" ? 1 : 3)) speak(i, "콕!!", "poke", 9); else if (!s.open && Math.random() < .5 && !note.some(n => n.cls === "mum" && n.until > game.t)) speak(i, pick("mum", MUM), "mum", 9); }); };
 
   /* ── 방과 화면 ── */
-  const write = (cls, a, b, pop = true) => { const k = cls + a; if (scr.k !== k) { scr.k = k; scr.className = "scr " + cls; if (pop) { void scr.offsetWidth; scr.classList.add("bam"); } $("#mt").textContent = a; } const e = $("#ag"); if (e.textContent !== b) e.textContent = b; };
+  /* 작은 휴대폰: 두 줄이 되면 커피 막대에 가려지는 글은 한 줄로 줄인다 */
+  const snug = () => { const e = $("#ag"); e.style.cssText = ""; if (!scr.clientHeight || scr.clientHeight - $("#mt").offsetHeight - scr.querySelector(".cup").offsetHeight - 13 >= e.offsetHeight) return; e.style.whiteSpace = "nowrap"; const w = scr.clientWidth - 10, q = e.offsetWidth; if (q > w) e.style.fontSize = Math.max(10, parseFloat(getComputedStyle(e).fontSize) * w / q) + "px"; };
+  const write = (cls, a, b, pop = true) => { const k = cls + a; if (scr.k !== k) { scr.k = k; scr.className = "scr " + cls; if (pop) { void scr.offsetWidth; scr.classList.add("bam"); } $("#mt").textContent = a; } const e = $("#ag"); if (e.textContent !== b) { e.textContent = b; snug(); } };
   /* 좁은 화면에서는 두 줄에 들어가게 앞말을 뺀다 */ const topic = () => (hall.classList.contains("thin") ? "" : "안건: ") + ag[1];
   const agenda = m => { ag = [game ? game.t : 0, pick(m.n, m.a)]; };
   const goods = (i, k) => { const it = part[i].it; it.classList.add("off"); it.k = k; setTimeout(() => { if (it.k !== k) return; it.style.backgroundImage = ITEM[k]; it.classList.remove("off"); }, still ? 0 : 160); };
@@ -246,10 +248,10 @@
     else if (m === "snack") write("gold", "간식 왔다!!", "자던 사람도 벌떡!");
     else if (m === "yawn") write("lilac", "하품이 옮는다!!", `${e.L.length}명 다 깨우면 +${g.lv.link}`);
     else if (m === "dark") { if (g.t - film[0] > 1.7) film = [g.t, pick("film", FILM)]; write("film", "불 끄고 영상 봅시다", film[1]); }
-    else if (left <= D.LAST) write("last", `회의 끝나기 ${Math.max(1, Math.ceil(left))}초 전!`, "막판 스퍼트! 점수 덤!", g.t > 50 && Math.ceil(left) === D.LAST);
+    else if (left <= D.LAST) write("last", `회의 끝나기 ${Math.max(1, Math.ceil(left))}초 전!`, "막판 스퍼트! 점수 덤!", Math.ceil(left) === D.LAST);
     else { if (g.t - ag[0] > 7.4) agenda(cur); write("", cur.n, topic()); }
     /* 집중도: 1초에 한 점 */
-    if (g.t >= dots.length) { dots.push(g.focus); $("#focus").setAttribute("d", "M" + dots.map((v, i) => `${(17 + i * 81 / 60).toFixed(1)} ${(75 - v * .34).toFixed(1)}`).join("L")); }
+    if (g.t >= dots.length) { dots.push(g.focus); $("#focus").setAttribute("d", "M" + dots.map((v, i) => `${(17 + i * 81 / D.TIME).toFixed(1)} ${(75 - v * .34).toFixed(1)}`).join("L")); }
     /* 간식 접시: 문에서 나와 세 줄을 갈지자로 */
     if (m === "snack") { const W = D.WAY, u = (g.t - e.t0 - D.DISH.wait) / D.DISH.each, P = k => k < 0 ? [L.W + L.s * .5, mid(0, .3)[1]] : k > 8 ? [L.W + L.s, mid(8, .78)[1]] : mid(W[k], .8), k = Math.floor(u), q = u - k, a = P(k), b = P(k + 1); tray.style.visibility = u > -1.6 ? "visible" : "hidden"; if (u < 0) { const c = clamp((u + 1.6) / 1.6, 0, 1), A = L.low ? [L.lw - L.s, mid(0, .8)[1]] : [hall.classList.contains("thin") ? -L.s * .5 : L.W * .92, L.bh * .8], B = mid(0, .8); tray.style.transform = `translate(${A[0] + (B[0] - A[0]) * c}px,${A[1] + (B[1] - A[1]) * c - Math.sin(c * 3.14) * 12}px)`; } else tray.style.transform = `translate(${a[0] + (b[0] - a[0]) * q}px,${a[1] + (b[1] - a[1]) * q}px)`; } else if (tray.style.visibility !== "hidden") tray.style.visibility = "hidden";
   };
@@ -284,7 +286,7 @@
   const hit = i => {
     if (flow.state !== "play" || !game || game.over) return; const had = game.score, r = game.tap(i); if (!r) return; const [x, y] = spot(i), [mx, my] = mid(i);
     if (r.free) { speak(i, PLAY.any(["말똥말똥!", "번쩍번쩍!", "나는 깼다!"]), "", .5); PLAY.sound("pop"); return; }
-    if (r.wrong) { const [t, f] = r.was === "yawn" ? pick("yawn", YAWN) : r.was === "sulk" ? ["그만 찔러~", "눈물폭포"] : pick("mad", MAD, ([t]) => room4(t)); face[i] = f; speak(i, t, "mad", 1); paint(); PLAY.sound("bad"); PLAY.bad(x, y, r.was === "yawn" ? "하품은 봐주자!" : ""); const cut = PLAY.cut(x, y - 30, r.fine); tip(`땡! ${r.was === "yawn" ? "아직 하품 중!" : "안 자던 친구!"}${cut ? ` ${cut}` : ""}${had > game.score ? ` -${had - game.score}점` : ""}`); hud(); return; }
+    if (r.wrong) { const [t, f] = r.was === "yawn" ? pick("yawn", YAWN) : r.was === "sulk" ? ["그만 찔러~", "눈물폭포"] : pick("mad", MAD, ([t]) => room4(t)); face[i] = f; speak(i, t, "mad", 1); paint(); PLAY.sound("bad"); PLAY.bad(x, y, r.was === "yawn" ? "하품은 봐주자!" : ""); const cut = PLAY.cut(x, y + L.rh * .62, r.fine); /* 말풍선을 가리지 않게 얼굴 밑에 */ tip(`땡! ${r.was === "yawn" ? "아직 하품 중!" : "안 자던 친구!"}${cut ? ` ${cut}` : ""}${had > game.score ? ` -${had - game.score}점` : ""}`); hud(); return; }
     PLAY.sound("wake", r.streak); PLAY.hit(r.streak); up(i, "+" + r.got); toss(mx, my, r.hot ? 7 : 5, r.hot ? 1.15 : 1);
     if (r.hot) { hush(i); face[i] = "별눈"; }
     else { const [t, f] = r.open ? [PLAY.any(WIDE.filter(room4).concat("앗, 들켰네!")), "당황"] : pick("woke", WOKE, ([t]) => room4(t)); face[i] = f; if (r.open || Math.random() < .78) speak(i, t, "", 1.1); else hush(i); }
@@ -296,12 +298,13 @@
   /* 숫자 줄은 왼쪽 위부터 1~9, 키패드는 놓인 모양 그대로(7·8·9가 맨 윗줄). Num Lock이 꺼져 있어도 된다 */
   const PAD = [7, 8, 9, 4, 5, 6, 1, 2, 3], LAB = [...room.querySelectorAll("kbd")], label = pad => LAB.forEach((k, i) => { if (!i && PLAY.read("pad") !== pad) PLAY.write("pad", pad); const s = String(pad ? PAD[i] : i + 1); if (k.textContent !== s) k.textContent = s; });
   const seatOf = e => { const m = /^(Digit|Numpad)([1-9])$/.exec(e.code || ""); if (m) return [m[1] === "Numpad" ? PAD.indexOf(+m[2]) : m[2] - 1, m[1] === "Numpad"]; return /^[1-9]$/.test(e.key) ? [e.key - 1, false] : null; };
-  addEventListener("keydown", e => { if (e.ctrlKey || e.altKey || e.metaKey || flow.state !== "play") return; const s = seatOf(e); if (!s) return; e.preventDefault(); if (e.repeat) return; label(s[1]); const b = seats[s[0]]; b.classList.add("tap"); setTimeout(() => b.classList.remove("tap"), 120); hit(s[0]); });
-  const finish = () => { if (flow.state !== "play" || state !== "wait") return; state = ""; const c = game.clear, q = game.quick < 9 ? Math.max(.1, game.quick).toFixed(1) : 0; flow.end({ score: game.score, title: c ? "회의 끝! 박수!" : "모두 꿈나라행…", bad: !c, say: c ? PLAY.any([...(game.missed ? ["깜짝이야! 그래도 끝났다!"] : ["모두 깨웠어! 잘했어!"]), "덕분에 회의 잘 끝났어!", "이제 간식 먹으러 가자!", "회의록은 누가 썼지?", "다음 회의는 다음 주!"]) : PLAY.any(["괜찮아, 한 번 더!", "푹 잤으니까 다시 하자!", "이번엔 꼭 깨워 줘!", "음냐… 아직 회의 중?"]), lines: [game.woke ? `${game.woke}명 깨움, 최고 ${game.best}명 연속${game.missed ? `, 들킴 ${game.missed}번` : ""}` : `${game.missed ? `들킴 ${game.missed}번. ` : ""}다음 판엔 콕콕 깨우자!`, `회의실 집중도 <b>${game.steady}%</b>${q ? `, 가장 빠른 콕 <b>${q}초</b>` : ""}`] }); };
+  addEventListener("keydown", e => { if (e.ctrlKey || e.altKey || e.metaKey || flow.state !== "play") return; const s = seatOf(e); if (!s) return; e.preventDefault(); if (e.repeat) return; if (LAB[0].textContent !== String(s[1] ? 7 : 1)) { label(s[1]); tip(s[1] ? "숫자판 자리로 바꿨다! 다시 콕!" : "숫자 줄 자리로 바꿨다! 다시 콕!"); PLAY.sound("tick"); return; } /* 적힌 번호와 다른 자리가 눌리지 않게, 바꾸는 첫 누름은 치지 않는다 */ const b = seats[s[0]]; b.classList.add("tap"); setTimeout(() => b.classList.remove("tap"), 120); hit(s[0]); });
+  const finish = () => { if (flow.state !== "play" || state !== "wait") return; state = ""; const c = game.clear, q = game.quick < 9 ? Math.max(.1, game.quick).toFixed(1) : 0; flow.end({ score: game.score, title: c ? "회의 끝! 박수!" : "모두 꿈나라행…", bad: !c, say: c && !game.woke ? "아무도 못 깨웠다! 다시 하자!" : c ? PLAY.any([...(game.missed ? ["깜짝이야! 그래도 끝났다!"] : ["모두 깨웠어! 잘했어!"]), "덕분에 회의 잘 끝났어!", "이제 간식 먹으러 가자!", "회의록은 누가 썼지?", "다음 회의는 다음 주!"]) : PLAY.any(["괜찮아, 한 번 더!", "푹 잤으니까 다시 하자!", "이번엔 꼭 깨워 줘!", "음냐… 아직 회의 중?"]), lines: [game.woke ? `${game.woke}명 깨움, 최고 ${game.best}명 연속${game.missed ? `, 들킴 ${game.missed}번` : ""}` : `${game.missed ? `들킴 ${game.missed}번. ` : ""}다음 판엔 콕콕 깨우자!`, `회의실 집중도 <b>${game.steady}%</b>${q ? `, 가장 빠른 콕 <b>${q}초</b>` : ""}`] }); };
   /* 끝난 뒤 결과가 뜨기 전에 그만하기를 누르거나 화면을 떠나도 점수는 남긴다 */
   const settle = () => finish(); $("#quit").addEventListener("click", settle, true); addEventListener("keydown", e => { if (e.key === "Escape") settle(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); }, true);
   const run = () => { last = performance.now(); raf = requestAnimationFrame(loop); };
   const reset = () => { fin = ""; dots = []; face.fill(null); note.forEach((n, i) => { n.s = null; hush(i); }); bits.replaceChildren(); hall.dataset.ev = ""; hall.classList.remove("hot"); scr.k = ""; tray.style.visibility = "hidden"; $("#focus").setAttribute("d", "M17 41h.1"); };
+  PLAY.total = D.TIME;
   flow = PLAY.flow({
     id: "doze", title: "졸지 마!", cast: ["영혼가출", "버럭", "메롱"], kids: ["dia", "koni", "ru"],
     how: lv => [KEYS() ? "<b>45초</b> 동안 조는 친구를 콕! 숫자키 <b>1~9</b>도 된다" : "<b>45초</b> 동안 조는 친구를 콕 눌러 깨우기!", `안 자는 친구는 <b>-${D.LEVELS[lv].fine}초, -${D.LEVELS[lv].loss}점</b>. ${{ easy: "하품 말고 <b>잠들면</b> 콕!", normal: "하품은 봐주고 <b>눈 뜨고 자면</b> 콕!", hard: "<b>눈 뜨고 자는</b> 친구도 있다!" }[lv]}`, `제때 못 깨우면 들킨다! <b>${{ easy: "여섯", normal: "다섯", hard: "네" }[lv]} 번</b> 들키면 끝!`, "깨우면 커피가 찬다. 다 차면 <b>각성 타임!</b>"],

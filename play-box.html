@@ -10,10 +10,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=9">
+<link rel="stylesheet" href="play.css?v=10">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
-.stage{display:block;touch-action:none}.gh,.bar,.mas{touch-action:manipulation}#c{position:absolute;z-index:0}
+.stage{display:block;touch-action:none}#c{position:absolute;z-index:0}
 /* 글쇠 단추: 휴대폰은 큰 단추, 컴퓨터는 캐릭터 발밑의 이름표 */
 .pad{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:3px solid var(--ln);border-radius:18px;background:var(--c);color:var(--ln);box-shadow:0 5px 0 var(--ln);font-size:1.25rem;line-height:1;touch-action:none;cursor:pointer}
 .pad[hidden]{display:none}.pad.on{translate:0 4px;box-shadow:0 1px 0 var(--ln)}.pad svg{flex:none;display:block;height:min(62%,52px);width:auto}.pad b{font-weight:400;white-space:nowrap}
@@ -41,8 +41,8 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="상자에 적힌 방향키를 순서대로 누르면 상자가 뜯깁니다. 자판은 방향키와 스페이스바."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">상자에 적힌 순서대로 누르자!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=10"></script>
-<script src="play-rank.js?v=9"></script>
+<script src="play.js?v=11"></script>
+<script src="play-rank.js?v=10"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
 <script src="play-box-items.js?v=1"></script>
@@ -67,7 +67,7 @@
     const low = H < 350 && W > H * 1.6, wide = !low && W >= 700 && H >= 360 && W > H * .95, tall = !low && !wide, slam = lv.slam, pads = {}, kids = {}; let X = 0, CW = W, top, sh, pt, by, bt, bw, bh;
     if (low) {
       const pw = clamp(W * .135, 84, 132), ph = (H - 22) / 2, sm = slam ? clamp(H * .17, 42, 54) : 0; pads.L = [8, 6, pw, ph]; pads.D = [8, 12 + ph, pw, ph]; pads.U = [W - pw - 8, 6, pw, ph]; pads.R = [W - pw - 8, 12 + ph, pw, ph]; X = pw + 16; CW = W - 2 * X; if (slam) pads.S = [X + 4, H - sm - 9, CW - 8, sm];
-      top = 2; sh = clamp(H * .14, 30, 44); pt = 12; bt = 12; by = H - (sm ? sm + 16 : 6) - bt; bh = by - top - sh - pt - 18; bw = CW - 10;
+      top = 2; sh = clamp(H * .14, 30, 44); pt = 12; bt = 12; by = H - (sm ? sm + 16 : 6) - bt; bh = by - top - sh - pt - 18; if (bh < 70) { sh = 14; pt = 8; bh = Math.max(24, by - top - sh - pt - 14); } bw = CW - 10;
     } else if (wide) {
       CW = W >= 1100 ? Math.round(clamp(W - 460, 640, Math.max(1000, H * 1.5))) : W; X = Math.round((W - CW) / 2); const c = clamp(H * .085, 44, 64), kh = clamp(H * .29, 92, 280), feet = H - c - 13, kw = kh * 330 / 315, one = clamp(CW * .165, 118, 190);
       top = 6; sh = clamp(H * .125, 46, 112); pt = clamp(H * .034, 17, 28); bt = clamp(H * .04, 17, 32); by = feet - kh * .82; bh = Math.min(by - top - sh - pt - 34, 340); bw = Math.min(CW * .6, bh * 2.7, 760);
@@ -77,7 +77,11 @@
       const k = clamp(H * .115, 46, 84), gap = 9, sm = slam ? clamp(k * .84, 42, 64) : 0, pw = Math.min((W - 24 - 2 * gap) / 3, 168), x0 = (W - pw * 3 - gap * 2) / 2, y0 = H - 2 * (k + gap) - (sm ? sm + gap : 0) - 2, kh = Math.min(k * 1.95, pw * 1.12), kw = kh * 330 / 315, at = i => x0 + i * (pw + gap);
       pads.U = [at(1), y0, pw, k]; pads.L = [at(0), y0 + k + gap, pw, k]; pads.D = [at(1), y0 + k + gap, pw, k]; pads.R = [at(2), y0 + k + gap, pw, k]; if (sm) pads.S = [x0, y0 + 2 * (k + gap), pw * 3 + gap * 2, sm];
       const feet = y0 + k + gap + 4; kids.dia = [at(0) + pw / 2 - kw / 2, feet - kh, kw]; kids.ru = [at(2) + pw / 2 - kw / 2, feet - kh, kw]; kids.koni = [W / 2 - kw / 2, y0 + k * .34 - kh, kw, 1];
-      top = 4; sh = clamp(H * .1, 38, 78); pt = clamp(H * .03, 13, 20); bt = clamp(H * .03, 13, 20); by = kids.koni[1] + kh * .13; bh = by - top - sh - pt - 24; if (bh > 250) { const more = Math.min(60, (bh - 250) / 2); sh += more * .5; by -= more * .5; bh = by - top - sh - pt - 24; } bh = Math.min(bh, 300); bw = Math.min(W - 14, 560);
+      top = 4; sh = clamp(H * .1, 38, 78); pt = clamp(H * .03, 13, 20); bt = clamp(H * .03, 13, 20); by = kids.koni[1] + kh * .13; bh = by - top - sh - pt - 24; if (bh < 96) { /* 키가 아주 작은 화면: 눌러야 할 순서가 납작해지지 않게 코니부터 자리를 비우고, 그래도 모자라면 화살표를 한 줄로 */
+        delete kids.koni; by = y0 - bt - 8; bh = by - top - sh - pt - 24;
+        if (bh < 96) { delete kids.dia; delete kids.ru; const y1 = y0 + k + gap, q = (W - 24 - 3 * gap) / 4; "LDUR".split("").forEach((c, i) => { pads[c] = [12 + i * (q + gap), y1, q, k]; }); if (sm) pads.S = [12, y1 + k + gap, W - 24, sm]; sh = Math.min(sh, 30); by = y1 - bt - 8; bh = Math.max(24, by - top - sh - pt - 24); }
+      }
+      if (bh > 250) { const more = Math.min(60, (bh - 250) / 2); sh += more * .5; by -= more * .5; bh = by - top - sh - pt - 24; } bh = Math.min(bh, 300); bw = Math.min(W - 14, 560);
     }
     return { W, H, X, CW, low, wide, tall, pads, kids, top, sh, pt, by, bt, bw, bh, slot: sh * .94, slots: Math.max(3, Math.floor((CW - 24) / (sh * .94))) };
   };
@@ -102,7 +106,7 @@
   PLAY.board = () => L ? [L.X, 0, L.X + L.CW, L.H] : [0, 0, 0, 0];
 
   /* ── 그리기 도구 ── */
-  const rr = (c, x, y, w, h, r, fill, line = 0, col = LN) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.lineWidth = line; c.strokeStyle = col; c.stroke(); } };
+  const rr = (c, x, y, w, h, r, fill, line = 0, col = LN) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, r)); /* 아주 낮은 화면에서는 r 이 0보다 작아져 그리다가 멈췄다 */ if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.lineWidth = line; c.strokeStyle = col; c.stroke(); } };
   const word = (s, x, y, px, { fill = LN, line = 0, edge = LN, font = F, align = "center" } = {}) => { g.font = `${px}px ${font}`; g.textAlign = align; g.textBaseline = "middle"; if (line) { g.lineJoin = "round"; g.lineWidth = line; g.strokeStyle = edge; g.strokeText(s, x, y); } g.fillStyle = fill; g.fillText(s, x, y); };
   const bolt = (c, x, y, s) => { c.beginPath(); [[-.1, -1], [.55, -1], [.2, -.2], [.65, -.2], [-.35, 1], [-.02, .12], [-.5, .12]].forEach(([a, b], i) => c[i ? "lineTo" : "moveTo"](x + a * s, y + b * s)); c.closePath(); };
   const arrow = (k, x, y, s) => { g.save(); g.translate(x, y); g.rotate(TURN[k]); g.beginPath(); g.moveTo(-.33 * s, -.11 * s); g.lineTo(0, -.11 * s); g.lineTo(0, -.32 * s); g.lineTo(.36 * s, 0); g.lineTo(0, .32 * s); g.lineTo(0, .11 * s); g.lineTo(-.33 * s, .11 * s); g.closePath(); g.lineJoin = "round"; g.lineWidth = Math.max(3, s * .1); g.strokeStyle = LN; g.stroke(); g.fillStyle = "#fff"; g.fill(); g.restore(); };
@@ -171,7 +175,7 @@
       one(b, cx + (1 - e) * W * .3 + (game.t < game.stun && !still ? Math.sin(now / 12) * 5 : 0), by, true);
     }
     bits = bits.filter(p => now - p.t < p.l); bits.forEach(p => { const s = (now - p.t) / 1000, q = (now - p.t) / p.l; g.save(); g.globalAlpha = 1 - q * q; g.translate(p.x + p.vx * s, p.y + p.vy * s + 520 * s * s); g.rotate(p.r + p.w * s); g.fillStyle = p.c; g.fillRect(-p.s, -p.s * .6, p.s * 2, p.s * 1.2); g.restore(); });
-    fly = fly.filter(p => now - p.t < p.l); fly.forEach(p => { const q = (now - p.t) / p.l, k = clamp(q / .42, 0, 1), m = clamp((q - .5) / .5, 0, 1), e = m * m * (3 - 2 * m), z = p.z * (k < 1 ? .3 + .7 * (1 - (1 - k) ** 3) * (1 + Math.sin(k * Math.PI) * .2) : 1), x = p.x + (p.X - p.x) * e, y = p.y - p.z * .5 * (1 - (1 - k) ** 2) + (p.Y - p.y + p.z * .5) * e, s = z + (p.S - z) * e; if (!pics[p.i].complete) return; if (m < .3) { g.globalAlpha = .9 * (1 - m / .3); g.fillStyle = p.rare ? "#ffe14d" : "#fff"; g.beginPath(); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU + now / 700, r = s * (i % 2 ? .56 : .74); g.lineTo(x + Math.cos(a) * r, y - s / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); g.globalAlpha = 1; } g.drawImage(pics[p.i], x - s / 2, y - s, s, s); if (p.first && m < .5) word("처음 왔다!", x, Math.max(12, y - s - 6), 19, { fill: "#fff", line: 5, edge: "#c62816" }); });
+    fly = fly.filter(p => now - p.t < p.l); fly.forEach(p => { const q = (now - p.t) / p.l, k = clamp(q / .42, 0, 1), m = clamp((q - .5) / .5, 0, 1), e = m * m * (3 - 2 * m), z = p.z * (k < 1 ? .3 + .7 * (1 - (1 - k) ** 3) * (1 + Math.sin(k * Math.PI) * .2) : 1), x = p.x + (p.X - p.x) * e, y = p.y - p.z * .5 * (1 - (1 - k) ** 2) + (p.Y - p.y + p.z * .5) * e, s = z + (p.S - z) * e; if (!pics[p.i].complete) return; if (m < .3) { g.globalAlpha = .9 * (1 - m / .3); g.fillStyle = p.rare ? "#ffe14d" : "#fff"; g.beginPath(); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU + now / 700, r = s * (i % 2 ? .56 : .74); g.lineTo(x + Math.cos(a) * r, y - s / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); g.globalAlpha = 1; } g.drawImage(pics[p.i], x - s / 2, y - s, s, s); if (p.first && m < .5) word("처음 왔다!", clamp(x, 50, W - 50), Math.max(12, y - s - 6), 19, { fill: "#fff", line: 5, edge: "#c62816" }); });
     if (hot) { const px = Math.min(clamp(W * .068, 25, 58), sh * .7), z = still ? 1 : 1 + Math.sin(now / 60) * .05, y = top + sh * .52; g.save(); g.translate(W / 2, y); g.scale(z, z); g.rotate(still ? 0 : Math.sin(now / 110) * .025); plate("폭풍 뜯기! 막 눌러!!", px, "#c62816", "#ffe14d"); g.restore(); }
     else if (shout) { const q = (now - shout.t) / shout.l; if (q >= 1) shout = null; else { const px = Math.min(clamp(W * .085, 26, 62), W * 1.5 / shout.s.length, sh * .7), z = q < .14 ? .4 + q / .14 * .7 : q > .8 ? 1 - (q - .8) * 2 : 1.04; g.save(); g.globalAlpha = q > .8 ? (1 - q) / .2 : 1; g.translate(W / 2, top + sh * .55); g.scale(z, z); plate(shout.s, px, shout.c, LN); g.restore(); } }
     g.restore();
@@ -253,7 +257,7 @@
   flow = PLAY.flow({
     id: "box", title: "택배 뜯어라!", cast: ["신남", "별눈", "메롱"], kids: ["dia", "koni", "ru"],
     how: lv => ["상자의 <b>방향키를 순서대로!</b> 북북 뜯자!", { easy: "<b>세 개짜리</b> 상자! 천천히 해도 된다!", normal: `마지막은 ${KEYS() ? "<b>스페이스바로 쾅!</b>" : "<b>쾅!</b>"} 보라색은 <b>반대쪽 화살표!</b>`, hard: `빨간 점선은 <b>둘 같이!</b> 보라색은 <b>반대쪽!</b>` }[lv], "안 틀리고 <b>등불</b> 다 켜면 <b>폭풍 뜯기!</b><span class='wd'> 막 눌러!</span>", `<b>45초!</b> 틀리거나 놓치면 <b>-${D.LEVELS[lv].fine}초!</b> <span class="wd">점점 빨라진다!</span>`],
-    prepare(lv) { game = new D.Game(PLAY.seed(), lv); clear(); tip(L && L.wide && KEYS() ? "방향키로 노란 칸부터 순서대로!" : "노란 칸부터 순서대로 누르자!"); fit(); hud(); },
+    prepare(lv) { game = new D.Game(PLAY.seed(), lv); clear(); tip(L && L.wide && KEYS() ? "방향키로 노란 칸부터 순서대로!" : innerWidth > innerHeight && innerHeight < 300 ? "휴대폰을 세우면 크게 보여요" : "노란 칸부터 순서대로 누르자!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); loose(); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; clear(); draw(); hud(); }
   });
   shelfBtn(); addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); pics.forEach(i => i.addEventListener("load", () => { if (flow.state !== "play") draw(); }));

@@ -12,7 +12,7 @@
   /* 덮개가 떠 있는 동안 뒤쪽 화면은 자판으로도 못 누르게 */
   const lock = on => ["#door", "#room", "#game"].forEach(s => { $(s).inert = on; });
   P.cover = (...a) => { const c = PLAY.cover(...a); lock(true); return c; }; P.uncover = () => { PLAY.uncover(); lock(false); };
-  let room = null, frame = null, boot = false, want = false, news = new Set(), asked = false, tries = 0, seen = null;
+  let room = null, frame = null, boot = false, want = false, dud = "", news = new Set(), asked = false, tries = 0, seen = null;
 
   /* ── 문 앞 ── */
   const mug = () => { $("#mug").innerHTML = `${P.face(me.kid, me.face)}<span>얼굴 바꾸기</span>`; };
@@ -61,7 +61,7 @@
   const put = (e, html) => { if (e.was !== html) { e.was = html; e.innerHTML = html; return true; } return false; };
   const focus0 = () => { const b = $("#right [aria-pressed=true]") || $("#fh"); if (!$("#room").hidden && !asked) b.focus({ preventScroll: true }); };
   const draw = () => {
-    if (!room || room.phase === "join") return; slow(); const L = room.list, [g, lv] = room.pick, r = room.round, busy = r && r.st !== "end" && !r.mine, one = P.TIMED.includes(g);
+    if (!room || room.phase === "join") return; slow(); const L = room.list, [g, lv] = room.pick, r = room.round, busy = r && r.st !== "end" && (!r.mine || dud === r.r), one = P.TIMED.includes(g);
     if ($("#room").hidden) { P.uncover(); $("#door").hidden = true; $("#room").hidden = false; $("#code").innerHTML = [...room.code].map(c => `<li>${c}</li>`).join(""); if (!(history.state && history.state.battle)) history.pushState({ battle: 1 }, "", here()); P.sound("go"); scrollTo(0, 0); setTimeout(focus0); }
     $("#room").classList.toggle("host", room.host && !busy); $("#cnt").textContent = `${L.length}명`; const F = $("#folk"); F.classList.toggle("many", L.length > 6); put(F, L.map(p => row(p, L.length > 6)).join(""));
     const X = $("#right"), kind = busy ? "watch" : room.host ? "host" : "guest", lvs = one ? "" : `<div class="lv" role="group" aria-label="난이도">${B.LEVELS.map(k => `<button type="button" data-lv="${k}" aria-pressed="${k === lv}">${P.LEVELS[k]}</button>`).join("")}</div>`;
@@ -87,13 +87,13 @@
   const shut = () => { document.body.classList.remove("playing"); $("#game").hidden = true; $("#game").replaceChildren(); frame = null; boot = want = false; window.BATTLE = null; };
   const inner = () => { try { return frame && frame.contentWindow && frame.contentWindow.PLAY; } catch { return null; } };
   const load = r => {
-    shut(); P.uncover(); asked = false; seen = null; if (!r.mine) { draw(); return; } const mine = room;
+    shut(); P.uncover(); asked = false; seen = null; dud = ""; let twice = false; if (!r.mine) { draw(); return; } const mine = room;
     window.BATTLE = { seed: r.seed, lv: r.lv, kid: me.kid, board: () => room ? room.board() : [], score: v => mine.score(v), done: v => mine.score(v, true), quit: ask };
     const f = frame = document.createElement("iframe"); f.title = NAME[r.g]; f.allow = "autoplay"; f.src = `play-${r.g}.html?battle&lv=${r.lv}`; document.body.classList.add("playing"); $("#game").hidden = false; $("#game").append(f); P.sound("go");
-    f.addEventListener("load", async () => { try { await Promise.race([f.contentDocument.fonts.ready, new Promise(ok => setTimeout(ok, 2500))]); } catch { /* 글씨체는 없어도 된다 */ } if (frame !== f || !inner() || !inner().go) return; boot = true; mine.ready(); if (want) run(); });
+    f.addEventListener("load", async () => { try { await Promise.race([f.contentDocument.fonts.ready, new Promise(ok => setTimeout(ok, 2500))]); } catch { /* 글씨체는 없어도 된다 */ } if (frame !== f) return; if (!inner() || !inner().go) { /* 게임을 못 받아 왔다: 한 번 더 불러 보고, 그래도 안 되면 0점으로 끝내서 모두가 기다리지 않게 한다 */ if (!twice) { twice = true; f.src += "&again"; return; } dud = r.r; mine.ready(); shut(); draw(); sorry("게임을 못 켰다!", "인터넷이 잠깐 끊겼나 봐요. 이번 판은 쉬고 다음 판에 같이 해요."); if (r.st === "play") mine.score(0, true); return; } boot = true; mine.ready(); if (want) run(); });
   };
   const run = () => { inner().go(); if (!asked) frame.contentWindow.focus(); };
-  const go = r => { if (!r.mine) { draw(); return; } want = true; if (boot) run(); };
+  const go = r => { if (!r.mine) { draw(); return; } if (dud === r.r) { room.score(0, true); return; } want = true; if (boot) run(); };
   const halt = t => { const p = inner(); if (boot && p && p.halt) p.halt(t); if (room && room.round && room.round.mine && !room.round.S.get(room.id).d) room.score(room.round.S.get(room.id).v, true); };
   const board = L => { const p = inner(); if (p && p.versus) p.versus(L); const n = $("#now"); if (n && room.round) put(n, L.map(q => `<li><i class="k">${q.rank}</i>${P.face(q.kid, q.face)}<b>${esc(q.nick)}</b><strong>${q.out ? "나감" : P.show(room.round.g, q.s)}</strong></li>`).join("")); };
 
@@ -108,7 +108,7 @@
     const spot = [1, 0, 2].filter(i => top[i]).map(i => { const p = top[i]; const k = Math.min(p.rank, 3) - 1; return `<li class="${"abc"[k]}${p.me ? " me" : ""}">${P.pose(p.kid, POSE[k][(p.nick.length + p.s) % 3], "", false)}<div class="st"><i>${p.rank > 1 || !p.s ? "" : R.CROWN}${p.rank}등</i><b${p.nick.length > 5 ? ' class="lg"' : ""}>${esc(p.nick)}</b><strong>${show(p.s)}</strong></div></li>`; }).join("");
     const tail = L.slice(3).map(p => `<li class="${p.me ? "me" : ""}"><i class="k">${p.rank}등</i><b>${esc(p.nick)}</b><strong>${show(p.s)}</strong></li>`).join(""), line = won ? "" : mine && w.length ? `${mine.rank}등! 1등까지 ${show(w[0].s - mine.s)}` : "";
     P.cover(`<h1>${title}</h1>${line ? `<p>${line}</p>` : ""}<ol class="pod" style="--k:${top.length}">${spot}</ol><hr>${tail ? `<ol class="tail" start="4">${tail}</ol>` : ""}<div class="acts">${room.host ? `<button class="btn primary" type="button" data-do="more">한 판 더!</button><button class="btn" type="button" data-do="back">다른 게임 고르기</button>` : `<button class="btn primary" type="button" data-do="back">대기실로</button>`}</div>`,
-      { more: () => { if (!room.start()) { back(); } }, back: () => back() }, `podium best${all > 6 ? " lots" : ""}`, fix ? 0 : 450);
+      { more: () => { if (!room.start()) { back(); } }, back: () => back() }, `podium best${all > 6 ? " lots" : ""}`, fix ? 0 : 900);
     if (seen !== r.r) P.sound(won ? "win" : "crown"); seen = r.r;
   };
   const back = () => { seen = null; P.uncover(); if (room) { room.lobby(); draw(); focus0(); } };

@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=9">
+<link rel="stylesheet" href="play.css?v=10">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}</style>
 </head>
@@ -20,12 +20,12 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 떨어지는 일감을 좌우로 피하는 화면. 왼쪽, 오른쪽 방향키로 움직입니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로 끌어서 피해!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=10"></script>
-<script src="play-rank.js?v=9"></script>
+<script src="play.js?v=11"></script>
+<script src="play-rank.js?v=10"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
 <script src="play-dodge-core.js?v=7"></script>
-<script src="play-dodge-scene.js?v=6"></script>
+<script src="play-dodge-scene.js?v=7"></script>
 <script>
 (() => {
   const D = DODGE, C = SCENE, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = C.LN, FONT = C.F;
@@ -149,7 +149,7 @@
   };
   const wear = () => { /* 위에서 소리치는 캐릭터와 달리는 캐릭터는 이미 판에 있으니, 옆에는 남은 하나만 선다(play-crowd.js) */ PLAY.tell("cast"); PLAY.mood("웃음", 900); };
   new MutationObserver(pickers).observe(document.body, { childList: true }); pickers(); wear();
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); addEventListener("resize", fit); fit(); C.pics.forEach(i => i.addEventListener("load", () => draw(performance.now()))); 
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); PLAY.redraw = SCENE.fresh; addEventListener("resize", fit); fit(); C.pics.forEach(i => i.addEventListener("load", () => draw(performance.now()))); 
   /* 그림판에 쓸 글씨를 미리 받는다(그림판은 저절로 받아 주지 않는다) */
   if (document.fonts) { const kr = L => [...new Set([].concat(...L).join("").replace(/[^가-힣0-9A-Za-z.,!?~…:+“”]/g, ""))].join(""); Promise.all([document.fonts.load('16px "Jua"', kr([D.WORDS, YELL.map(y => y[1]), LATE.map(y => y[0]), Object.values(NEWS).flat(), Object.values(PACE).flat(), LAP(2), LAP(3), Object.values(WARN).flatMap(f => [f({ lv: 1, side: 1, who: 0 }), f({ lv: 1, side: -1, who: 1 })].flat()), D.LV.slice(1).map(l => l.name), "아슬아슬!휴~살았다방송길86음료옥수수빵생명+-아야향기에홀렸다헉관장님이다×속도단계디아코니루0123456789.", C.words])), document.fonts.load('20px "Bagel Fat One"', kr([YELL.filter(y => y[2]).map(y => y[1]), LATE.map(y => y[0]), [...Object.values(NEWS), ...Object.values(PACE), LAP(2), LAP(3)].map(n => n[0]), "쾅야근경보잡았다내최고기록넘었다!디아코니루관장실로들어와과장님호출커피향기부장님퇴근차량통과단톡방폭주", C.titles]))]).then(() => draw(performance.now()), () => {}); }
   window.GAME = { get game() { return game; }, get scale() { return scale; }, get W() { return W; }, flow, core: D };

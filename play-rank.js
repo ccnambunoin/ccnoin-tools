@@ -5,7 +5,7 @@
 */
 window.RANK = (() => {
   const WHERE = "https://script.google.com/macros/s/AKfycby3kVINwg3q22CuVR9IFWhVewNCjj4P1d-WrOaKmixEH1HdYOQI181vi12LT0ea7y8n/exec"; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
-  const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 };
+  const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 }, RULE = 2; /* RULE: 점수 셈이 바뀐 횟수. 받는 쪽(Code.gs 의 RANK.RULE)과 같아야 한다. 올리면 옛 규칙으로 올린 점수는 이 기기에서도 없던 것으로 친다 */
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
   R.GAMES = [["box", "택배 뜯어라!"], ["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"]];
   /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 아홉 게임이면 9000점.
@@ -29,7 +29,7 @@ window.RANK = (() => {
   /* 별명 살피기(받는 쪽과 같은 규칙). 돌려주는 글이 있으면 고칠 점 */
   R.tidy = s => String(s).normalize("NFC").replace(/\s+/g, " ").trim();
   R.check = s => !s ? "별명을 적어 주세요." : s.length > R.max ? `별명은 ${R.max}글자까지예요.` : /^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9 ]+$/.test(s) ? "" : "한글, 영어, 숫자만 쓸 수 있어요.";
-  const WHY = { nick: "그 별명은 쓸 수 없어요. 다른 별명으로 해 주세요.", taken: "이번 주에 다른 기기에서 쓰는 별명이에요. 조금만 바꿔 볼까요?", busy: "지금 순위판이 붐벼요. 잠시 뒤 다시 눌러 주세요.", closed: "순위판이 잠시 쉬고 있어요.", net: "인터넷이 느리거나 끊겼어요. 다시 눌러 주세요.", bad: "이 점수는 못 올렸어요.", error: "순위판에 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요." };
+  const WHY = { nick: "그 별명은 쓸 수 없어요. 다른 별명으로 해 주세요.", taken: "이번 주에 다른 기기에서 쓰는 별명이에요. 조금만 바꿔 볼까요?", busy: "지금 순위판이 붐벼요. 잠시 뒤 다시 눌러 주세요.", closed: "순위판이 잠시 쉬고 있어요.", net: "인터넷이 느리거나 끊겼어요. 다시 눌러 주세요.", bad: "이 점수는 못 올렸어요.", old: "게임이 새로 바뀌었어요. 화면을 새로 고치고 한 판 더 해 주세요.", error: "순위판에 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요." };
   R.why = c => WHY[c] || WHY.error;
 
   const call = async (url, opt = {}) => {
@@ -39,8 +39,8 @@ window.RANK = (() => {
   R.load = async () => { const d = await call(WHERE + "?rank=1"); return d && d.ok && d.now && d.last && d.all ? d : { ok: false, code: d && d.code || "error" }; };
   R.send = async (game, lv, score, nick) => {
     again(nick);
-    const r = await post({ kind: "score", game, lv, score, nick, rule: 2 });
-    if (r && r.ok) { trust(nick); const m = me(), sent = m.sent && m.week === r.week ? m.sent : {}; sent[`${game}.${lv}`] = r.best; keep({ nick, week: r.week, sent }); }
+    const r = await post({ kind: "score", game, lv, score: game === "dodge" ? Math.min(score, 9000) : score, nick, rule: RULE });
+    if (r && r.ok) { trust(nick); const m = me(), sent = m.sent && m.week === r.week && m.rule === RULE ? m.sent : {}; sent[`${game}.${lv}`] = r.best; keep({ nick, week: r.week, rule: RULE, sent }); }
     return r || { ok: false, code: "error" };
   };
   const post = o => call(WHERE, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...o, key: key() }) });
@@ -51,7 +51,7 @@ window.RANK = (() => {
   R.leave = async () => { const r = await post({ kind: "leave" }); if (r && r.ok) R.forget(true); return r || { ok: false, code: "error" }; };
   /* 이번 주(월요일 시작, 한국 시각)에 이미 더 높은 점수를 올렸으면 그 점수 */
   const week = () => { const k = new Date(Date.now() + 9 * 36e5), d = (k.getUTCDay() + 6) % 7; return new Date(k.getTime() - d * 864e5).toISOString().slice(0, 10); };
-  R.sent = (game, lv) => { const m = me(); return m.week === week() && m.sent && m.sent[`${game}.${lv}`] || 0; };
+  R.sent = (game, lv) => { const m = me(); return m.week === week() && m.rule === RULE && m.sent && m.sent[`${game}.${lv}`] || 0; };
 
   /* 1~5등. 같은 점수는 같은 등수, 사람이 없는 자리는 n 이 없다 */
   R.five = (top = [], max = 5, mine = true) => { let rank = 0, last = null; const me = mine ? R.nick() : ""; /* mine: 내 줄을 칠한다. 별명은 이번 주 안에서만 하나뿐이라 지난 기록에서는 칠하지 않는다 */ return Array.from({ length: Math.max(5, Math.min(max, top.length)) }, (_, i) => { if (!top[i]) return { rank: i + 1 }; const [n, s] = top[i]; if (s !== last) { rank = i + 1; last = s; } return { rank, n: String(n), s: Number(s) || 0, me: !!me && String(n) === me }; }); };
@@ -95,15 +95,15 @@ window.RANK = (() => {
     if (!box || !(score > 0)) return; box.className = "extra rk"; const go = `play-rank.html?game=${id}&lv=${lv}`;
     const see = `<a href="${go}">명예의 전당 보기</a>`, live = html => { if (box.isConnected) box.innerHTML = html; };
     const ask = (say = "", value = R.nick()) => {
-      live(`<form novalidate><label for="nick">별명 적고 순위 도전!</label><div><input id="nick" type="text" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="예: 커피요정" value="${esc(value)}"><button class="btn" type="submit">올리기</button></div><p class="say" role="alert">${esc(say)}</p><p>실명은 쓰지 마세요. 별명, 점수, 기기 번호가 저장되고 8주 뒤에 지워져요.</p></form>`);
-      const f = box.querySelector("form"); if (!f) return; f.addEventListener("submit", e => { e.preventDefault(); const v = R.tidy(f.nick.value), no = R.check(v); if (no) { f.querySelector(".say").textContent = no; f.nick.focus(); return; } up(v); });
+      live(`<form novalidate><label for="nick">별명 적고 순위 도전!</label><div><input id="nick" type="text" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="예: 커피요정" value="${esc(value)}"><button class="btn" type="submit">올리기</button></div><p class="why" role="alert">${esc(say)}</p><p>실명은 쓰지 마세요. 별명, 점수, 기기 번호가 저장되고 8주 뒤에 지워져요.</p></form>`);
+      const f = box.querySelector("form"); if (!f) return; f.addEventListener("submit", e => { e.preventDefault(); const v = R.tidy(f.nick.value), no = R.check(v); if (no) { f.querySelector(".why").textContent = no; f.nick.focus(); return; } up(v); });
     };
     const up = async nick => {
       live(`<p role="status">순위에 올리는 중</p>`); const r = await R.send(id, lv, score, nick);
       if (r.ok) { if (R.reload) R.reload(); live(`<p role="status"><b class="rank">${r.rank}등</b>이번 주 ${P.TIMED.includes(id) ? "" : level + " "}${r.total}명 중 <span>${esc(nick)}</span></p>${r.sum ? `<p>종합 <b>${r.sum.rank}등</b> ${P.n(r.sum.point)}점</p>` : ""}<p>${see}</p>`); if (r.rank === 1 && r.total > 1 && box.isConnected) { P.sound("win"); P.mood("별눈", 4000); } return; }
       if (r.code === "bad" && R.NEW.includes(id)) { live(`<p>이 게임 순위는 곧 열려요! 점수는 이 기기에 남았어요.</p><p>${see}</p>`); return; } /* 받는 쪽(Code.gs)이 새 게임을 아직 모를 때 */
       if (r.code === "nick" || r.code === "taken") { ask(R.why(r.code), nick); return; }
-      live(`<p role="alert">${R.why(r.code)}</p><p><button type="button">다시 올리기</button>${see}</p>`); const b = box.querySelector("button"); if (b) b.addEventListener("click", () => up(nick));
+      live(`<p role="alert">${R.why(r.code)}</p><p>${r.code === "old" ? "" : `<button type="button">다시 올리기</button>`}${see}</p>`); const b = box.querySelector("button"); if (b) b.addEventListener("click", () => up(nick));
     };
     const top = R.sent(id, lv), nick = R.nick();
     const other = sure === nick ? "" : `<button type="button" data-other>내 별명 아니에요</button>`;

@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=9">
+<link rel="stylesheet" href="play.css?v=10">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* ── 안내줄 ── 높이를 못 박는다. 글이 길어지거나 점이 많아져도 그림이 커졌다 작아졌다 하지 않게 */
@@ -99,8 +99,8 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
 <main class="stage" id="stage"><div class="rooms" id="rooms" aria-hidden="true"></div><div class="rays" aria-hidden="true"></div><div class="album" id="album" aria-hidden="true"></div><div class="spot" id="spot"><div class="pane" data-p="0"><canvas></canvas></div><div class="pane" data-p="1"><canvas></canvas></div></div></main>
 <div class="mas"><button class="aid" id="aid" type="button"><span class="chip"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M19 19l8 8" stroke="#4a2c17" stroke-width="6" stroke-linecap="round"/><circle cx="12" cy="12" r="8.5" fill="#eaf8ff" stroke="#4a2c17" stroke-width="3.6"/><path d="M7.500 11q1-4 5-4" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/></svg><span>돋보기</span><b id="aidn">2</b></span><i class="fc" data-mas="ru" aria-hidden="true"></i></button><p class="tip" id="tip" aria-live="polite"></p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=10"></script>
-<script src="play-rank.js?v=9"></script>
+<script src="play.js?v=11"></script>
+<script src="play-rank.js?v=10"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
 <script src="play-spots.js?v=4"></script>
@@ -224,7 +224,7 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
 
   /* ── 그림 불러오기 ── 지금 그림을 하는 동안 다음 그림을 받아 섞어 둔다 */
   const develop = at => film[at] || (film[at] = (({ id, spots }, my) => {
-    const f = { ok: null }; f.p = Promise.all(S.files(id).map(s => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = s; }))).then(L => Promise.all(L.map(im => im.decode().catch(() => {}))).then(() => { f.ok = [0, 1].map(k => S.mix(L[0], L[1], spots, k)); return f.ok; })); f.p.catch(() => { if (film === my && my[at] === f) my[at] = null; }); return f;
+    const f = { ok: null }; f.p = Promise.all(S.files(id).map(s => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = s; }))).then(L => Promise.all(L.map(im => im.decode().catch(() => {}))).then(() => { f.mix = () => f.ok = [0, 1].map(k => S.mix(L[0], L[1], spots, k)); return f.mix(); })); f.p.catch(() => { if (film === my && my[at] === f) my[at] = null; }); return f;
   })(game.order[at], film));
   const show = () => {
     slip = null; tick = 0; glow = null; drain = null; tour = null; fresh = -1; nudged = 0; box.classList.remove("flip", "one", "snap"); panes.forEach(p => p.classList.remove("tilt", "b")); clock = new PLAY.Clock(game.lv.time); eye = new PLAY.Clock(1e9); PLAY.total = game.lv.time / 1000; PLAY.calmDown(true); enter(game.at); aids();
@@ -264,7 +264,7 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
   const stuck = () => { const t = game.t - Math.max(game.lastAt, nudged); if (!game.aids || game.aid >= 0 || game.act || t < game.lv.stuck || clock.left < 6000) return; nudged = game.t - 2000; aidB.classList.remove("nudge"); void aidB.offsetWidth; aidB.classList.add("nudge"); say(["막혔어? 나를 콕! 하나 알려 줄게!", "막혔어? 나를 콕!"]); PLAY.sound("pop"); };
   const help = () => { if (!can()) return; const i = game.help(); if (i < 0) return; glow = { i, dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1 }; aidB.classList.remove("nudge"); aids(); marks(); snd("hint", "coffee"); PLAY.mood("비밀지킴"); say(["쉿! 노란 동그라미 안이야!", "노란 동그라미 안!"]); };
   aidB.addEventListener("click", () => { help(); aidB.blur(); });
-  addEventListener("keydown", e => { if (e.repeat || !can() || !(e.key === " " || /^[hㅗ]$/i.test(e.key)) || e.target.closest && e.target.closest("button,a,input,select")) return; e.preventDefault(); help(); });
+  addEventListener("keydown", e => { if (e.repeat || !can() || !/^[hㅗ]$/i.test(e.key) || e.target.closest && e.target.closest("button,a,input,select")) return; e.preventDefault(); help(); });
 
   const finish = () => {
     phase = "off"; mode(); const n = game.total, E = game.ends, s1 = v => (v / 1000).toFixed(1) + "초", bad = n < game.hidden * .35;
@@ -314,7 +314,7 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
     document.querySelector(".pick select").addEventListener("change", e => { only = e.target.value; PLAY.write("spotOnly", only); flow.mine(); });
   };
   new MutationObserver(chooser).observe(document.body, { childList: true }); chooser();
-  PLAY.kid = "ru"; hang(); build(); panes.forEach(p => p.classList.add("wait")); addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); aids();
+  PLAY.kid = "ru"; hang(); build(); panes.forEach(p => p.classList.add("wait")); PLAY.redraw = () => { if (!game) return; for (const k in film) if (film[k] && film[k].mix) film[k].mix(); if (mixed && film[game.at] && film[game.at].ok) mixed = film[game.at].ok; shots.forEach((s, i) => { const f = film[i]; if (f && f.ok) s.cv.getContext("2d").drawImage(f.ok[0], 0, 0, 260, 196); }); if (tour) tour.on = ""; lay(); marks(); }; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); aids();
   window.GAME = { say, over, GOT, get shots() { return shots; }, get game() { return game; }, get clock() { return clock; }, get eye() { return eye; }, get phase() { return phase; }, get glow() { return glow; }, get route() { return ROUTE; }, set route(v) { ROUTE = v; }, get aid() { return aidB; }, tags, inside, pin, build, enter, flow, core: S };
 })();
 </script>

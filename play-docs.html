@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=9">
+<link rel="stylesheet" href="play.css?v=10">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* 책상 위 하루: 뒤에서 앞으로 창밖과 책상(.scn) → 폭풍 햇살(.ray) → 응원단(play-crowd) → 결재판(.pad) → 날아가는 서류(#over) */
@@ -48,8 +48,8 @@
 <main class="stage" id="stage"><i class="ray" id="ray" aria-hidden="true"></i><div class="pad" id="pad"><canvas id="back" aria-hidden="true"></canvas><p class="plate" id="plate" aria-hidden="true"><b></b><span></span><i></i></p><canvas id="c" tabindex="0" role="img" aria-label="숫자가 적힌 서류 판. 방향키로 옮기고 스페이스로 두 모서리를 고릅니다."></canvas></div><canvas id="over" aria-hidden="true"></canvas></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">더해서 10이 되게 네모로 묶자!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=10"></script>
-<script src="play-rank.js?v=9"></script>
+<script src="play.js?v=11"></script>
+<script src="play-rank.js?v=10"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
 <script src="play-docs-core.js?v=7"></script>
@@ -92,7 +92,7 @@
   };
   const box = (e, x, y, w, h) => { e.style.left = x + "px"; e.style.top = y + "px"; e.style.width = w + "px"; e.style.height = h + "px"; };
   const fit = () => {
-    const w = stage.clientWidth, h = stage.clientHeight; if (w < 60 || h < 60) return; const was = flip; L = plan(w, h); if (flip !== was) { fx = []; }
+    const w = stage.clientWidth, h = stage.clientHeight; if (w < 60 || h < 60) return; const was = flip; if (L && (w !== L.w || h !== L.h)) { clear(); down = null; } /* 끄는 중에 판이 바뀌면 없던 일로 */ L = plan(w, h); if (flip !== was) { fx = []; }
     dpr = Math.min(3, window.devicePixelRatio || 1); dp2 = Math.min(2, dpr); box(pad, L.x, L.y, L.pw, L.ph); box(cv, L.gx, L.gy, L.gw, L.gh); cv.width = Math.round(L.gw * dpr); cv.height = Math.round(L.gh * dpr); box(over, 0, 0, w, h); over.width = Math.round(w * dp2); over.height = Math.round(h * dp2); ray.style.left = L.x + L.pw / 2 + "px"; ray.style.top = L.y + L.ph / 2 + "px";
     const up = !!L.left; plate.classList.toggle("up", up); plate.style.borderWidth = L.ch < 34 ? "2px" : "3px"; if (up) box(plate, 2, L.ph * .2, L.ch - 2, L.ph * .6); else { const q = Math.min(L.pw * .86, Math.max(380, L.ch * 8.3)); box(plate, (L.pw - q) / 2, L.ch < 34 ? 0 : 3, q, L.ch - (L.ch < 34 ? 0 : 5)); } plate.style.fontSize = up ? "15px" : clamp(L.ch * .5, 15, 30) + "px"; if (!up) plate.style.padding = "";
     PLAY.roof = L.kind === "strip" && L.x > 98 ? L.strip + 2 : 0; if (PLAY.replace) PLAY.replace(); board(); scene(false); draw(); seen = "";
@@ -291,10 +291,12 @@
   /* 연속 다섯 번부터만 얼굴이 튀어나온다(매번 나오면 판이 안 보인다). 휴대폰에서는 아래 얼굴만 웃는다 */
   const cheer = got => { const n = got.streak; if ([10, 15, 20, 30, 40].includes(n) && !got.big && !got.ev && !got.storm) { const Y = L.y + L.gy + 4; PLAY.say(L.x + L.pw / 2, Y, n >= 10 ? `${n}번 연속, 최고!!` : `${n}연속!`, Y > 90 ? any(PLAY.GLAD) : null); } /* 숫자를 가리지 않게 집게 쪽에서 */ PLAY.mood(any(PLAY.GLAD), 900); };
   PLAY.hint = () => { const e = game && game.ev; return e ? { gold: "반짝이는 거 봐 봐!", coffee: "저 커피 내 거 하고 싶다!", rush: "빨간 거, 빨간 거!" }[e.k] : phase === 3 ? any(["6시가 코앞이야!", "불 켜니까 더 잘 보여!"]) : phase === 2 ? any(["노을 예쁘다~", "벌써 해가 져!"]) : phase === 1 ? any(["아, 배부르다~", "창밖에 오리배 간다!"]) : any(["출근하자마자 도장이야?", "아침 공기 좋다~"]); };
-  cv.addEventListener("pointerdown", e => { if (flow.state !== "play" || done || pid !== null || e.button > 0) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch { /* 이미 뗀 손가락 */ } cur = null; down = cellAt(e); sel = D.norm(down, down); });
+  cv.addEventListener("pointerdown", e => { if (flow.state !== "play" || done || pid !== null && pid !== e.pointerId || e.button > 0) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch { /* 이미 뗀 손가락 */ } cur = null; down = cellAt(e); sel = D.norm(down, down); });
   cv.addEventListener("pointermove", e => { if (e.pointerId !== pid || !down) return; sel = D.norm(down, cellAt(e)); });
+  /* 판에서 한 칸 넘게 벗어나서 놓으면 없던 일로 한다 */
+  const far = e => { const b = cv.getBoundingClientRect(), m = Math.max(44, L.cell * 1.1); return e.clientX < b.left - m || e.clientX > b.right + m || e.clientY < b.top - m || e.clientY > b.bottom + m; };
   const up = e => {
-    if (e.pointerId !== pid) return; const at = cellAt(e), d = down; pid = null; down = null; sel = null; if (flow.state !== "play" || !d) return;
+    if (e.pointerId !== pid) return; const at = cellAt(e), d = down; pid = null; down = null; sel = null; if (flow.state !== "play" || !d) return; if (far(e)) { anchor = null; tip("휴, 없던 일로!", 1100); return; }
     if (at.x === d.x && at.y === d.y) { /* 톡 누르기: 두 모서리를 차례로 */ if (anchor && (anchor.x !== at.x || anchor.y !== at.y)) { const r = D.norm(anchor, at); anchor = null; submit(r); } else anchor = anchor ? null : at; return; }
     anchor = null; submit(D.norm(d, at));
   };
@@ -314,7 +316,7 @@
     hud(); if (window.SND) SND.stop(); snd("door", "door"); named = "끝"; plate.dataset.k = "gold"; plate.firstElementChild.textContent = "6시 땡! 퇴근!"; plate.children[1].textContent = ""; draw(); tipTo = 0; tip(reveal.length ? "여기도 10이었다!" : "끝! 잘했다!"); const wait = setTimeout(() => done(), 1500);
     done = () => {
       clearTimeout(wait); done = reveal = null; const s = game, line = [`서류 ${s.sheets}장, 도장 ${s.stamps}번${s.storms ? `, 폭풍 ${s.storms}번` : ""}`]; if (s.top > 2) line.push(`최고의 한 방 ${s.topWas.join("+")}, 칭호 "${medal()}"`); else if (s.stamps) line.push(`오늘의 칭호 "${medal()}"`);
-      flow.end({ score: s.score, title: any(["결재 완료!", "오늘 결재 끝!", "서류 클리어!", "퇴근 도장 쾅!", "책상이 보인다!"]), lines: line });
+      flow.end({ score: s.score, title: !s.stamps ? "아직 손 푸는 중!" : any(["결재 완료!", "오늘 결재 끝!", "서류 클리어!", "퇴근 도장 쾅!", "책상이 보인다!"]), lines: line });
     };
   };
   /* 놓친 짝을 보여 주는 1.5초 사이에 그만하기를 누르거나 화면을 떠나도 다 한 판의 점수는 남긴다. PLAY.flow 보다 먼저 걸어 두어야 한다 */
@@ -329,7 +331,7 @@
     resume: run,
     stop() { cancelAnimationFrame(raf); game = null; clock = null; named = ""; storm(false); draw(); hud(); sign(); }
   });
-  addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); sign(); hud();
+  PLAY.redraw = () => { scnKey = ""; }; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); sign(); hud();
   if (document.fonts) Promise.all([document.fonts.load(`20px "Jua"`, "0123456789+%초급!할일완료결재보류승인확통과참잘했어요쾅대박캬급내오늘하지말자을" + "얼죽아" + MEMO.flat().join("")), document.fonts.load(`20px "Bagel Fat One"`, "0123456789+도장폭풍마감황금서류급한불껐다초번에한!")]).then(() => { scnKey = ""; fit(); }, () => {});
   window.GAME = { get game() { return game; }, get clock() { return clock; }, get cell() { return L ? L.cell : 0; }, get flip() { return flip; }, get phase() { return phase; }, get fx() { return fx; }, get plan() { return L; }, flow, core: D };
 })();

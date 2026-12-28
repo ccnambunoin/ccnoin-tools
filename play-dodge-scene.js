@@ -341,5 +341,5 @@ window.SCENE = (() => {
   const urgent = (g, x, now) => { const on = still() || Math.floor(now / 90) % 2; g.save(); g.setLineDash([9, 9]); g.lineDashOffset = -now / 12; g.lineWidth = 4; g.strokeStyle = on ? "rgba(227,48,27,.75)" : "rgba(227,48,27,.35)"; g.beginPath(); g.moveTo(x, TOP + 40); g.lineTo(x, D.GROUND); g.stroke(); g.setLineDash([]); g.beginPath(); g.ellipse(x, D.GROUND + 2, 20, 5, 0, 0, 7); g.lineWidth = 3; g.stroke(); g.restore(); };
   /* 그림판에 쓰는 글자들(글씨체를 미리 받으려고) */
   const words = [...Object.values(ROOM), ...Object.values(LIT), back, myhome].map(String).concat(String(center), CHEER, SHOP.map(s => s[0]), DAK.flat(), CAR.map(s => s[0]), "버스").join(""), titles = "풍물시장레고랜드닭갈비골목춘천역" + DAK.map(s => s[0]).join("") + "오늘할일고마워요카페방송길86층우리복지관소식안내수고한하루춘천남부노인1234567890동";
-  return { still, words, titles, day, LN, F, T, FL, item, runner, face, box, back, ride, roof, boss, sides, bang, alarm, gauge, speed, aroma, urgent, pics: [ITEMS, ITEMS2, RUN, FACES, CAFE] };
+  return { fresh: () => kept.clear(), still, words, titles, day, LN, F, T, FL, item, runner, face, box, back, ride, roof, boss, sides, bang, alarm, gauge, speed, aroma, urgent, pics: [ITEMS, ITEMS2, RUN, FACES, CAFE] };
 })();

@@ -10,10 +10,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=9">
+<link rel="stylesheet" href="play.css?v=10">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
-.stage{display:block;touch-action:none;cursor:pointer}.gh,.bar,.mas{touch-action:manipulation}
+.stage{display:block;touch-action:none;cursor:pointer}
 </style>
 </head>
 <body class="game g-lunch">
@@ -22,8 +22,8 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="좌우로 움직이는 도시락을 맞춰 쌓는 화면. 스페이스나 누르기로 떨어뜨립니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">누르면 도시락이 떨어져요</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=10"></script>
-<script src="play-rank.js?v=9"></script>
+<script src="play.js?v=11"></script>
+<script src="play-rank.js?v=10"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
 <script src="play-lunch-core.js?v=6"></script>
@@ -351,7 +351,7 @@
     prepare(lv) { game = new D.Game(PLAY.seed(), lv); reset(); top0 = Number(PLAY.read("lunchTop." + lv)) || 0; tip(innerWidth > innerHeight && innerHeight < 480 ? "휴대폰을 세로로 세우면 크게 보여요" : "빨간 칸에 오면 콕!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; reset(); draw(); hud(); }
   });
-  PLAY.kid = "koni"; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); TRAY.addEventListener("load", () => draw());
+  PLAY.kid = "koni"; PLAY.total = D.TIME; PLAY.redraw = () => { for (const k in glass) delete glass[k]; }; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); TRAY.addEventListener("load", () => draw());
   /* 캔버스에 쓰는 글자를 미리 받아 둔다 */
   if (document.fonts) { const all = [MENU, FIT, NOTE, PLACE, GO, GAG.map(k => k[0])].flat(3).join("") + "스페이스X일론형저도태워줘요화성갈사람도시락하나싣고가자참치있어나데려냥날개로배달할게천국에지점내주세식기전착사단체석후광때문눈부셔밥은먹고다니느냐오늘수했참잘쌓았맛게라빰밤여가꼭대예만" + "오늘의메뉴어제그맛있음제육인듯아닌비밀입니다먹어보면앎계란말이빨리오는순거더구내식당밥줄까물탱크상추주인한입만구저떨어진다기배달돼요국도있어하나던져줘내식말고좌석벨트매드세장님배찰떡가쿵덕왔수달에비신호잡힘삐빅발견자리떠다닌젓락디갔지사무실이안여소문난집맞죠지카되포대번황금왕찰랑층까지최연속으로딱타임콕끝버틴덤완료착바람이겼방울흘렸냠와르돌파째신록중"; Promise.all([document.fonts.load(`16px "Jua"`, all), document.fonts.load(`34px "Bagel Fat One"`, all + "0123456789Zz+!")]).then(() => draw(), () => {}); }
   window.GAME = { get game() { return game; }, flow, core: D, get now() { return now; }, get scene() { return scene.i; }, get over() { return over; }, get bits() { return bits.length; } };
