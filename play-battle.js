@@ -3,7 +3,7 @@
   게임 쪽(play.js)은 window.BATTLE 을 보고 같은 문제를 받고, 점수를 여기로 알려 줍니다.
 */
 (() => {
-  const P = Object.create(PLAY), R = RANK, B = BTL, $ = s => document.querySelector(s), any = P.any, esc = R.esc, NAME = Object.fromEntries(R.ALL), LONG = { docs: "1분 30초", dodge: "끝까지 버티기!", spot: "2분 30초", doze: "45초", pass: "1분", lunch: "45초", bung: "50초", bus: "1분", box: "45초", kart: "1분" };
+  const P = Object.create(PLAY), R = RANK, B = BTL, $ = s => document.querySelector(s), any = P.any, esc = R.esc, NAME = Object.fromEntries(R.ALL), LONG = { docs: "1분 30초", dodge: "끝까지 버티기!", spot: "2분 30초", doze: "45초", pass: "1분", lunch: "45초", bung: "50초", bus: "1분", box: "45초", kart: "1분 30초" };
   const FACES = ["웃음", "별눈", "메롱", "의기양양", "윙크", "신남", "사랑", "냠냠", "결심", "썩소", "버럭", "콧노래"], kept = P.read("battle"), me = kept && typeof kept === "object" ? { nick: String(kept.nick || ""), kid: kept.kid, face: kept.face } : { nick: "", kid: any(P.KID), face: any(FACES) };
   if (!P.KID.includes(me.kid)) me.kid = "dia"; if (!FACES.includes(me.face)) me.face = "웃음"; if (!me.nick) me.nick = R.nick();
   const keep = () => P.write("battle", { nick: me.nick, kid: me.kid, face: me.face });
