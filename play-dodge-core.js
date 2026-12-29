@@ -13,6 +13,8 @@
     LONG = ["왜 당구장 아무나 이용 못 하냐고!!!", "탁구장 평수를 1,000평으로 넓혀 달라고~", "따르르르르르르르르르르르르르르르릉", "퇴근하는데 미안한데 하나만 물어볼게~", "이건 진짜 최종이고 그건 진짜 진짜 최종!", "메일 보냈고 톡도 남겼고 전화도 했어~"],
     TALK = ["잠깐만~", "이것만 좀!", "하나만 더!", "급해, 급해!", "5분이면 돼!", "금방 끝나~", "아 참, 그거!", "복사 좀!", "회의하자~", "어디 가~?", "가방 왜 싸?", "야식 시킬까?", "파일 날아갔어!", "엑셀 멈췄어!", "저장 안 했어…", "비번 뭐였지?", "프린터 또 걸렸어!", "와이파이 안 돼!", "내 텀블러 봤어?", "간식 누가 먹었어?", "수정 한 번만 더!", "최종_진짜_최종", "폰트만 바꿔 줘~", "로고 좀 더 크게!", "그냥 간단하게~", "아까 그거 말고!", "어제까지였대!", "메일 봤어?", "사진 100장만 골라 줘~", "PPT 한 장만~", "말로 하면 5분인데~", "월요일에 볼까?"],
     MORE = { late: ["야근 콜?", "저녁 먹고 하자!", "불 켜 놔~", "막차 언제야?", "컵라면 물 끓는다~"], call: ["잠깐 와 볼래?", "3분이면 돼!", "지금 통화돼?", "회의실로!", "전화 왜 안 받아~?", "자료 어디 있어?"], chief: ["관장실로!", "들어와!", "얼른!", "지금 당장!", "거기 서!"], aroma: ["한 잔만~", "시럽 넣을까?", "쿠폰 다 찼어!", "신메뉴 나왔대~", "사이즈 업?"], car: ["빵빵!!", "타~ 태워 줄게!", "어디까지 가?", "벌써 퇴근해?", "같은 방향이지?"], chat: ["ㅋㅋㅋㅋㅋㅋ", "넵!", "넵넵!", "모두 확인!", "읽었으면 답 좀!", "사진 24장", "투표 올렸어~"] };
+  /* 빨간 말풍선: 다른 말풍선보다 훨씬 빠르다. 12초부터 띄엄띄엄 하나씩 */
+  const RED = "자기는 왜 그래?", DASH = t => 1.7 - .35 * step(t, 60, 60); /* 뒤로 갈수록 다른 것도 빨라지니 앞지르는 만큼은 줄인다(보고 피할 틈) */
   /* 말풍선 폭: 글자 크기 15에 맞춘 어림값(한글 14.6, 숫자·영문 9, 띄어쓰기·부호 5.5) */
   const wideOf = s => Math.min(300, Math.round(24 + [...s].reduce((n, c) => n + (/[가-힣ㅋ]/.test(c) ? 14.6 : /[0-9A-Za-z_~…]/.test(c) ? 9 : 5.5), 0)));
   /* 경보. 속도 1~5단계: v는 떨어지는 빠르기, g는 나오는 사이. 3단계가 예전 야근 경보다. 5단계는 관장님 호통과 과장님 호출에서만 */
@@ -45,9 +47,11 @@
   const ROUTE = Object.keys(PLACE), STAGE = []; for (let i = 0, t = 0; t < 905; i++) { const back = ROUTE.length - 5, lap = i < ROUTE.length ? 1 : 2 + Math.floor((i - ROUTE.length) / back), id = i < ROUTE.length ? ROUTE[i] : ROUTE[5 + (i - ROUTE.length) % back], p = PLACE[id]; if (lap === 1 && p.t !== undefined) t = p.t; STAGE.push({ ...p, t, id, lap }); if (p.len) t = when(way(t) + p.len); }
   /* 버틴 시간에 따라: 떨어지는 빠르기, 나오는 사이(폭 360에 하나), 서 있는 쪽으로 오는 정도, 흔들리는 폭 */
   const step = (t, a, d = 3) => Math.max(0, Math.min(1, (t - a) / d)), warm = t => step(t, 10, 2) * Math.exp(-Math.max(0, Math.min(t, 180) - 10) / 60); /* warm: 10초에 확 오르고 갈수록 옅어진다 */
+  /* 1분 30초까지는 조금 덜 어렵게, 그 뒤로 35초에 걸쳐 원래대로(용인님: 누구나 1분 30초까지는 가도록). k: 처음에 몇 배로 낮출지 */
+  const ease = (t, k) => k + (1 - k) * step(t, 95, 35), SOFT = { fall: .82, many: .66, alarm: .25, dial: .5, gap: .4 };
   const FAST = 1.482, MANY = 1.482; /* 예전(1.14)의 1.3배씩: 떨어지는 빠르기, 나오는 양 */
   const pace = t => (1 + .1 * step(t, 120)) * (1 + .75 * step(t, 180)); /* 2분에 조금 더, 3분에 그 1.7배 */
-  const fall = t => { const u = Math.min(t, 120); return FAST * (140 + 2.7 * Math.min(u, 60) + 1.8 * Math.max(0, u - 60) + .8 * Math.max(0, Math.min(t, 180) - 120) + 16 * step(u, 60)) * (1 + .22 * warm(t)) * pace(t); }, topv = t => 1150 + 620 * step(t, 180) /* 아무리 빨라도 여기까지 */, gapOf = t => (.3 + 1.3 * Math.exp(-Math.min(t, 180) / 65)) / MANY / (1 + .8 * warm(t)), aim = t => Math.min(.34, .03 + t * .0026), swing = t => t < 40 ? 0 : Math.min(64, (t - 40) * .9);
+  const fall = t => { const u = Math.min(t, 120); return ease(t, SOFT.fall) * FAST * (140 + 2.7 * Math.min(u, 60) + 1.8 * Math.max(0, u - 60) + .8 * Math.max(0, Math.min(t, 180) - 120) + 16 * step(u, 60)) * (1 + .22 * warm(t)) * pace(t); }, topv = t => 1150 + 620 * step(t, 180) /* 아무리 빨라도 여기까지 */, gapOf = t => (.3 + 1.3 * Math.exp(-Math.min(t, 180) / 65)) / MANY / ease(t, SOFT.many) / (1 + .8 * warm(t)), aim = t => Math.min(.34, .03 + t * .0026), swing = t => t < 40 ? 0 : Math.min(64, (t - 40) * .9);
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   /* 부딪히는 몸: 그림보다 조금 작은 동그라미 둘(머리, 몸통) */
   const BODY = [{ dy: -43, r: 11.5 }, { dy: -18, r: 8.5 }];
@@ -59,7 +63,7 @@
   class Game {
     /* W: 달릴 수 있는 폭. 넓은 화면은 넓게, 대신 그만큼 더 많이 떨어진다(빽빽한 정도는 같다) */
     constructor(seed, W = 400) { this.W = W; this.cup = 1; /* 생명: 하나가 한 번 막아 준다. 방송길86 음료와 옥수수빵을 먹으면 하나씩, 끝없이 는다 */ this.safe = 0; this.rnd = rng(seed); this.n = 0; this.t = 0; this.px = W / 2; this.vx = 0; this.speed = 0; this.items = []; this.over = false; this.cut = 0; this.near = 0; this.snack = 0; this.next = .9; this.brew = 8; this.acc = 0; this.id = 0; this.hit = null; this.events = []; this.at = 0;
-      this.alarm = null; this.ring = 15; this.boost = 1; this.off = 0; /* 커피 향기에 끌려 어긋난 만큼 */ this.long = 24; this.did = {}; this.prev = ""; this.gear = 0; this.cars = 0; this.bag = []; }
+      this.alarm = null; this.ring = 15; this.boost = 1; this.off = 0; /* 커피 향기에 끌려 어긋난 만큼 */ this.long = 24; this.red = 12; this.did = {}; this.prev = ""; this.gear = 0; this.cars = 0; this.bag = []; }
     get tenths() { return Math.max(0, Math.floor(this.n / 12) - this.cut * 10); } /* 버틴 시간(0.1초 단위, 버림). 부딪힌 만큼 뺀다 */
     get score() { return this.tenths; }
     get stage() { return STAGE[this.at]; }
@@ -70,10 +74,10 @@
     /* 말풍선 고르기: 한 바퀴 다 나오기 전에는 되풀이하지 않는다. 경보 중에는 그 경보의 말도 섞는다 */
     talk() { const a = this.alarm, r = this.rnd; if (a && r() < .6) { const L = MORE[a.type]; return L[Math.floor(r() * L.length)]; } const S = this.stage.talk; if (S && r() < .5) return S[Math.floor(r() * S.length)]; if (!this.bag.length) { this.bag = [...TALK, ...MUST, ...MUST]; for (let i = this.bag.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [this.bag[i], this.bag[k]] = [this.bag[k], this.bag[i]]; } } return this.bag.pop(); }
     spawn(kind, text) {
-      const k = KIND[kind], W = this.W, r = this.rnd, good = kind === "drink" || kind === "bread", t = this.t, long = !!text, s = text || (kind === "say" ? this.talk() : ""), w = s ? wideOf(s) : 0, half = k.r || w / 2;
+      const k = KIND[kind], W = this.W, r = this.rnd, good = kind === "drink" || kind === "bread", t = this.t, red = text === RED, long = !!text && !red, s = text || (kind === "say" ? this.talk() : ""), w = s ? wideOf(s) : 0, half = k.r || w / 2;
       let x = half + 4 + r() * Math.max(0, W - 2 * half - 8); if (kind === "call") x = Math.max(half + 4, Math.min(W - half - 4, this.px)); else if (!good && !long && r() < aim(t) * 400 / W) x = Math.max(half + 4, Math.min(W - half - 4, this.px + (r() - .5) * 50)); /* 가만히 있으면 맞는다 */
       if (long) { const free = Math.max(0, W - w - 96) * r() + 4; x = r() < .5 ? half + free : W - half - free; } /* 긴 말풍선은 한쪽에 지나갈 틈(96)을 꼭 남긴다 */
-      const it = { id: ++this.id, kind, good, x, y: TOP - 26, v: good ? Math.min(250, 150 + t * .8) : Math.min(topv(t), fall(t) * k.f * (long ? .76 : .76 + .08 * step(t, 180) + r() * (.5 - .16 * step(t, 180)))), r: k.r || 0, w, h: s ? k.h : 0, text: s, long, hold: kind === "urgent" || kind === "call" ? HOLD : 0, best: 99, done: false, rot: (r() - .5) * .5, spin: (r() - .5) * 1.4, skin: Math.floor(r() * 2) }, z = swing(t);
+      const it = { id: ++this.id, kind, good, x, y: TOP - 26, v: good ? Math.min(250, 150 + t * .8) : Math.min(topv(t), fall(t) * k.f * (red ? DASH(t) : long ? .76 : .76 + .08 * step(t, 180) + r() * (.5 - .16 * step(t, 180)))), r: k.r || 0, w, h: s ? k.h : 0, text: s, long, red, hold: kind === "urgent" || kind === "call" ? HOLD : 0, best: 99, done: false, rot: (r() - .5) * .5, spin: (r() - .5) * 1.4, skin: Math.floor(r() * 2) }, z = swing(t);
       if (it.hold) { it.y = TOP + 12; it.rot = it.spin = 0; }
       if (z && !good && (kind === "paper" || kind === "msg" || t > 90 && kind === "stack") && r() < .7) { it.sway = z * (.7 + r() * .3); it.mid = Math.max(half + 4 + it.sway, Math.min(W - half - 4 - it.sway, x)); it.at = r() * Math.PI * 2; it.x = it.mid + it.sway * Math.sin(it.at); }
       this.items.push(it);
@@ -98,13 +102,13 @@
       if (g.at + 1 < STAGE.length && g.t >= STAGE[g.at + 1].t) { g.at++; g.events.push({ k: "stage", at: g.at }); }
       if (a && g.t >= a.till) g.calm(); else if (!a && g.t >= g.ring) g.warn();
       if (on && g.t - a.from > 1.4 && (a.side < 0 ? g.px < SUCK : g.px > g.W - SUCK) && g.t >= g.safe) { g.lose({ kind: "aroma" }); if (g.over) return; if (g.alarm) g.calm(true); }
-      const L = g.alarm ? LV[g.alarm.lv] : null; g.boost += ((L ? L.v : 1) - g.boost) * Math.min(1, DT * 4);
+      const L = g.alarm ? LV[g.alarm.lv] : null; g.boost += ((L ? L.v > 1 ? 1 + (L.v - 1) * ease(g.t, SOFT.alarm) : L.v : 1) - g.boost) * Math.min(1, DT * 4);
       if (g.t >= g.next) {
         const M = g.alarm && MIX[g.alarm.type] || g.stage.bad, tight = L && g.alarm.lv > 3; let k = M[Math.floor(g.rnd() * M.length)]; if (g.t > 9 && g.rnd() < Math.min(.13, .05 + g.t * .0007)) k = "urgent"; let wait = 1;
-        if (g.t >= g.long && !tight && g.edge === 0 && !g.items.some(i => i.long)) { g.spawn("say", LONG[Math.floor(g.rnd() * LONG.length)]); g.long = g.t + Math.max(11, 19 - g.t * .05) * (.85 + g.rnd() * .3); wait = 1.7; } else g.spawn(k);
-        g.next = g.t + gapOf(g.t) * (360 / g.W) * (.8 + g.rnd() * .4) * (L ? L.g * (g.alarm.type === "aroma" ? 1.3 : 1) : 1) * wait;
+        if (g.t >= g.long && !tight && g.edge === 0 && !g.items.some(i => i.long)) { g.spawn("say", LONG[Math.floor(g.rnd() * LONG.length)]); g.long = g.t + Math.max(11, 19 - g.t * .05) * (.85 + g.rnd() * .3); wait = 1.7; } else if (g.t >= g.red && !tight) { g.spawn("say", RED); g.red = g.t + 10 + g.rnd() * 5; } else g.spawn(k);
+        g.next = g.t + gapOf(g.t) * (360 / g.W) * (.8 + g.rnd() * .4) * (L ? (1 - (1 - L.g) * ease(g.t, SOFT.gap)) * (g.alarm.type === "aroma" ? 1.3 : 1) : 1) * wait;
       }
-      if (a && a === g.alarm && a.type === "call" && g.t >= a.dial && g.t < a.till - .4) { g.spawn("call"); a.dial += DIAL; }
+      if (a && a === g.alarm && a.type === "call" && g.t >= a.dial && g.t < a.till - .4) { g.spawn("call"); a.dial += DIAL / ease(g.t, SOFT.dial); }
       if (g.t >= g.brew) { g.spawn(g.rnd() < .5 ? "drink" : "bread"); g.brew = g.t + 12 + g.rnd() * 5; }
       for (const it of g.items) {
         if (it.hold > 0) { it.hold -= DT; continue; }
@@ -121,5 +125,5 @@
   }
   /* 화면에 맞는 폭: 휴대폰은 400, 넓은 화면은 640까지 */
   const wide = (w, h) => Math.round(Math.max(400, Math.min(640, w / h * H * (w > h * 1.2 ? .8 : 1))));
-  root.DODGE = { H, DT, FINE, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS: [TALK, MUST, LONG, ...Object.values(MORE), ...Object.values(PLACE).map(s => s.talk || [])].flat(), way, when, fall, gapOf, rest, wide, wideOf, gapTo, Game };
+  root.DODGE = { H, DT, FINE, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS: [TALK, MUST, LONG, [RED], ...Object.values(MORE), ...Object.values(PLACE).map(s => s.talk || [])].flat(), way, when, fall, gapOf, rest, wide, wideOf, gapTo, Game };
 })(typeof window !== "undefined" ? window : globalThis);

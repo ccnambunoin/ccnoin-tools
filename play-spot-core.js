@@ -5,9 +5,9 @@
      pt: 한 곳 찾은 점수. hawk: 매의 눈일 때 얹는 덤. star: 보너스 자리 덤. snap: 찰칵 찬스 덤. per: 다 찾고 남은 시간을 이만큼(ms)마다 1점으로. quick: 이보다 빨리 이어 찾아야 연속(ms). aids: 돋보기 수. stuck: 이만큼 못 찾으면 돋보기가 흔들린다(ms). acts: 섞어서 그림마다 하나씩 넣는 깜짝 일
      heavy: 차례마다 어려운 정도(v 1~3)별로 덜 뽑히는 값. 쉬움은 쉬운 곳이 모자라도 아주 어려운 곳을 부르지 않게 now 벌점(99)보다 훨씬 크게. apart: 덜 나온 곳을 같은 어려움끼리만 견준다(한쪽으로 치우친 난이도에서, 안 나온 어려운 곳이 쌓였다가 쉬운 판에 튀어나오지 않게). again: 한 그림만 할 때 이번 판에 나온 곳을 미루는 정도 */
   const LEVELS = {
-    easy: { count: [5, 5, 5], time: 40000, loss: 10, late: 1000, pt: 80, hawk: 40, star: 50, snap: 50, per: 200, quick: 8000, aids: 2, stuck: 11000, acts: ["snap", "snap", ""], apart: true, again: 1, heavy: [1, 2, 3].map(() => ({ 1: 0, 2: .5, 3: 999 })) },
-    normal: { most: 3, count: [7, 7, 7], time: 40000, loss: 20, late: 2000, pt: 80, hawk: 40, star: 50, snap: 50, per: 200, quick: 6000, aids: 2, stuck: 12000, acts: ["snap", "snap", "swap"], apart: true, again: 1.2, heavy: [1, 2, 3].map(() => ({ 1: .2, 2: .1, 3: .7 })) },
-    hard: { count: [9, 9, 9], time: 40000, loss: 30, late: 3000, pt: 80, hawk: 30, star: 50, snap: 50, per: 300, quick: 6000, aids: 1, stuck: 13000, acts: ["snap", "swap", "tilt"], apart: true, again: 1.8, heavy: [1, 2, 3].map(() => ({ 1: 1.5, 2: .5, 3: 0 })) }
+    easy: { count: [5, 5, 5], time: 50000, loss: 10, late: 1000, pt: 80, hawk: 40, star: 50, snap: 50, per: 200, quick: 8000, aids: 2, stuck: 11000, acts: ["snap", "snap", ""], apart: true, again: 1, heavy: [1, 2, 3].map(() => ({ 1: 0, 2: .5, 3: 999 })) },
+    normal: { most: 3, count: [7, 7, 7], time: 50000, loss: 20, late: 2000, pt: 80, hawk: 40, star: 50, snap: 50, per: 200, quick: 6000, aids: 2, stuck: 12000, acts: ["snap", "snap", "swap"], apart: true, again: 1.2, heavy: [1, 2, 3].map(() => ({ 1: .2, 2: .1, 3: .7 })) },
+    hard: { count: [9, 9, 9], time: 50000, loss: 30, late: 3000, pt: 80, hawk: 30, star: 50, snap: 50, per: 300, quick: 6000, aids: 1, stuck: 13000, acts: ["snap", "swap", "tilt"], apart: true, again: 1.8, heavy: [1, 2, 3].map(() => ({ 1: 1.5, 2: .5, 3: 0 })) }
   };
   /* 매의 눈: 셋을 잇달아 빨리 찾으면 HAWK 동안 덤. 마지막 그림의 마지막 LAST 는 저절로 켜진다. 깜짝 일은 ACT 동안 */
   const NEED = 3, HAWK = 6000, LAST = 10000, ACT = { snap: 8000, swap: 1500, tilt: 6000 };
