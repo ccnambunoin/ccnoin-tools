@@ -81,7 +81,7 @@
       if (this.phase === "join") {
         const n = [...all.values()];
         if (this.make) { if (map.size) { this.stop("taken"); return; } this.me.n = 1; }
-        else { if (!n.length) { if (t - this.born > 4000) this.stop("none"); else { clearTimeout(this.peep); this.peep = setTimeout(() => { if (this.phase === "join") this.stop("none"); }, 1800); } return; } if (n.length >= MAX) { this.stop("full"); return; } this.me.n = Math.max(...n.map(p => p.n)) + 1; }
+        else { if (!n.length) { this.knock(); return; } if (n.length >= MAX) { this.stop("full"); return; } this.me.n = Math.max(...n.map(p => p.n)) + 1; }
         clearTimeout(this.peep); this.phase = "lobby"; this.back = 0; this.all = all; this.follow(true); this.push(); this.say("change"); return;
       }
       if (this.back) this.again(all);
@@ -89,6 +89,8 @@
       let hi = false; for (const [k, p] of all) { const back = this.left.delete(k); if (!had.has(k)) hi = true; if (!had.has(k) && !back) this.say("hello", p); }
       this.all = all; if (this.phase === "lobby" && t - this.born < 9000 && !this.round && this.list.findIndex(p => p.me) >= MAX) { this.stop("full"); return; } /* 마지막 한 자리에 둘이 같이 들어왔다: 늦은 사람이 나간다 */ this.follow(); if (hi && this.host) setTimeout(() => { if (!this.shut && this.host) this.tellPick(); }, 300); /* 막 들어온 사람에게 지금 고른 것을 한 번 더 */ this.say("change");
     }
+    /* 방 번호로 들어왔는데 명단이 비었다: 서버가 이름표를 늦게 옮겨 줄 때가 있다(2초 넘게도). 문을 두드려서 안에서 답하면 이름표를 더 기다리고, 조용하면 없는 방이다 */
+    knock() { clearTimeout(this.peep); if (this.phase !== "join" || this.shut) return; const t = this.now(); this.rang = this.rang || t; if (t - this.rang > (this.heard ? 15000 : 4000)) { this.stop("none"); return; } this.wire.cast("knock", { i: this.id }); this.peep = setTimeout(() => this.knock(), 700); }
     /* 끊겼다 다시 이어짐: 오래 비웠으면 번호표를 맨 뒤로(그사이 방장이 된 사람의 판을 빼앗지 않게) */
     again(all) { if (this.now() - this.back > GRACE && all.size) this.me.n = Math.max(...[...all.values()].map(p => p.n)) + 1; this.back = 0; this.all = all; this.sent = ""; this.push(); const r = this.round; if (r && r.mine && r.st === "end" && !r.sure) this.send(); /* 끊긴 채로 혼자 끝낸 판: 점수를 보내면 방장이 진짜 결과를 다시 알려 준다 */ }
     /* 지금 방에 있는 사람들(잠깐 끊긴 사람까지), 번호표 순서 */
@@ -169,6 +171,7 @@
     flood(k, t, n) { const L = (this.talks.get(k) || []).filter(a => t - a < 6000); this.talks.set(k, L); return L.length >= n; }
     hear(e, p) {
       const r = this.round, k = str(p.i);
+      if (e === "knock") { if (this.phase !== "join" && this.list.slice(0, 2).some(q => q.me)) this.wire.cast("yes", { i: this.id }); return; } if (this.phase === "join") this.heard = true; if (e === "yes") return;
       if (e === "bye") { this.byes.add(k); if (!this.all.has(k) && !this.left.has(k)) return; const q = this.all.get(k) || this.left.get(k).p; this.all.delete(k); this.left.delete(k); this.say("bye", q); this.follow(); this.say("change"); return; }
       if (e === "talk") { const q = this.all.get(k) || this.left.get(k) && this.left.get(k).p, s = line(str(p.t)), t = this.now(); if (this.phase === "join" || !q || !s || this.flood(k, t, 8)) return; this.talks.get(k).push(t); this.say("talk", { id: k, nick: q.nick, kid: q.kid, face: q.face, t: s, me: false }); return; }
       if (e === "pick") { const m = this.clean({ ...p, on: null }); if (!m.pick || this.fresh && this.fresh.k === k && this.fresh.q > m.q) return; this.fresh = { k, q: m.q, pick: m.pick, tm: m.tm, cup: m.cup }; if (this.phase === "join" || !this.all.has(k)) return; this.newer(this.all); if (this.list[0].id === k) { this.follow(); this.say("change"); } return; }

@@ -106,13 +106,13 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 .tail{gap:0 18px;padding:4px 16px;border:3px solid var(--ln);border-radius:18px;background:var(--page)}.tail li{padding:0 6px;border:0;border-radius:8px;background:none}.tail .me{background:#ffe14d}.tail .out{border:0}
 .crew{gap:0;padding:4px 14px;border:3px solid var(--ln);border-radius:18px;background:var(--page)}.crew li{border:0;border-radius:0;background:none;padding:7px 0}.crew li+li{border-top:2.5px solid var(--rule)}
 /* 세 판 컵 */
-.hh{display:flex;align-items:center;justify-content:space-between;gap:10px}.hh .mode{display:grid;grid-template-columns:auto auto;margin:0;flex:none}.hh .mode button{min-height:44px;padding:4px 14px;font-size:1.0625rem;white-space:nowrap}
+.hh{display:flex;align-items:center;justify-content:space-between;gap:10px}.hh>span:first-child{white-space:nowrap}.fit{white-space:nowrap}.hh .mode{display:grid;grid-template-columns:auto auto;margin:0;flex:none}.hh .mode button{min-height:44px;padding:4px 14px;font-size:1.0625rem;white-space:nowrap}
 .cupb{margin:0 0 14px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}.cupb :is(button,div){position:relative;display:grid;grid-template-rows:auto auto 1fr;width:100%;height:100%;padding:0;border:3px solid var(--ln);border-radius:16px;overflow:hidden;background:#fff;color:var(--ink);font:400 1.0625rem/1.2 var(--font);text-align:center}.cupb button{cursor:pointer}.cupb b{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;min-height:40px;padding:4px;font:400 1.1875rem/1.15 var(--title)}.cupb .fit{top:50px}.cupb em{font-style:normal;color:var(--hot)}.cupb svg{display:block;width:100%;aspect-ratio:340/210;border-block:3px solid var(--ln)}.cupb span{display:grid;place-items:center;min-height:44px;padding:5px 4px;text-wrap:balance}
 .cupb .next>*{background:#ffe14d}.cupb .done svg,.cupb .done span{opacity:.4}.cupb .done b::after{content:"✓";color:var(--hot)}
 .cupn{margin:0 0 12px;text-align:center;font-size:1.125rem;line-height:1.4;color:var(--soft);text-wrap:balance}.cupl{width:100%;margin-bottom:14px}.cupl li{min-height:42px}.cupl .tm{flex:none}.cupl small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:1rem;color:var(--soft)}.cupl b:not(.tm){text-align:left}.cupl u{flex:none;text-decoration:none;color:var(--hot);font-size:1.125rem}.cupl strong{min-width:3.2em;text-align:right}.cupl .me{background:#ffe14d}
 .slim svg{display:none!important}.slim b{min-height:32px!important;font-size:1.0625rem!important;padding:3px 4px 0!important}.slim span{min-height:32px!important;padding:0 4px 5px!important;font-size:1rem}.cup .cupb{max-width:460px;margin:0 auto}#uncup{min-height:44px;padding:4px 14px;font:400 1.0625rem/1.2 var(--font)}
 .cup .cupl{max-width:460px;margin:0 auto;gap:0;padding:4px 10px;border:3px solid var(--ln);border-radius:18px;background:var(--page)}.cup .cupl li{border:0;border-radius:10px;padding:0 8px}.cup .cupl li:not(.me){background:none}.cup .cupl .fc{--s:38px}.cup .acts .cupn{margin:0;color:var(--ink)}.cup .acts:has(.cupn){grid-template-columns:minmax(0,1fr)!important;max-width:300px!important}
-@media (max-width:480px){.hh .mode button{padding:4px 9px;font-size:1rem}.cupb{gap:7px}.cupb b{font-size:1.0625rem}.cupb span{font-size:.9375rem}}
+@media (max-width:360px){.fit{left:3px;top:4px;padding:3px 5px;font-size:.8125rem}}@media (max-width:340px){.fit{left:2px;padding:3px 4px;font-size:.75rem}}@media (max-width:480px){.box .hh small{display:block;margin:4px 0 0}.hh .mode button{padding:4px 9px;font-size:1rem}.cupb{gap:7px}.cupb b{font-size:1.0625rem}.cupb span{font-size:.9375rem}}
 </style>
 </head>
 <body class="look g-battle">
@@ -152,7 +152,7 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 <script src="play.js?v=15"></script>
 <script src="play-rank.js?v=15"></script>
 <script src="play-art.js?v=9"></script>
-<script src="play-battle-core.js?v=12"></script>
-<script src="play-battle.js?v=9"></script>
+<script src="play-battle-core.js?v=13"></script>
+<script src="play-battle.js?v=10"></script>
 </body>
 </html>
