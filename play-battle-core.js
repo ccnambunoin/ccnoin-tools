@@ -75,8 +75,8 @@
       if (this.phase === "join") {
         const n = [...all.values()];
         if (this.make) { if (map.size) { this.stop("taken"); return; } this.me.n = 1; }
-        else { if (!n.length) { if (t - this.born > 4000) this.stop("none"); else { clearTimeout(this.look); this.look = setTimeout(() => { if (this.phase === "join") this.stop("none"); }, 1800); } return; } if (n.length >= MAX) { this.stop("full"); return; } this.me.n = Math.max(...n.map(p => p.n)) + 1; }
-        clearTimeout(this.look); this.phase = "lobby"; this.back = 0; this.all = all; this.follow(true); this.push(); this.say("change"); return;
+        else { if (!n.length) { if (t - this.born > 4000) this.stop("none"); else { clearTimeout(this.peep); this.peep = setTimeout(() => { if (this.phase === "join") this.stop("none"); }, 1800); } return; } if (n.length >= MAX) { this.stop("full"); return; } this.me.n = Math.max(...n.map(p => p.n)) + 1; }
+        clearTimeout(this.peep); this.phase = "lobby"; this.back = 0; this.all = all; this.follow(true); this.push(); this.say("change"); return;
       }
       if (this.back) this.again(all);
       for (const [k, p] of had) if (!all.has(k) && !this.left.has(k)) this.left.set(k, { p, at: t });
@@ -192,7 +192,7 @@
     }
     lobby() { if (this.phase === "result") { this.phase = "lobby"; this.say("change"); } }
     /* why: 들어가지 못한 까닭(taken, none, full). 없으면 스스로 나감 */
-    stop(why) { if (this.shut) return; if (this.phase !== "join") this.wire.cast("bye", { i: this.id }); clearInterval(this.timer); clearTimeout(this.look); this.wire.close(); if (why) this.say(why); this.shut = true; }
+    stop(why) { if (this.shut) return; if (this.phase !== "join") this.wire.cast("bye", { i: this.id }); clearInterval(this.timer); clearTimeout(this.peep); this.wire.close(); if (why) this.say(why); this.shut = true; }
     wake() { if (this.wire.wake) this.wire.wake(); }
   }
   root.BTL = { MAX, SAY, TEAMS, line, secret, GAMES, LEVELS, LONG, READ, WAIT, GRACE, QUIET, COUNT, long, every, Wire, Room, code: () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000) };
