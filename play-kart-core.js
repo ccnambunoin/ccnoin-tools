@@ -1,0 +1,144 @@
+/*
+  춘천 카트의 규칙. 화면과 소리는 play-kart.html, 그림은 play-kart-draw.js.
+  z 는 출발선에서 달린 거리(m), x 는 길 가운데에서 옆으로 벗어난 거리(m, 오른쪽이 +). 같은 문제 번호(seed)면 길과 물건이 모두 같다.
+  좌우로만 움직이고 앞으로는 저절로 달린다. 굽은 길에서 안쪽으로 꺾은 채 버티면 불꽃이 모이고, 손을 떼면 그만큼 튀어 나간다.
+*/
+(function (root) {
+  const SEG = 4, HALF = 6, SOFT = 6.6, WALL = 9.6, TIME = 95, AIR = 1.05, ITEMS = ["coffee", "peel", "paper", "umb", "meet"];
+  const LEVELS = {
+    easy: { len: 1840, top: 33, curve: .0030, hill: 7, cone: 7, pool: 2, car: 4, ai: [.94, .965], hurt: .6 },
+    normal: { len: 2080, top: 36.5, curve: .0043, hill: 10, cone: 12, pool: 5, car: 6, ai: [.945, .965], hurt: .5 },
+    hard: { len: 2340, top: 41, curve: .0056, hill: 13, cone: 14, pool: 6, car: 7, ai: [.93, .955], hurt: .46 }
+  };
+  /* 지나가는 곳: 길이의 몇 분의 몇부터인지 */
+  const ZONES = [[0, "town", "복지관 앞"], [.17, "park", "공지천"], [.36, "lake", "의암호"], [.52, "tunnel", "터널"], [.6, "lego", "레고랜드 앞"], [.76, "bridge", "소양2교"], [.9, "goal", "복지관 앞"]];
+  const rng = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+
+  /* 길 하나: 굽은 정도(k)와 높이(y)를 4m 마다 적어 둔다 */
+  function track(seed, lv) {
+    const L = LEVELS[lv], R = rng(seed ^ 0x51ca7), n = Math.ceil((L.len + 420) / SEG), k = new Float32Array(n + 1), y = new Float32Array(n + 1), things = [], pick = a => a[Math.floor(R() * a.length)];
+    let at = 90, side = R() < .5 ? -1 : 1; const bends = [];
+    while (at < L.len - 60) { const len = 90 + R() * 110, amp = L.curve * (.5 + .5 * R()), a = Math.round(at / SEG), b = Math.min(n, Math.round((at + len) / SEG)); bends.push({ z0: at, z1: at + len, side, k: amp * side });
+      for (let i = a; i <= b; i++) { const t = (i - a) / (b - a), w = t < .22 ? ease(t / .22) : t > .78 ? ease((1 - t) / .22) : 1; k[i] = amp * side * w; } at += len + 26 + R() * 60; side = R() < .78 ? -side : side; }
+    const w1 = 260 + R() * 80, w2 = 140 + R() * 50, p1 = R() * 6, p2 = R() * 6; for (let i = 0; i <= n; i++) { const z = i * SEG, q = clamp(z / 160, 0, 1) * clamp((L.len + 60 - z) / 160, 0, 1), f = zone(z / L.len)[1]; y[i] = q * L.hill * (.62 * Math.sin(z / w1 * 6.283 + p1) + .3 * Math.sin(z / w2 * 6.283 + p2)) * (f === "bridge" || f === "tunnel" ? .45 : 1); }
+    for (let r = 0; r < 3; r++) for (let i = 2; i < n - 1; i++) y[i] = (y[i - 1] + y[i] * 2 + y[i + 1]) / 4;
+    const busy = [], free = (z, gap) => z > 70 && z < L.len - 50 && busy.every(b => Math.abs(b[0] - z) > gap + b[1]), put = (z, gap, list) => { busy.push([z, gap]); things.push(...list); };
+    /* 물음표 상자: 한 줄에 셋, 다섯 번쯤 */
+    const rows = 5; for (let i = 0; i < rows; i++) { const z = L.len * (.1 + .82 * i / rows) + R() * 40, s = (R() - .5) * 2; put(z, 12, [-3.7, 0, 3.7].map(a => ({ k: "box", z, x: a + s, w: 1.5 }))); }
+    /* 발판: 굽은 길 안쪽에. 잘 돌면 덤 */
+    bends.forEach(b => { if (R() < .55) { const z = mix(b.z0, b.z1, .5 + R() * .25); if (free(z, 10)) put(z, 9, [{ k: "pad", z, x: b.side * (2.6 + R() * 1.8), w: 1.9 }]); } });
+    /* 붕어빵 줄: 다섯 개씩, 휘어지는 쪽으로 이어진다 */
+    for (let i = 0; i < 13; i++) { const z = 90 + (L.len - 180) * (i + R() * .7) / 13; if (!free(z + 14, 16)) continue; const x = (R() - .5) * 8, d = clamp((R() - .5) * 5, -4.6 - x, 4.6 - x); put(z + 14, 15, Array.from({ length: 5 }, (_, j) => ({ k: "bun", z: z + j * 7, x: x + d * j / 4, w: 1.25 }))); }
+    /* 점프대: 두 번. 뛰는 동안은 고깔도 물웅덩이도 넘어가고, 공중에 붕어빵이 떠 있다 */
+    [.42, .645].forEach(q => { for (let i = 0; i < 12; i++) { const z = L.len * q + i * 14 + R() * 8, x = (R() - .5) * 6; if (!free(z, 14)) continue; put(z, 16, [{ k: "ramp", z, x, w: 2.3 }, ...[0, 1, 2, 3, 4].map(j => ({ k: "bun", z: z + 9 + j * 5, x, w: 1.6, h: 1.5 + 2.2 * Math.sin((j + 1) / 6 * Math.PI) }))]); break; } });
+    /* 고깔과 물웅덩이: 언제나 한쪽은 비어 있다 */
+    const drop = (kind, many, w, gap) => { for (let i = 0, tries = 0; i < many && tries < many * 14; tries++) { const z = 130 + R() * (L.len - 230); if (!free(z, gap)) continue; const x = (R() - .5) * 8.4, L2 = [{ k: kind, z, x, w }]; if (kind === "cone" && R() < .4) L2.push({ k: kind, z: z + 1.5, x: clamp(x + (x > 0 ? -2.1 : 2.1), -5, 5), w }); put(z, gap, L2); i++; } };
+    drop("cone", L.cone, .95, 9); drop("pool", L.pool, 1.7, 9); things.sort((a, b) => a.z - b.z); things.forEach((t, i) => { t.i = i; });
+    /* 앞서 가는 느린 차: 시간만 알면 어디 있는지 모두에게 똑같다 */
+    const cars = Array.from({ length: L.car }, (_, i) => ({ z0: 150 + (L.len * .62) * (i + R() * .5) / L.car, v: L.top * (.36 + R() * .1), x: pick([-3.4, 0, 3.4]), kind: pick(["van", "bun", "box"]), w: 1.5 }));
+    return { len: L.len, n, k, y, bends, things, cars, lv, seed };
+  }
+  const zone = q => { let z = ZONES[0]; for (const a of ZONES) if (q >= a[0]) z = a; return z; };
+
+  class Race {
+    /* who: [{ id, nick, kid, hue, me, far }] far: 다른 기기의 사람(위치를 받아서 움직인다) */
+    constructor(seed, lv, who) {
+      this.lv = lv; this.L = LEVELS[lv]; this.T = track(seed, lv); this.R = rng(seed ^ 0x9e37 ^ (who.findIndex(w => w.me) + 1) * 7919); this.t = 0; this.events = []; this.peels = []; this.mail = []; this.done = false; this.pn = 0; this.net = who.some(w => w.far); this.told = []; this.en = 0;
+      const n = who.length; this.P = who.map((w, i) => ({ ...w, i, z: -Math.floor(i / 2) * 3.4, x: n === 1 ? 0 : (i % 2 ? 1 : -1) * 2.3 + (Math.floor(i / 2) % 2 ? .5 : 0), v: 0, sv: 0, steer: 0, held: 0, drift: 0, dir: 0, boost: 0, spin: 0, slow: 0, paper: 0, umb: 0, safe: 0, air: 0, bun: 0, item: "", roll: 0, draft: 0, fin: 0, rank: i + 1, bot: !w.me && !w.far, base: 0, lane: 0, think: 0, wait: 0, got: new Set(), near: {}, brush: new Map(), hits: 0, used: 0 }));
+      this.me = this.P.find(p => p.me) || this.P[0]; this.P.filter(p => p.bot).forEach((p, i) => { p.base = this.L.ai[i % this.L.ai.length]; p.lane = (this.R() - .5) * 5; }); this.rank();
+    }
+    k(z) { const i = clamp(z / SEG, 0, this.T.n - 1), a = Math.floor(i); return mix(this.T.k[a], this.T.k[a + 1], i - a); }
+    y(z) { const i = clamp(z / SEG, 0, this.T.n - 1), a = Math.floor(i); return mix(this.T.y[a], this.T.y[a + 1], i - a); }
+    car(c) { return c.z0 + c.v * this.t; }
+    get len() { return this.T.len; }
+    get zone() { return zone(this.me.z / this.len); }
+    say(k, p, o) { this.events.push({ k, p, ...o }); }
+    /* 점수: 달리는 동안은 0~1000(얼마나 왔나), 들어오면 0.01초마다 1점씩 더. 들어온 사람이 늘 앞선다 */
+    pts(p) { return p.fin ? 1000 + Math.max(0, Math.round((TIME + 5 - p.fin) * 100)) : Math.round(clamp(p.z / this.len, 0, .999) * 1000); }
+    get score() { return this.pts(this.me); }
+    rank() { [...this.P].sort((a, b) => !!(a.out && !a.fin) - !!(b.out && !b.fin) /* 나간 사람은 맨 뒤 */ || (a.fin || 1e9) - (b.fin || 1e9) || b.z - a.z).forEach((p, i) => { p.rank = i + 1; }); }
+    /* 앞 사람: 서류 폭탄이 날아갈 곳 */
+    foe(p, q) { return p !== q && (p.team === undefined || p.team !== q.team); }
+    ahead(p) { return this.P.filter(q => this.foe(p, q) && !q.fin && !q.out && q.z > p.z).sort((a, b) => a.z - b.z)[0] || null; }
+    push(p, s) { p.boost = Math.max(p.boost, s); }
+    hurt(p, why, spin = .85) { if (p.safe > 0 || p.fin) return false; if (p.umb > 0) { p.umb = 0; p.safe = .9; this.say("block", p, { why }); return false; } p.spin = spin; p.v *= this.L.hurt; p.boost = 0; p.drift = 0; p.safe = spin + 1.1; p.hits++; const lost = Math.min(3, p.bun); p.bun -= lost; this.say("spin", p, { why, lost }); return true; }
+    gift(p) { const n = this.P.length, q = n < 2 ? 1 : (p.rank - 1) / (n - 1), W = q === 0 ? [28, 44, 0, 28, 0] : q < .7 ? [40, 22, 20, 12, 6] : [46, 6, 26, 4, 18]; if (!this.ahead(p)) W[2] = W[4] = 0; W[4] *= Math.min(1, 4 / n); /* 사람이 많으면 회의가 너무 잦다 */ let r = this.R() * W.reduce((a, b) => a + b, 0); return ITEMS[W.findIndex(w => (r -= w) < 0)] || "coffee"; }
+    use(p = this.me) {
+      if (!p.item || p.roll > 0 || p.spin > 0 || p.fin) return false; const k = p.item; p.item = ""; p.used++;
+      if (k === "coffee") this.push(p, 1.7); else if (k === "umb") p.umb = 9; else if (k === "peel") this.lay(p.z - 3.4, p.x, `${p.id || p.i}.${++this.pn}`, p); else if (k === "paper") { const q = this.ahead(p); if (q) { this.send(p, q); if (p === this.me) this.tell("s", q.id); } else this.push(p, 1); } else { if (p === this.me) this.tell("m"); this.P.forEach(q => { if (this.foe(p, q) && !q.fin && !q.out && q.z > p.z) this.send(p, q, "meet"); }); } /* 회의 소집: 앞에 있는 모두 */
+      this.say("use", p, { item: k }); return true;
+    }
+    lay(z, x, id, by) { if (this.peels.some(b => b.id === id)) return; this.peels.push({ z, x, id, by, t: this.t }); if (by === this.me) this.tell("l", id, Math.round(z * 10) / 10, Math.round(x * 10) / 10); }
+    send(from, to, kind = "paper") { this.mail.push({ from, to, kind, t: this.t, at: this.t + (kind === "meet" ? .7 : 1) }); if (kind === "paper") this.say("mail", from, { to }); }
+    land(q, from, kind = "paper") { if (q.fin) return; if (q === this.me && from.far) this.tell("g", from.id, kind === "meet" ? 1 : 0, q.umb > 0 ? 0 : 1); if (q.umb > 0) { q.umb = 0; this.say("block", q, { why: kind }); return; } if (kind === "meet") { q.slow = 1.9; q.boost = 0; this.say("meet", q, { from }); return; } q.paper = 2.4; this.say("paper", q, { from }); }
+
+    step(dt, input = {}) {
+      dt = Math.min(.05, dt); if (this.done) return; this.t += dt;
+      for (const p of this.P) { if (p.far) this.glide(p, dt); else this.move(p, dt, p.bot ? this.think(p, dt) : p.fin ? { steer: clamp(-p.x * .4, -1, 1) } : input); }
+      if (this.net) { const m = this.me, s = (m.spin > 0 ? 1 : 0) + (m.boost > 0 ? 2 : 0) + (m.air > 0 ? 4 : 0) + (m.fin ? 8 : 0); if (s !== this.was) { this.was = s; if (this.P.length < 5) this.hurry = true; } } /* 빙글, 슝, 폴짝은 바로 알린다 */
+      for (const m of this.mail) if (this.t >= m.at && !m.over) { m.over = true; if (!m.to.far) this.land(m.to, m.from, m.kind); } this.mail = this.mail.filter(m => !m.over); this.bump(dt); const was = this.me.rank; this.rank();
+      if (this.t > 3 && !this.me.fin && was !== this.me.rank) { const up = this.me.rank < was; this.say(up ? "pass" : "passed", this.me, { n: this.me.rank, q: this.P.find(p => p.rank === this.me.rank + (up ? 1 : -1) && !p.out) }); }
+      if (this.t >= TIME && !this.me.fin) { this.done = true; this.say("late", this.me); }
+    }
+    move(p, dt, I) {
+      const L = this.L, k = this.k(p.z), top = L.top * (p.bot ? p.base * this.band(p) : 1) * (1 + p.bun * .006) * (p.z > this.len * .9 ? 1.06 : 1) /* 마지막 길은 모두 조금 빠르다 */, ok = p.spin <= 0, want = ok ? clamp(I.steer || 0, -1, 1) : 0, fast = p.v / L.top; p.steer += (want - p.steer) * Math.min(1, dt * 11); if (I.use) { if (this.t < .5 && !p.quick && !p.item) { p.quick = true; this.push(p, 1.2); p.v += 7; this.say("quick", p); } else this.use(p); }
+      if (p.air > 0 && (p.air -= dt) <= 0) { p.air = 0; this.push(p, .55); this.say("land", p); }
+      for (const q of ["boost", "spin", "paper", "umb", "safe", "slow"]) if (p[q] > 0) p[q] = Math.max(0, p[q] - dt); if (p.roll > 0 && (p.roll -= dt) <= 0) { p.roll = 0; p.item = this.gift(p); this.say("item", p, { item: p.item }); }
+      /* 불꽃: 굽은 쪽으로 꺾은 채 버티는 동안 모인다 */
+      const s = Math.abs(want) > .5 ? Math.sign(want) : 0; if (s && s === p.dir) p.held += dt; else { if (p.dir && !p.bot || p.dir) this.release(p); p.held = 0; p.dir = s; p.drift = 0; }
+      const grass = Math.abs(p.x) > SOFT && !p.air; if (s && p.held > .22 && k * s > .0009 && fast > .55 && !grass && ok) { const was = p.drift; p.drift += dt * (.75 + Math.abs(k) / .0043 * .45); if (was < .7 && p.drift >= .7) this.say("spark", p, { n: 1 }); if (was < 1.5 && p.drift >= 1.5) this.say("spark", p, { n: 2 }); } else if (grass) p.drift = 0;
+      /* 속도 */
+      let aim = top; if (p.boost > 0) aim = top * 1.34; if (grass) aim *= p.boost > 0 ? .8 : .52; if (p.paper > 0) aim *= p.bot ? .78 : .9; if (p.slow > 0) aim *= .66; if (p.draft > .5) aim *= 1.07; if (p.fin) aim = top * .7;
+      p.v += p.v < aim ? Math.min(aim - p.v, dt * (p.boost > 0 ? 46 : 15 * (1.15 - .6 * fast))) : Math.max(aim - p.v, -dt * (grass ? 34 : 13));
+      /* 옆으로: 굽은 길에서는 바깥으로 밀린다 */
+      const go = p.steer * (p.drift > .1 ? 6.4 : 8) * clamp(.35 + fast * .75, 0, 1.12); p.sv += (go - p.sv) * Math.min(1, dt * 9); if (p.spin > 0) p.sv *= 1 - dt * 4; const out = p.air ? 0 : -k * p.v * p.v * .56; p.x += (p.sv + out) * dt; if (Math.abs(p.x) > WALL) { p.x = clamp(p.x, -WALL, WALL); p.sv = 0; if (p.v > L.top * .5) p.v -= dt * 26; }
+      if (grass && !p.off) { p.off = true; this.say("grass", p); } else if (!grass) p.off = false; const z0 = p.z; p.z += p.v * dt; this.touch(p, z0);
+      if (!p.fin && p.z >= this.len) { p.fin = this.t - (p.z - this.len) / Math.max(1, p.v); this.say("finish", p); }
+    }
+    release(p) { const d = p.drift; p.drift = 0; if (d >= .7 && p.spin <= 0) { const n = d >= 1.5 ? 2 : 1; this.push(p, n > 1 ? 1.35 : .7); this.say("turbo", p, { n }); if (p.me) this.turbo = (this.turbo || 0) + 1; } }
+    /* 컴퓨터 카트는 너무 멀어지지 않게 살짝 맞춘다 */
+    band(p) { const d = this.me.z - p.z; return 1 + clamp(d / 900, -.075, .085); }
+    touch(p, z0) {
+      const T = this.T.things, a = z0 + .6, b = p.z + 1.4; if (p.next === undefined) p.next = 0; while (p.next < T.length && T[p.next].z < z0 - 6) p.next++;
+      if (!p.fin) for (let i = p.next; i < T.length && T[i].z < b; i++) { const o = T[i]; if (o.z < a - 1.4 || p.got.has(i) || Math.abs(o.x - p.x) > o.w + .75) continue; if (o.k === "pool" && p.safe > 0 || p.air > 0 && ["cone", "pool", "pad", "box"].includes(o.k) || o.h && !p.air) continue; p.got.add(i);
+        if (o.k === "bun") { if (p.bun < 10) p.bun++; this.say("bun", p, { o }); } else if (o.k === "pad") { this.push(p, 1); this.say("pad", p, { o }); } else if (o.k === "ramp") { if (p.spin <= 0 && p.v > this.L.top * .45) { p.air = AIR; p.drift = 0; p.v = Math.max(p.v, this.L.top * .96); this.say("jump", p, { o }); } } else if (o.k === "box") { o.off = this.t + 1.6; if (!p.item && p.roll <= 0) { p.roll = p.bot ? .4 : .75; } this.say("box", p, { o }); }
+        else if (o.k === "cone") { o.fly = { t: this.t, d: Math.sign(o.x - p.x) || 1 }; this.hurt(p, "cone", .6); } else if (o.k === "pool") { if (this.hurt(p, "pool", .95)) p.sv += (this.R() - .5) * 9; } }
+      for (const q of this.peels) if (!q.gone && !p.air && this.t - q.t > .35 && Math.abs(q.x - p.x) < 1.5 && q.z > z0 - 1.2 && q.z < p.z + 1.2 && !p.fin) { q.gone = true; if (p === this.me) this.tell("h", q.id); const by = q.by; this.say("peel", p, { id: q.id, by }); this.hurt(p, "peel", 1); } this.peels = this.peels.filter(q => !q.gone);
+      /* 느린 차: 뒤에서 박으면 콩, 바짝 붙어 스치면 덤 */
+      for (const c of this.T.cars) { const cz = this.car(c), d = cz - p.z; if (d < 5 && d > -3.2 && Math.abs(c.x - p.x) < 2.35 && !p.fin && !p.air) { if (d > 1.5) { const hard = p.v > c.v * 1.3; if (hard && p.safe <= 0) { this.say("crash", p, { c }); if (p.umb > 0) { p.umb = 0; } p.safe = .9; p.hits++; p.boost = 0; } p.v = Math.min(p.v, c.v * .92); } p.x += Math.sign(p.x - c.x || (this.R() - .5)) * .09; p.brush.delete(c); } else if (d < 3 && d > -3 && !p.air) { const e = Math.abs(c.x - p.x); if (!p.brush.has(c) || p.brush.get(c) > e) p.brush.set(c, e); } else if (d <= -3 && p.brush.has(c)) { const e = p.brush.get(c); p.brush.delete(c); if (e < 3.5 && p.v > c.v * 1.4 && !p.fin && p.spin <= 0) { this.push(p, .6); this.say("close", p, { c }); } } }
+    }
+    /* 카트끼리 부딪히면 옆으로 통, 뒤에 붙으면 바람을 덜 맞는다 */
+    bump(dt) {
+      const P = this.P; for (const p of P) { if (p.far || p.fin) continue; if (p.air) { p.draft = 0; continue; } let tail = false; for (const q of P) { if (p === q || q.out || q.air || q.nap) continue; const d = q.z - p.z, e = q.x - p.x; if (d > 3.5 && d < 20 && Math.abs(e) < 1.5) tail = true; if (Math.abs(d) < 3 && Math.abs(e) < 2.5) { const s = Math.sign(e || (p.i - q.i)) || 1, new1 = !(p.near[q.i] > this.t); p.near[q.i] = this.t + .8; p.sv -= new1 ? s * 5.5 : s * dt * 24; if (Math.abs(p.sv) > 7) p.sv = Math.sign(p.sv) * 7; if (d > 1.6 && p.v > q.v) p.v -= (p.v - q.v) * Math.min(1, dt * 5); if (new1 && this.t > 1.5) this.say("bump", p, { q }); } } p.draft = tail && p.v > this.L.top * .6 ? Math.min(1.2, p.draft + dt) : Math.max(0, p.draft - dt * 2); }
+    }
+    /* 컴퓨터 카트: 안쪽으로 돌고, 앞의 것을 피하고, 좋은 것은 줍는다 */
+    think(p, dt) {
+      if (p.fin) return { steer: clamp(-p.x * .3, -1, 1) }; if (this.t > .2 && this.t < .3 && p.luck === undefined) { p.luck = this.R(); if (p.luck < { easy: .15, normal: .4, hard: .7 }[this.lv]) return { steer: 0, use: true }; } p.wait -= dt; if (p.wait <= 0) { p.wait = .3 + this.R() * .25; const k = this.k(p.z + 34), S = this.T.things; let x = clamp(p.lane * .5 + Math.sign(k) * Math.min(3.4, Math.abs(k) * 900), -4.6, 4.6), best = 1e9; for (let i = p.next || 0; i < S.length && S[i].z < p.z + 46; i++) { const o = S[i]; if (o.z < p.z + 5 || p.got.has(i)) continue; const far = o.z - p.z, near = Math.abs(o.x - p.x); if ((["pad", "box", "ramp"].includes(o.k) || o.k === "bun" && !o.h) && near < far * .22 && far < best) { if (o.k === "bun" && this.R() < .4) continue; best = far; x = o.x; } }
+        const bad = [...S.slice(p.next || 0, (p.next || 0) + 14).filter(o => (o.k === "cone" || o.k === "pool") && !p.got.has(o.i)), ...this.peels].filter(o => o.z > p.z + 2 && o.z < p.z + 30), slow = this.T.cars.map(c => ({ z: this.car(c), x: c.x, w: 1.9 })).filter(c => c.z > p.z + 1 && c.z < p.z + 38); for (const o of [...bad, ...slow]) { const w = (o.w || 1) + 1.5; if (Math.abs(o.x - x) < w && this.R() < (this.lv === "easy" ? .8 : .93)) x = o.x + (o.x > 0 || o.x === 0 && p.x < 0 ? -1 : 1) * w; } p.aim = clamp(x, -5, 5); if (this.R() < .05) p.lane = (this.R() - .5) * 6;
+        if (this.R() < (this.lv === "hard" ? .1 : this.lv === "normal" ? .06 : .03) && Math.abs(this.k(p.z)) > .0015) this.push(p, .7); if (p.item) p.hold = (p.hold || 0) + 1; }
+      const back = this.P.some(q => q !== p && q.z < p.z - 2 && q.z > p.z - 26), use = p.item && p.hold > 3 && (p.item === "coffee" ? Math.abs(this.k(p.z + 20)) < .0022 : p.item === "peel" ? back || p.hold > 14 : p.item === "paper" || p.item === "meet" ? !!this.ahead(p) : true); if (use) p.hold = 0; return { steer: clamp(((p.aim || 0) - p.x) * .55 + this.k(p.z) * p.v * p.v * .56 / 8, -1, 1), use };
+    }
+
+    /* ── 배틀: 다른 기기의 사람 ── 받은 자리에서 그 속도로 계속 달린다고 보고, 새 자리가 오면 부드럽게 따라붙는다 */
+    glide(p, dt) {
+      if (p.out) return; for (const q of ["spin", "boost", "umb", "paper", "slow", "air"]) if (p[q] > 0) p[q] = Math.max(0, p[q] - dt); if (!p.net) { if (this.t > .3) { p.v = this.t < 4 ? Math.min(this.L.top * .95, p.v + 13 * dt) : Math.max(0, p.v - 16 * dt); p.nap = this.t > 5; p.z += p.v * dt; } return; } /* 소식이 한참 없으면 그 자리에 천천히 선다. 앞으로 혼자 흘러가지 않게 */ const n = p.net, age = this.t - n.at, late = Math.max(0, age - 2.4), easy = Math.exp(-late / .7), z = n.z + n.v * (Math.min(age, 2.4) + .7 * (1 - easy)), x = clamp(n.x + (n.sv || 0) * Math.min(age, .35), -WALL, WALL), gap = z - p.z; p.nap = age > 4; p.v = Math.max(0, n.v * easy + clamp(gap * 4, -26, 34)); if (Math.abs(gap) > 70) p.z = z; else p.z += p.v * dt; const go = clamp((x - p.x) * 7, -11, 11); p.x += go * dt; p.steer += (clamp((n.sv || 0) / 6, -1, 1) - p.steer) * Math.min(1, dt * 7); if (p.z > this.len + 60) p.z = this.len + 60;
+    }
+    /* 얼마나 떠 있는지(m) */
+    high(p) { const q = 1 - p.air / AIR; return p.air > 0 ? 14 * q * (1 - q) : 0; }
+    /* 배틀에서 남에게 알릴 일: 바나나를 깔았다(l), 밟았다(h), 서류를 보냈다(s), 회의를 불렀다(m), 맞았다(g). 소식 하나가 빠져도 되게 다음 번에도 같이 보낸다 */
+    tell(k, ...a) { if (!this.net) return; this.told.push([++this.en, k, ...a]); if (this.told.length > 4) this.told.shift(); this.hurry = true; }
+    hark(id, L) {
+      const p = this.P.find(q => q.id === id && q.far); if (!p || !Array.isArray(L) || L.length > 4) return; const S = p.heard || (p.heard = new Set()), num = v => typeof v === "number" && Number.isFinite(v), str = v => typeof v === "string" && v.length < 20;
+      for (const e of L) { if (!Array.isArray(e) || !Number.isInteger(e[0]) || S.has(e[0])) continue; S.add(e[0]); const [, k, a, b, c] = e, me = this.me;
+        if (k === "l" && str(a) && num(b) && num(c)) this.lay(clamp(b, 0, this.len), clamp(c, -WALL, WALL), a, p); else if (k === "h" && str(a)) { const q = this.peels.find(o => o.id === a); if (q) { this.peels = this.peels.filter(o => o !== q); this.say("peel", p, { id: a, by: q.by }); } }
+        else if (k === "s" && a === me.id && !me.fin) this.send(p, me); else if (k === "m" && me.z > p.z && !me.fin && this.foe(p, me)) this.send(p, me, "meet"); else if (k === "g" && a === me.id && c === 1) this.say(b === 1 ? "meet" : "paper", p, { from: me }); }
+    }
+    /* 보낼 것: 자리, 속도, 지금 상태(1 불꽃 2 우산 4 빙글 8 서류 16 점프 32 회의) */
+    pack() { const p = this.me, r = v => Math.round(v * 10) / 10; return [r(p.z), r(p.x), r(p.v), r(p.sv), (p.boost > 0 ? 1 : 0) + (p.umb > 0 ? 2 : 0) + (p.spin > 0 ? 4 : 0) + (p.paper > 0 ? 8 : 0) + (p.air > 0 ? 16 : 0) + (p.slow > 0 ? 32 : 0), p.fin ? Math.round(p.fin * 100) : 0, Math.round(this.t * 100) / 100]; }
+    hear(id, a) {
+      const p = this.P.find(q => q.id === id && q.far); if (!p || !Array.isArray(a) || a.length !== 7 || !a.every(v => typeof v === "number" && Number.isFinite(v))) return; const [z, x, v, sv, st, fin, at] = a; if (p.net && at < p.net.raw) return; /* 늦게 온 옛 소식 */ p.net = { z: clamp(z, -20, this.len + 200), x: clamp(x, -WALL, WALL), v: clamp(v, 0, 80), sv: clamp(sv, -10, 10), at: clamp(at, this.t - 1.5, this.t + .8), raw: at }; /* 보낸 때를 알아서, 오는 데 걸린 시간만큼 더 앞에 그린다 */
+      p.boost = st & 1 ? .6 : 0; p.umb = st & 2 ? 3 : 0; if (st & 4 && p.spin <= 0) p.spin = .7; if (st & 8) p.paper = 1; if (st & 32) p.slow = 1; if (st & 16 && !p.air) p.air = AIR * .8; if (fin > 0 && !p.fin) { p.fin = clamp(fin / 100, 20, TIME); this.say("finish", p); }
+    }
+  }
+  root.KART = { SEG, HALF, SOFT, WALL, TIME, ITEMS, LEVELS, ZONES, zone, track, rng, Race };
+})(typeof window === "undefined" ? globalThis : window);

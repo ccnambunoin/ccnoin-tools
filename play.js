@@ -57,7 +57,7 @@ window.PLAY = (() => {
   const any = L => L[Math.floor(Math.random() * L.length)], at = (kid, face) => { const i = MORE.indexOf(face); return `--c:${i < 0 ? Math.max(0, FACE.indexOf(face)) : i};--r:${Math.max(0, KID.indexOf(kid))}${i < 0 ? "" : ";--n:18;background-image:url(play/faces2.webp?v=6)"}`; };
   /* 배틀 한판(play-battle.html): 게임이 그 화면 안의 틀에서 열리면 문제 번호, 시작, 끝을 바깥이 정한다. 기록과 순위에는 남기지 않는다 */
   const duel = P.duel = (() => { try { return window.parent !== window && /[?&]battle\b/.test(location.search) && window.parent.BATTLE || null; } catch { return null; } })();
-  if (duel) { const s = document.createElement("script"); s.src = "play-rival.js?v=1"; document.head.append(s); } /* 상대방 화면 */
+  if (duel) { const s = document.createElement("script"); s.src = "play-rival.js?v=2"; document.head.append(s); } /* 상대방 화면 */
   /* 내 그림판만 작게 줄여 상대에게 보낼 그림으로. 판이 그림판이 아닌 게임은 PLAY.mini({w, h, draw})로 따로 그린다. 그리는 데 오래 걸리는 기기는 네 번에 한 번, 그래도 버거우면 여덟 번에 한 번만 */
   let film = null, wk = null, heavy = 0, skip = 0, last0 = "", busy0 = 0; const MIME = "image/jpeg", got = u => { last0 = u; busy0 = 0; };
   /* 그림판을 글자로 바꾸는 일은 옆 일꾼(play-shot.js)이 한다. 그래픽 칩을 기다리는 시간이 게임 화면을 붙잡지 않는다. 일꾼을 못 쓰는 기기는 전처럼 */
@@ -171,7 +171,7 @@ window.PLAY = (() => {
     /* 배틀: 지금 점수를 바깥에 알리고, 끝나면 다른 사람을 기다린다 */
     let told = 0; const now = () => { const g = window.GAME && window.GAME.game; return g ? Math.max(0, Math.round(solo ? g.tenths : g.score) || 0) : 0; };
     const bye = `<div class="acts out"><button class="btn" type="button" data-do="out">나가기</button></div>`; let away = 0;
-    const meet = () => { state = "ready"; P.calmDown(); P.cover(`${cast(game)}<div class="ttl"><h1>${game.title}</h1></div>${solo ? "" : `<p class="lvl">${P.LEVELS[lv]}</p>`}<ul class="how">${how()}</ul><p class="wait" role="status">선수 입장 중!</p>${bye}`, { out: () => duel.quit() }); P.tell("ready"); if (P.ranks) P.ranks(lv); };
+    const meet = () => { state = "ready"; P.calmDown(); P.cover(`${cast(game)}<div class="ttl"><h1>${game.title}</h1></div>${solo ? "" : `<p class="lvl">${duel.cup || P.LEVELS[lv]}</p>`}<ul class="how">${how()}</ul><p class="wait" role="status">선수 입장 중!</p>${bye}`, { out: () => duel.quit() }); P.tell("ready"); if (P.ranks) P.ranks(lv); };
     const over = ({ score, title, lines = [], bad = false, mood, say }) => {
       if (state === "end") return; state = "end"; clearInterval(told); P.calmDown(); P.sound(bad ? "end" : "win"); const v = Math.max(0, Math.round(score) || 0);
       P.cover(`<div class="cast one">${P.face(P.kid, mood || any(bad ? ["머쓱", "눈물폭포", "어질어질"] : ["별눈", "의기양양", "신남"]), "mid")}${P.pose(P.kid, any(bad ? ["걱정", "화이팅"] : ["쌍엄지", "쌍브이", "양손인사"]))}<b class="talk">${say || any(bad ? ["아깝다!", "다음 판이 있다!"] : ["나 좀 했다?", "이 정도면 1등?"])}</b></div><h1>${title}</h1><p class="big${solo ? " sec" : ""}">${N(v)}</p>${lines.slice(0, 1).map(l => `<p>${l}</p>`).join("")}<p class="wait" role="status">다른 선수 기다리는 중!</p>${bye}`, { out: () => duel.quit() }, bad ? "bad" : "", 700);
@@ -208,7 +208,7 @@ window.PLAY = (() => {
     q.addEventListener("click", () => pause("quit")); document.addEventListener("contextmenu", e => { if (state === "play") e.preventDefault(); });
     /* 다른 앱에 다녀오거나 하면 브라우저가 그림판을 비웠다가 돌려주는 때가 있다. 돌려받으면 그림을 전부 다시 그린다(그냥 두면 판이 텅 빈 채로 시간만 간다) */
     let mend = 0; document.addEventListener("contextrestored", () => { clearTimeout(mend); mend = setTimeout(() => { if (P.redraw) P.redraw(); dispatchEvent(new Event("resize")); }, 60); }, true);
-    document.addEventListener("visibilitychange", () => { if (duel) { if (SN && state === "play") document.hidden ? SN.hush() : SN.again(); /* 끝까지 버티는 게임을 숨겨 놓고 자리를 비우면 모두가 기다리게 된다 */ clearTimeout(away); if (solo && document.hidden && (state === "play" || state === "count")) away = setTimeout(() => P.halt("자리 비움!"), 15000); return; } if (!document.hidden) return; if (state === "play") pause("away"); else if (state === "count") { if (cancel) cancel(); if (back) { state = "play"; pause("away"); } else ready(); } });
+    document.addEventListener("visibilitychange", () => { if (duel) { if (SN && state === "play") document.hidden ? SN.hush() : SN.again(); /* 끝까지 버티는 게임을 숨겨 놓고 자리를 비우면 모두가 기다리게 된다 */ clearTimeout(away); if ((solo || game.away) && document.hidden && (state === "play" || state === "count")) away = setTimeout(() => P.halt("자리 비움!"), 15000); return; } if (!document.hidden) return; if (state === "play") pause("away"); else if (state === "count") { if (cancel) cancel(); if (back) { state = "play"; pause("away"); } else ready(); } });
     addEventListener("keydown", e => { if (e.key === "Escape") pause("quit"); });
     P.renew = () => { const m = cover && cover.querySelector(".mine"); if (m) m.innerHTML = mine(); crown(); }; wear("미소"); ready(); return { ready, end, pause, mine: P.renew, how() { const h = cover && cover.querySelector(".how"); if (h) h.innerHTML = how(); }, kids: () => game.kids || KID, get state() { return state; }, get level() { return state === "ready" ? lv : played; } };
   };

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>달려라 춘천 카트! | 쉬는 시간 게임</title>
+<meta name="theme-color" content="#7cc6f2">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="tool.css?v=7">
+<link rel="stylesheet" href="play-font.css?v=1">
+<link rel="stylesheet" href="play.css?v=12">
+<style>
+.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.rv canvas{position:absolute;inset:0;width:100%;height:100%}.rvg{--r:1.15}.gh .time{min-width:3.6em}
+#use{position:absolute;z-index:3;right:max(16px,calc(50% - 470px));bottom:18px;width:108px;height:108px;padding:0;border:4px solid var(--ln);border-radius:50%;background:#fffdf6;color:var(--ink);font:400 1.0625rem/1 var(--font);box-shadow:0 6px 0 var(--ln);display:grid;place-items:center;touch-action:none}
+#use:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ln)}#use canvas{width:74px;height:74px;pointer-events:none;cursor:inherit}
+#use[data-on="0"]{background:rgba(255,253,246,.55);border-style:dashed;box-shadow:none}#use[data-on="1"]{background:#ffe14d;animation:hop .5s cubic-bezier(.3,1.6,.5,1)}
+#use span{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);padding:3px 9px;background:var(--ln);color:#fff;border-radius:10px;white-space:nowrap}#use[data-on="0"] span{display:none}
+#go2{position:absolute;inset:auto 0 26px;z-index:2;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none;transition:opacity .4s}#go2 i{width:76px;height:76px;border-radius:50%;background:rgba(255,253,246,.7);border:4px solid var(--ln);display:grid;place-items:center}#go2 i::after{content:"";width:20px;height:20px;border:solid var(--ln);border-width:0 0 8px 8px;transform:translateX(5px) rotate(45deg)}#go2 i+i::after{transform:translateX(-5px) rotate(225deg)}#go2.off{opacity:0}
+@media (max-width:620px){#use{right:50%;margin-right:-48px;width:96px;height:96px;bottom:22px}#use canvas{width:64px;height:64px}#go2 i{width:68px;height:68px}}
+@media (max-width:620px) and (max-height:680px){#use{width:74px;height:74px;margin-right:-37px;bottom:14px}#use canvas{width:50px;height:50px}#go2{bottom:14px}#go2 i{width:60px;height:60px}}@media (min-width:621px){#go2{padding-right:max(140px,calc(50% - 350px))}}
+@media (max-height:480px){#use{width:78px;height:78px;bottom:12px}#use canvas{width:52px;height:52px}#go2{bottom:12px}#go2 i{width:58px;height:58px}}
+@media (max-width:620px) and (max-height:480px) and (orientation:landscape){#use{right:14px;margin-right:0;width:66px;height:66px}#use canvas{width:44px;height:44px}#go2{padding:0 96px 0 14px}#go2 i{width:52px;height:52px}}
+</style>
+</head>
+<body class="game g-kart">
+<header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">0.0초</b><div class="sc"><strong id="score">1등</strong><span id="sub">복지관 앞</span></div></div></header>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="카트를 뒤에서 보며 달리는 화면. 왼쪽, 오른쪽 방향키로 움직이고 스페이스로 아이템을 씁니다."></canvas><div id="go2" class="off" aria-hidden="true"><i></i><i></i></div><button id="use" type="button" data-on="0" aria-label="아이템 쓰기" hidden><canvas width="148" height="148"></canvas><span></span></button></main>
+<div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로만 움직이면 돼!</p></div>
+<script src="play-sound.js?v=8"></script>
+<script src="play.js?v=15"></script>
+<script src="play-rank.js?v=15"></script>
+<script src="play-art.js?v=9"></script>
+<script src="play-kart-core.js?v=1"></script>
+<script src="play-kart-draw.js?v=1"></script>
+<script>
+(() => {
+  const D = KART, C = KDRAW, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), WHO = { dia: "디아", koni: "코니", ru: "루" }, duel = PLAY.duel, still = matchMedia("(prefers-reduced-motion:reduce)"), any = PLAY.any;
+  let thin = 1; /* 버거운 기기에서는 그림판을 조금 성기게 */ let who = duel ? duel.kid : Object.keys(WHO).includes(PLAY.read("who")) ? PLAY.read("who") : "dia", game = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1, keys = [], over = 0, fx = [], pops = [], big = null, shook = 0, slowly = 0, seenAt = {}; PLAY.kid = who;
+  const coarse = () => matchMedia("(pointer:coarse)").matches, fingers = new Map(), tip = s => { $("#tip").textContent = s; }, put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; W = w; H = h; dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.6e6 / (w * h))) * thin; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; C.size(w, h); if (flow && flow.state !== "play") paint(performance.now(), 0); };
+  PLAY.board = () => { const w = Math.min(W, H * 1.25); return [(W - w) / 2, 0, (W + w) / 2, H]; };
+
+  const idle = () => new D.Race(20261229, "easy", [{ id: "me", kid: who, hue: 0, nick: "나", me: true }]);
+  const paint = (t, dt) => {
+    if (!cv.width) return; const r = game || (idle.r = idle.r && idle.r.me.kid === who ? idle.r : idle()); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.save(); if (t - shook < 260 && !still.matches) g.translate(Math.sin((t - shook) / 14) * 7, Math.cos((t - shook) / 11) * 4);
+    fx = fx.filter(f => t - f.t < f.ms); C.draw(g, r, r.me, t, dt, fx); g.restore(); if (!game) return; const w = Math.min(W - 70, 560); C.strip(g, r, r.me, (W - w) / 2, 28, w); news(t); rise(t); behind(r, t);
+  };
+  /* 크게 뜨는 말은 한 번에 하나, 길을 가리지 않게 하늘에 */
+  const news = t => { if (!big) return; const q = (t - big.t) / big.ms; if (q >= 1) { big = null; return; } if (q < 0) return; const px = Math.min(58, W * .12) * (big.k || 1), s = q < .12 && !still.matches ? 1.5 - q / .12 * .5 : 1, y = Math.max(92, H * .19); g.save(); g.globalAlpha = q > .82 ? (1 - q) / .18 : 1; g.translate(W / 2, y); g.scale(s, s); g.lineJoin = "round"; C.word(g, big.s, 0, 0, px, big.c || "#fff", "Bagel Fat One", C.LN); if (big.sub) C.word(g, big.sub, 0, px * .86, px * .42, "#fff", "Jua", C.LN); g.restore(); };
+  const shout = (s, o = {}) => { const t = performance.now(); if (big && big.top && !o.top && t - big.t < big.ms) return; big = { t, ms: 1300, s, ...o }; };
+  const pop = (s, c = "#fff") => { pops.push({ t: performance.now(), s, c }); if (pops.length > 3) pops.shift(); };
+  const rise = t => { pops = pops.filter(p => t - p.t < 850); const m = game.me; if (!m.sx) return; pops.forEach((p, i) => { const q = (t - p.t) / 850; g.globalAlpha = q > .7 ? (1 - q) / .3 : 1; g.lineJoin = "round"; C.word(g, p.s, Math.max(70, Math.min(W - 70, m.sx)), m.sy - 4.6 * m.ss - 14 - q * 34 - i * 4, Math.min(30, W * .068), p.c, "Bagel Fat One", C.LN); }); g.globalAlpha = 1; };
+  /* 바로 뒤에 누가 붙었는지 */
+  const behind = (r, t) => { const m = r.me, q = r.P.filter(p => p !== m && !p.out && !p.fin && p.z < m.z - 3 && p.z > m.z - 26).sort((a, b) => b.z - a.z)[0]; if (!q || m.fin) return; const narrow = W <= 620 && H > W, off = m.sx + (q.x - m.x) * m.ss, tight1 = narrow || H < 460, room = Math.min(W / 2 - 34, narrow ? 104 : 96), x = tight1 && Math.abs(off - m.sx) < room ? m.sx + (q.x < m.x ? -room : room) : Math.max(40, Math.min(W - 40, off)), y = narrow ? m.sy + 4 : H - 34, /* 내 카트와 방향 단추를 가리지 않는 자리 */ n = 1 - (m.z - q.z) / 34, w = 40 + 16 * n + Math.sin(t / 90) * 2; C.ci(g, x, y, w * .62, "#fffdf6", 0); g.lineWidth = 3.4; g.strokeStyle = C.HUE[q.hue]; g.beginPath(); g.arc(x, y, w * .62, 0, 7); g.stroke(); C.head(g, q.kid, 0, x, y + 1, w * 1.2); };
+
+  /* ── 아이템 단추 ── */
+  const US = $("#use"), ug = US.firstElementChild.getContext("2d"); let held = "?"; const hand = t => { const m = game.me, k = m.roll > 0 ? D.ITEMS[Math.floor(t / 90) % 5] : m.item, key = (m.roll > 0 ? "~" : "") + k; if (key === held) return; held = key; ug.clearRect(0, 0, 148, 148); if (k) ug.drawImage(C.icon(k), 0, 0, 148, 148); US.dataset.on = m.item && !m.roll ? 1 : 0; US.lastElementChild.textContent = m.item && !m.roll ? coarse() ? "콕!" : "스페이스" : ""; };
+  let press = false; US.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); press = true; }); US.addEventListener("click", e => { if (e.detail === 0) press = true; });
+
+  const tenth = v => (Math.floor(v * 10) / 10).toFixed(1), hud = () => { const r = game, m = r && r.me; put($("#time"), tenth(r ? m.fin || r.t : 0) + "초"); put($("#score"), `${r ? m.rank : 1}등`); put($("#sub"), r ? r.zone[2] : "복지관 앞"); $("#bar").style.transform = `scaleX(${r ? Math.min(1, Math.max(0, m.z / r.len)) : 0})`; };
+  const by = p => p.nick + (/[가-힣]$/.test(p.nick) && (p.nick.charCodeAt(p.nick.length - 1) - 44032) % 28 ? "이" : "가"), SPIN = { cone: ["콰당!", "고깔 조심!"], pool: ["미끄덩!", "물웅덩이 조심!"], peel: ["어질어질~", "바나나였어!"] };
+  /* 처음 두 판은 하는 법을 그때그때 알려 준다 */
+  let plays = 0; const once = (k, s) => { if (seenAt[k]) return false; seenAt[k] = 1; tip(s); return true; };
+  const react = (e, t) => {
+    const m = game.me, mine = e.p === m, near = !mine && Math.abs(e.p.z - m.z) < 60 && e.p.z > m.z - 4;
+    if (mine) {
+      if (e.k === "bun") { PLAY.sound("good", Math.min(11, m.bun)); if (m.bun === 10) { pop("붕어빵 만땅!", "#ffe14d"); } }
+      else if (e.k === "pad") { PLAY.sound("up"); pop("슝!", "#ffe14d"); } else if (e.k === "close") { PLAY.sound("near"); pop("아슬아슬!", "#ffb3c8"); PLAY.mood("메롱", 900); } else if (e.k === "quick") { PLAY.sound("vroom"); shout("출발 부스터!!", { c: "#ffe14d", k: .9 }); PLAY.mood("별눈", 1200); } else if (e.k === "jump") { PLAY.sound("up", 4); pop("날아라!", "#9fe6ff"); PLAY.mood("신남", 1100); } else if (e.k === "land") { PLAY.sound("stamp"); shook = t - 120; } else if (e.k === "spark") { PLAY.sound(e.n > 1 ? "ignite" : "sizzle"); if (e.n > 1) once("sp2", "주황 불꽃! 지금 떼면 최고!") || tip("지금이야! 손 떼!"); else once("sp", "불꽃이다! 손 떼면 부스터!") || tip("조금만 더 버텨!"); }
+      else if (e.k === "turbo") { PLAY.sound(e.n > 1 ? "rush" : "swish"); pop(e.n > 1 ? "슈우웅!!" : "슝!", e.n > 1 ? "#ffb347" : "#9fe6ff"); if (e.n > 1) PLAY.mood("신남", 1000); }
+      else if (e.k === "box") PLAY.sound("pop"); else if (e.k === "item") { PLAY.sound("gleam"); tip({ coffee: "커피 부스터! 쭉 뻗은 길에서!", peel: "바나나 껍질! 뒤에 깔아 줘!", paper: "서류 폭탄! 앞사람한테 슝!", umb: "우산! 한 번 막아 준다!", meet: "회의 소집! 앞사람 전부 느려진다!" }[e.item]); }
+      else if (e.k === "use") { PLAY.sound({ coffee: "coffee", peel: "swish", paper: "flurry", umb: "guard", meet: "dingdong" }[e.item]); if (e.item === "meet") pop("회의합시다!", "#ffe14d"); if (e.item === "coffee") { pop("커피 파워!", "#ffe14d"); PLAY.mood("별눈", 1200); } if (e.item === "peel") pop("휙~"); }
+      else if (e.k === "mail") pop("받아라, 서류!", "#fff"); else if (e.k === "paper") { PLAY.sound("paper"); shook = t; shout("서류 폭탄!!", { c: "#ff8f7a", sub: e.from ? `${by(e.from)} 보냈다!` : "" }); PLAY.mood("턱빠짐", 1600); }
+      else if (e.k === "meet") { PLAY.sound("dingdong"); shout("긴급 회의!!", { c: "#ff8f7a", sub: e.from ? `${by(e.from)} 불렀다!` : "" }); PLAY.mood("영혼가출", 1500); }
+      else if (e.k === "spin") { shook = t; PLAY.sound(e.why === "pool" ? "slosh" : "hurt"); const a = SPIN[e.why] || SPIN.cone; pop(a[0], "#ff9f8f"); tip(e.lost ? `${a[1]} 붕어빵 ${e.lost}개 떨어뜨렸다!` : a[1]); PLAY.mood("어질어질", 1200); }
+      else if (e.k === "block") { PLAY.sound("guard"); pop("막았다!", "#9fe6ff"); PLAY.mood("의기양양", 1200); } else if (e.k === "crash") { shook = t; PLAY.sound("wham"); pop("콩!", "#ff9f8f"); tip(`${{ van: "송영차", bun: "붕어빵 트럭", box: "택배차" }[e.c.kind]}는 옆으로 돌아가자!`); PLAY.mood("머쓱", 1000); }
+      else if (e.k === "bump") PLAY.sound("drop"); else if (e.k === "grass") { PLAY.sound("creak"); tip("길로 돌아와! 느려진다!"); }
+      else if (e.k === "pass") { PLAY.sound("find", 2); const sub = e.q ? `${e.q.nick} 제쳤다!` : ""; if (e.n === 1) shout("1등이다!!", { c: "#ffe14d", sub }); else shout(`${e.n}등으로!`, { sub }); PLAY.mood("의기양양", 1200); } else if (e.k === "passed") { tip(e.q ? any([`${by(e.q)} 앞질렀다! 따라잡자!`, `${e.q.nick} 꽁무니에 딱 붙어!`]) : "금방 따라간다!"); PLAY.sound("near"); }
+      else if (e.k === "finish") { PLAY.sound("gold"); shout(duel ? "도착!!" : `${m.rank}등!!`, { c: "#ffe14d", ms: 2600, k: 1.5, top: 1 }); /* 배틀은 모두 들어와 봐야 등수를 안다 */ party(t); PLAY.mood("별눈", 3000); }
+    } else if (e.k === "mail" && e.to === m) { shout("서류 폭탄 온다!", { c: "#ff8f7a", ms: 950, k: .8 }); PLAY.sound("boss"); } else if (e.k === "spin" && near) { PLAY.sound("near"); } else if (e.k === "finish") tip(`${e.p.nick} 도착!`);
+    if (e.k === "peel" && !mine && e.by === m) { shout("내 바나나 명중!", { c: "#ffe14d", k: .8 }); PLAY.sound("green"); PLAY.mood("배꼽웃음", 1400); } if (e.k === "paper" && !mine && e.from === m) { shout("서류 폭탄 명중!", { c: "#ffe14d", k: .8 }); PLAY.sound("green"); PLAY.mood("배꼽웃음", 1400); }
+  };
+  const party = t => { if (still.matches) return; const m = game.me; for (let i = 0; i < 40; i++) { const vx = Math.cos(i * 2.4) * (3 + i % 7), vy = 7 + i % 6, c = ["#ffd23f", "#e3301b", "#35b48c", "#5a9df0", "#ff8fb0"][i % 5]; fx.push({ t, ms: 1900, z: m.z + 6, get zz() { return 0; }, draw: (q, at, now) => { const s = (now - t) / 1000, a = at(m.z + 2, m.x + vx * s, Math.max(0, 2 + vy * s - 6 * s * s)); q.save(); q.translate(a[0], a[1]); q.rotate(i + s * 7); q.fillStyle = c; q.fillRect(-6, -4, 12, 8); q.restore(); } }); } fx.forEach(f => { Object.defineProperty(f, "z", { get: () => m.z + 4 }); }); };
+
+  /* 배틀: 내 자리와 방금 한 일을 숫자 몇 개로 알린다. 사람이 많을수록 띄엄띄엄 */
+  const GAP = [0, 1000, 200, 250, 400, 600, 850, 1100, 1450]; let sent = 0; const post = t => { if (!duel || !duel.pos || !game.net) return; const n = Math.min(8, game.P.filter(p => !p.out).length); if (t - sent < (game.hurry ? 150 : GAP[n])) return; sent = t; game.hurry = false; duel.score(total()); duel.pos(game.pack(), game.told); };
+  PLAY.pos = o => { if (!game || !o) return; game.hear(o.id, o.a); game.hark(o.id, o.e); };
+  /* 내가 먼저 들어오면 아직 달리는 사람을 따라가며 본다. 그림을 받지 않고 여기서 그대로 그린다 */
+  let eye = "", tv = null, tvAt = 0; const racing = () => game ? game.P.filter(p => p !== game.me && !p.fin && !p.out) : [], names = () => { const R = racing(); if (!tv) return; tv.hidden = !R.length; if (!R.length) return; if (!R.some(p => p.id === eye)) eye = R.sort((a, b) => b.z - a.z)[0].id; const key = R.map(p => p.id).sort().join() + eye, nav = tv.lastChild; if (tv.key !== key) { tv.key = key; const on = nav.contains(document.activeElement); nav.replaceChildren(...[...R].sort((a, b) => a.id < b.id ? -1 : 1).map(p => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.nick; b.dataset.id = p.id; b.setAttribute("aria-pressed", p.id === eye); if (p.team !== undefined) b.dataset.t = p.team; return b; })); nav.hidden = R.length < 2; if (on && nav.querySelector("[aria-pressed=true]")) nav.querySelector("[aria-pressed=true]").focus(); } const p = game.P.find(q => q.id === eye), f = tv.firstChild; put(f.querySelector("i"), String(p.rank)); put(f.querySelector("b"), p.nick); put(f.querySelector("strong"), `${Math.round(Math.min(1, p.z / game.len) * 100)}%`); };
+  const show = t => { if (!tv || !tv.isConnected || !game) return; const dt = Math.min(.1, (t - tvAt) / 1000); game.t += Math.max(0, (t - tvAt) / 1000 - .1); tvAt = t; for (let left = dt; left > 1e-4 && !game.done;) { const s = Math.min(left, 1 / 50); game.step(s, {}); left -= s; } game.events.length = 0; names(); if (!racing().length) return; const c = tv.querySelector("canvas"), w = c.clientWidth, h = c.clientHeight, k = Math.min(1.5, window.devicePixelRatio || 1); if (w && h) { if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } const q = c.getContext("2d"), p = game.P.find(o => o.id === eye); q.setTransform(k, 0, 0, k, 0, 0); C.size(w, h); C.draw(q, game, p, t, dt, []); C.strip(q, game, p, w * .1, 20, w * .8); } requestAnimationFrame(show); };
+  if (duel) { PLAY.rivals = L => { if (!game) return; L.forEach(p => { const o = game.P.find(q => q.id === p.id); if (!o || o.me || o.fin) return; if (p.d && p.s >= 1000) { o.fin = Math.min(D.TIME, D.TIME + 5 - (p.s - 1000) / 100); o.out = false; return; } /* 도착 소식을 자리보다 먼저 받았을 때 */ const off = !!(p.out || p.d); if (off && !o.out) tip(p.out ? `${o.nick} 나갔다!` : `${o.nick} 멈췄다!`); if (!off && o.out) tip(`${o.nick} 돌아왔다!`); o.out = off; /* 끊겼다가 돌아온 사람은 다시 길 위에 */ }); if (tv) names(); }; PLAY.watch = cover => { if (!game.me.fin) game.me.out = true; tv = document.createElement("div"); tv.className = "rvg"; tv.innerHTML = `<figure class="rv"><div class="sc0"><canvas></canvas></div><figcaption><i></i><b></b><strong></strong></figcaption></figure><nav aria-label="누구 구경할까"></nav>`; tv.lastChild.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) { eye = b.dataset.id; PLAY.sound("pop"); names(); } }); const w = cover.querySelector(".wait"); if (w) w.after(tv); eye = ""; names(); tvAt = performance.now(); requestAnimationFrame(show); }; }
+
+  let lastZone = "", slow = 0, snapAt = 0; const loop = t => {
+    if (flow.state !== "play") return; if (t - last < 9.3) { raf = requestAnimationFrame(loop); return; } /* 1초에 120번 그리는 화면에서는 두 번에 한 번만: 폰이 덜 뜨거워진다 */ const ms = t - last, dt = Math.min(.1, ms / 1000); last = t; const dir = keys.length ? keys[keys.length - 1] === "l" ? -1 : 1 : [...fingers.values()].pop() || 0;
+    if (duel && ms > 100) game.t += (ms - 100) / 1000; /* 화면을 숨겼다 와도 시계는 모두 똑같이 간다 */
+    /* 버거운 기기에서는 먼 곳을 덜 그리고, 다시 매끄러워지면 되돌린다 */ slow = slow * .97 + (ms > 25 ? .03 : 0); if (game.t > 2.5 && t - slowly > 1500) { if (slow > .5) { slowly = t; slow = .2; if (C.far > 46 || thin < .7) C.far -= 8; else { thin *= .8; fit(); } } else if (slow < .02 && C.far < 62 && t - slowly > 6000) { slowly = t; C.far += 4; } }
+    /* 혼자 할 때, 결승선 앞에서 나란히 붙으면 잠깐 느린 화면으로 */ const photo = !duel && !still.matches && !game.me.fin && game.len - game.me.z < 13 && game.P.some(p => p !== game.me && Math.abs((p.fin ? game.len : p.z) - game.me.z) < 5); if (photo && !snapAt) { snapAt = t; shout("사진 판정!!", { ms: 1200, k: .9, top: 1 }); PLAY.sound("gleam"); }
+    for (let left = photo ? dt * .38 : dt; left > 1e-4;) { const s = Math.min(left, 1 / 50); game.step(s, { steer: dir, use: press }); press = false; left -= s; } game.events.splice(0).forEach(e => react(e, t)); post(t);
+    const z = game.zone; if (z[2] !== lastZone || z[1] !== lastZone.k) { if (lastZone && lastZone !== z[2]) { shout(z[2], { ms: 1500, k: .85, sub: { park: "꽃길만 달리자!", lake: "호수 바람 시원하다!", tunnel: "불빛 따라 쭉!", lego: "반쯤 왔다!", bridge: "노을 진다! 막판 스퍼트!", goal: "도착이 코앞이다!!" }[z[1]] }); } lastZone = z[2]; }
+    if (window.SND) SND.heat(Math.max(0, Math.min(1, game.me.z / game.len)), false); hand(t); hud(); paint(t, dt);
+    if (!over && (game.me.fin || game.done)) over = t; if (over && t - over > (game.me.fin ? 1900 : 700)) { finish(); return; } raf = requestAnimationFrame(loop);
+  };
+  /* 혼자 할 때는 등수에도 점수가 붙는다. 배틀은 들어온 차례가 곧 등수라 시간만 센다 */
+  const total = () => game.score + (duel || !game.me.fin ? 0 : [500, 250, 0][game.me.rank - 1] || 0);
+  /* 아슬아슬한 승부는 몇 초 차이였는지 말해 준다 */
+  const tight = m => { const L = game.P.filter(p => p !== m && p.fin && !p.out).map(p => [Math.abs(p.fin - m.fin), p]).sort((a, b) => a[0] - b[0])[0]; if (!L || L[0] > .6) return ""; const o = L[1], d = Math.max(.01, L[0]).toFixed(2); return m.fin <= o.fin ? `${o.nick}보다 딱 ${d}초 빨랐다!` : `${o.nick}한테 딱 ${d}초 졌다!`; };
+  const finish = () => {
+    if (flow.state !== "play" || !game) return; cancelAnimationFrame(raf); const m = game.me, n = m.rank, late = !m.fin, one = n === 1;
+    flow.end({ score: total(), title: late ? "시간 끝! 다 와 가는데!" : duel ? `${m.fin.toFixed(2)}초로 도착!!` : one ? "1등으로 도착!!" : `${n}등으로 도착!`, bad: late, mood: late ? "눈물폭포" : one || duel ? any(["별눈", "의기양양"]) : any(["웃음", "배꼽웃음"]), say: late ? "다음엔 꼭 들어가자!" : one || duel ? any(["나 카트 선수 할까?", "바람이 나를 밀었어!"]) : any(["간발의 차였어!", "부스터 한 번이면 됐는데!"]), lines: late ? [`${Math.round(m.z)}m까지 달렸다!`] : [duel ? "" : tight(m), `${duel ? "" : m.fin.toFixed(2) + "초, "}불꽃 부스터 ${game.turbo || 0}번, 붕어빵 ${m.bun}개`].filter(Boolean), copy: late ? undefined : `${n}등! ${m.fin.toFixed(2)}초` });
+  };
+  const settle = () => { if (over && flow.state === "play") finish(); }; $("#quit").addEventListener("click", settle, true); addEventListener("keydown", e => { if (e.key === "Escape") settle(); }, true); document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); }, true);
+
+  /* 손가락: 화면 왼쪽 반을 누르면 왼쪽, 오른쪽 반을 누르면 오른쪽. 누른 채 건너가도 된다 */
+  const side = e => { const b = stage.getBoundingClientRect(); return e.clientX - b.left < b.width / 2 ? -1 : 1; };
+  addEventListener("pointerdown", e => { if (flow.state !== "play" || e.button > 0 || e.target.closest("button,a,.cover")) return; e.preventDefault(); fingers.delete(e.pointerId); fingers.set(e.pointerId, side(e)); $("#go2").classList.add("off"); });
+  addEventListener("pointermove", e => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, side(e)); }); const up = e => fingers.delete(e.pointerId); addEventListener("pointerup", up); addEventListener("pointercancel", up); stage.addEventListener("contextmenu", e => e.preventDefault());
+  const key = (e, v) => { const k = { ArrowLeft: "l", a: "l", A: "l", ArrowRight: "r", d: "r", D: "r", "ㅁ": "l", "ㅇ": "r" }[e.key] || { KeyA: "l", KeyD: "r" }[e.code], hit = [" ", "ArrowUp", "Enter"].includes(e.key); if (!k && !hit || v && (e.ctrlKey || e.metaKey || e.altKey)) return; /* 떼는 것은 늘 듣는다. 안 그러면 눌린 채로 남는다 */ if (flow.state === "play" && !(e.target.closest && e.target.closest("button:not(#use)"))) e.preventDefault(); if (hit) { if (v && !e.repeat && flow.state === "play") press = true; return; } if (v && e.repeat && keys.includes(k)) return; keys = keys.filter(d => d !== k); if (v) keys.push(k); };
+  addEventListener("keydown", e => key(e, true)); addEventListener("keyup", e => key(e, false)); addEventListener("blur", () => { keys = []; fingers.clear(); });
+
+  PLAY.redraw = () => { C.fresh(); held = "?"; if (game) C.warm(game); }; /* 다른 앱에 다녀와서 그림이 지워졌을 때 */
+  const run = () => { last = performance.now(); cv.focus({ preventScroll: true }); raf = requestAnimationFrame(loop); };
+  const lineup = () => { if (duel) { const L = [...duel.all()].sort((a, b) => a.id < b.id ? -1 : 1); return L.map((p, i) => ({ id: p.id, nick: p.nick, kid: p.kid, team: p.team, hue: p.team === undefined ? i % 8 : p.team, me: !!p.me, far: !p.me })); } /* 팀전이면 카트가 팀 색 */ const o = PLAY.KID.filter(k => k !== who); return [{ id: "me", nick: WHO[who], kid: who, me: true }, ...o.map(k => ({ id: k, nick: WHO[k], kid: k }))].map((p, i) => ({ ...p, hue: i })); };
+  let flow = null; flow = PLAY.flow({
+    id: "kart", title: "달려라 춘천 카트!", away: true, cast: ["신남", "별눈", "메롱"], get kids() { const o = PLAY.KID.filter(k => k !== who); return [o[0], who, o[1]]; },
+    how: lv => [coarse() ? "화면 <b>왼쪽, 오른쪽</b>을 꾹 누르면 된다!" : "<b>← →</b> 로 달리고 <b>스페이스</b>로 아이템!", "굽은 길에서 <b>꺾은 채 버티면 불꽃!</b> 떼면 <b>부스터!</b>", "물음표 상자에서 <b>커피, 서류 폭탄, 회의 소집!</b>", { easy: "붕어빵을 모으면 점점 빨라진다!", normal: "붕어빵을 모으면 빨라진다! 고깔은 피하기!", hard: "더 빠르고 더 꼬불꼬불! 고깔도 많다!" }[lv]],
+    prepare(lv) { game = new D.Race(PLAY.seed(), lv, lineup()); C.far = 62; C.warm(game); over = 0; snapAt = 0; fx = []; pops = []; big = null; lastZone = ""; held = "?"; press = false; slow = 0; shook = 0; fingers.clear(); keys = []; seenAt = {}; US.hidden = false; $("#go2").classList.toggle("off", !coarse()); PLAY.calm = "미소"; tip(coarse() ? "출발! 뜨면 동그라미를 콕!" : "출발! 뜨면 바로 스페이스!"); fit(); hud(); hand(0); },
+    start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); game = null; US.hidden = true; $("#go2").classList.add("off"); fit(); hud(); }
+  });
+  const pickers = () => {
+    const how = document.querySelector(".cover .how"); if (!how || duel || document.querySelector(".who")) return;
+    how.insertAdjacentHTML("beforebegin", `<div class="who" role="group" aria-label="누구로 할까요">${PLAY.KID.map(k => `<button type="button" data-who="${k}" aria-pressed="${k === who}">${PLAY.face(k, "웃음")}${WHO[k]}</button>`).join("")}</div>`);
+    document.querySelector(".who").addEventListener("click", e => { const b = e.target.closest("[data-who]"); if (!b) return; who = PLAY.kid = b.dataset.who; PLAY.write("who", who); const ks = flow.kids(); document.querySelectorAll(".cast .fc").forEach((f, i) => { f.style.setProperty("--r", PLAY.KID.indexOf(ks[i])); }); document.querySelectorAll("[data-who]").forEach(x => x.setAttribute("aria-pressed", x === b)); PLAY.mood("웃음", 900); paint(performance.now(), 0); });
+  };
+  new MutationObserver(pickers).observe(document.body, { childList: true }); pickers();
+  addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); C.img.addEventListener("load", () => { if (flow.state !== "play") paint(performance.now(), 0); });
+  if (document.fonts) Promise.all([document.fonts.load(`20px "Jua"`, "춘천남부노인복지관공지천의암호레고랜드앞소양교송영차붕어빵택배카페서점꽃집분식"), document.fonts.load(`40px "Bagel Fat One"`, "출발!도착?급")]).then(() => { C.fresh(); held = "?"; if (flow.state !== "play") fit(); }, () => {});
+  window.GAME = { get game() { return game; }, flow, core: D, draw: C };
+})();
+</script>
+</body>
+</html>
