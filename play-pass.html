@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=10">
+<link rel="stylesheet" href="play.css?v=11">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* 책상 하나. 위에는 확인할 것, 가운데 서류, 아래 단추 두 개. 서류에서 이상한 곳을 직접 짚으면 빨간펜.
@@ -111,11 +111,11 @@ body.g-pass .pile{display:none}
 <div class="pick2"><div class="flames" id="flames" aria-hidden="true"></div><button class="n" type="button" data-v="0"><b>← 반려</b><i>다음 서류</i></button><button class="y" type="button" data-v="1"><b>결재 쾅 →</b><i>다음 서류</i></button><div class="heat" id="heat" aria-hidden="true"></div></div>
 </div></main>
 <div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">이상한 데가 있으면 반려!</p></div>
-<script src="play-sound.js?v=6"></script>
-<script src="play.js?v=13"></script>
-<script src="play-rank.js?v=12"></script>
+<script src="play-sound.js?v=7"></script>
+<script src="play.js?v=14"></script>
+<script src="play-rank.js?v=13"></script>
 <script src="play-art.js?v=8"></script>
-<script src="play-crowd.js?v=7"></script>
+<script src="play-crowd.js?v=8"></script>
 <script src="play-pass-core.js?v=5"></script>
 <script>
 (() => {
@@ -230,6 +230,11 @@ body.g-pass .pile{display:none}
     const s = [[20, 150], [214, 118], [120, 190], [230, 212]][d.no % 4]; return `${who}<b class="nm">${D.NAME[d.who]}</b>${d.rush ? `<b class="rb">급행! 빠르면 두 배<i></i></b>` : d.clock ? `<b class="rb ck">${PLAY.CLOCK}맞히면 +${D.MORE}초!</b>` : ""}<div class="hd"><h2>${d.title}</h2><div class="sgn"><div data-f="sign"><b>담당</b><i>${d.sign ? line(d.no) : ""}</i></div><div data-f="sign2"><b>검토</b><i>${line(d.no + 1)}</i></div><div data-f="mine"><b>결재</b><i>쾅!</i></div></div></div>${o.join("")}${d.stain ? `<svg class="stain" data-f="stain" style="left:${s[0]}px;top:min(${s[1]}px,calc(var(--h) - 112px))" viewBox="0 0 86 86" aria-label="커피 자국">${STAIN}</svg>` : ""}`;
   };
   /* 지금 보는 서류에 있는 칸만 귀띔한다 */ PLAY.hint = () => { const d = game && game.doc; if (!d) return PLAY.any(HINT.blank); const no = { clip: !d.clip, calc: !(d.items || d.men || d.bus), han: !d.han, dup: !d.items, priv: !d.call }; return PLAY.any(HINT[PLAY.any(game.lv.look.filter(k => !no[k]))]); };
+  /* 상대에게 보내는 작은 화면: 서류 한 장과 처리한 장수. 내용은 안 보낸다(답이 되니까) */
+  PLAY.mini = () => ({ w: 200, h: 200, draw: g => {
+    g.fillStyle = "#d9a066"; g.fillRect(0, 0, 200, 200); if (!game) return; const n = game.right + game.wrong; g.lineWidth = 3; g.strokeStyle = "#4a2c17"; g.save(); g.translate(100, 84); g.rotate([-.05, .03, -.02, .06][n % 4]); g.fillStyle = "#fff"; g.fillRect(-56, -70, 112, 140); g.strokeRect(-56, -70, 112, 140); g.fillStyle = ["#e3301b", "#2f5fb5", "#2f9e5b"][n % 3]; g.fillRect(-42, -56, 50, 10); g.fillStyle = "#d8c7b2"; for (let i = 0; i < 6; i++) g.fillRect(-42, -32 + i * 16, 52 + (n * 7 + i * 13) % 32, 6); g.restore();
+    g.fillStyle = "#fffdf6"; g.fillRect(16, 162, 168, 32); g.strokeRect(16, 162, 168, 32); g.textAlign = "center"; g.font = '20px "Jua",sans-serif'; g.fillStyle = "#2f7a45"; g.fillText("맞음 " + game.right, 58, 185); g.fillStyle = "#c4260f"; g.fillText("틀림 " + game.wrong, 142, 185);
+  } });
   PLAY.board = () => PLAY.box(room); PLAY.calm = "미소";
   const cur = () => desk.querySelector(".doc:not(.gor):not(.gol)");
   const banner = (t, cls = "") => { room.querySelectorAll(".ban").forEach(e => e.remove()); const e = document.createElement("b"); e.className = "ban " + cls; e.textContent = t; e.setAttribute("aria-hidden", "true"); room.append(e); setTimeout(() => e.remove(), 1150); };

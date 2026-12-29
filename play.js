@@ -57,6 +57,19 @@ window.PLAY = (() => {
   const any = L => L[Math.floor(Math.random() * L.length)], at = (kid, face) => { const i = MORE.indexOf(face); return `--c:${i < 0 ? Math.max(0, FACE.indexOf(face)) : i};--r:${Math.max(0, KID.indexOf(kid))}${i < 0 ? "" : ";--n:18;background-image:url(play/faces2.webp?v=6)"}`; };
   /* 배틀 한판(play-battle.html): 게임이 그 화면 안의 틀에서 열리면 문제 번호, 시작, 끝을 바깥이 정한다. 기록과 순위에는 남기지 않는다 */
   const duel = P.duel = (() => { try { return window.parent !== window && /[?&]battle\b/.test(location.search) && window.parent.BATTLE || null; } catch { return null; } })();
+  if (duel) { const s = document.createElement("script"); s.src = "play-rival.js?v=1"; document.head.append(s); } /* 상대방 화면 */
+  /* 내 그림판만 작게 줄여 상대에게 보낼 그림으로. 판이 그림판이 아닌 게임은 PLAY.mini({w, h, draw})로 따로 그린다. 그리는 데 오래 걸리는 기기는 네 번에 한 번, 그래도 버거우면 여덟 번에 한 번만 */
+  let film = null, wk = null, heavy = 0, skip = 0, last0 = "", busy0 = 0; const MIME = "image/jpeg", got = u => { last0 = u; busy0 = 0; };
+  /* 그림판을 글자로 바꾸는 일은 옆 일꾼(play-shot.js)이 한다. 그래픽 칩을 기다리는 시간이 게임 화면을 붙잡지 않는다. 일꾼을 못 쓰는 기기는 전처럼 */
+  const crew = () => { if (wk === null) try { if (!window.OffscreenCanvas) throw 0; wk = new Worker("play-shot.js?v=1"); wk.onmessage = e => { if (e.data) got(e.data); else { wk = false; busy0 = 0; } }; wk.onerror = () => { wk = false; busy0 = 0; }; } catch { wk = false; } return wk; };
+  P.shot = big => {
+    if (!duel || heavy > 8 || document.hidden) return ""; const sendNow = last0; last0 = ""; const t0 = performance.now(); if (busy0 && t0 - busy0 < 3000 || skip-- > 0) return sendNow; const m = P.mini && P.mini(), st = $(".stage"), b = m ? [0, 0, m.w, m.h] : P.board && P.board(); if (!b) return sendNow; const w = b[2] - b[0], h = b[3] - b[1]; if (!(w > 20 && h > 20)) return sendNow;
+    const S = big ? 300 : 176, k = Math.min(S / w, S / h), W = Math.round(w * k), H = Math.round(h * k), far = !m && crew(); if (!film || film.far !== !!far) { film = far ? new OffscreenCanvas(W, H) : document.createElement("canvas"); film.far = !!far; film.g = film.getContext("2d", m ? { willReadFrequently: true } : undefined); /* 따로 그리는 그림은 그래픽 칩을 거치지 않는다 */ }
+    if (film.width !== W || film.height !== H) { film.width = W; film.height = H; } const g = film.g; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#fff3dc"; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = "medium";
+    try { if (m) { g.scale(k, k); m.draw(g); } else { const s = st.getBoundingClientRect(); st.querySelectorAll("canvas").forEach(c => { const r = c.getBoundingClientRect(); if (r.width > 20 && c.width) g.drawImage(c, (r.left - s.left - b[0]) * k, (r.top - s.top - b[1]) * k, r.width * k, r.height * k); }); } busy0 = t0;
+      if (far) { const p = film.transferToImageBitmap(); wk.postMessage({ p, t: MIME }, [p]); } else film.toBlob(f => { if (!f) { busy0 = 0; return; } const R = new FileReader(); R.onload = () => got(String(R.result)); R.onerror = () => { busy0 = 0; }; R.readAsDataURL(f); }, MIME, .42); } catch { heavy = 9; return ""; }
+    const ms = P.shotMs = performance.now() - t0; if (ms > 16) { heavy = Math.min(8, heavy + 1); skip = heavy > 3 ? 7 : 3; } else if (heavy) heavy = Math.max(0, heavy - .5); return sendNow;
+  };
   P.seed = () => duel ? duel.seed >>> 0 : (Math.random() * 4294967296) >>> 0;
   P.rnd = () => { if (!duel) return Math.random; let a = duel.seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   P.any = any; P.KID = KID; P.FACE = FACE; P.MOREF = MORE; P.at = at; P.kid = "dia"; /* kid: 아래 말풍선에서 말하는 캐릭터 */
@@ -162,7 +175,7 @@ window.PLAY = (() => {
     const over = ({ score, title, lines = [], bad = false, mood, say }) => {
       if (state === "end") return; state = "end"; clearInterval(told); P.calmDown(); P.sound(bad ? "end" : "win"); const v = Math.max(0, Math.round(score) || 0);
       P.cover(`<div class="cast one">${P.face(P.kid, mood || any(bad ? ["머쓱", "눈물폭포", "어질어질"] : ["별눈", "의기양양", "신남"]), "mid")}${P.pose(P.kid, any(bad ? ["걱정", "화이팅"] : ["쌍엄지", "쌍브이", "양손인사"]))}<b class="talk">${say || any(bad ? ["아깝다!", "다음 판이 있다!"] : ["나 좀 했다?", "이 정도면 1등?"])}</b></div><h1>${title}</h1><p class="big${solo ? " sec" : ""}">${N(v)}</p>${lines.slice(0, 1).map(l => `<p>${l}</p>`).join("")}<p class="wait" role="status">다른 선수 기다리는 중!</p>${bye}`, { out: () => duel.quit() }, bad ? "bad" : "", 700);
-      P.tell("end", { cover, bad, best: false }); if (P.ranks) P.ranks(played, cover); duel.done(v);
+      P.tell("end", { cover, bad, best: false }); if (P.ranks) P.ranks(played, cover); if (P.watch) P.watch(cover); duel.done(v);
     };
     if (duel) { P.go = () => { if (state === "ready") begin(); }; P.halt = title => { if (state === "count") { if (cancel) cancel(); over({ score: 0, title, bad: true }); } else if (state === "play") { const v = now(); game.pause(); over({ score: v, title }); } }; }
     const ready = () => {

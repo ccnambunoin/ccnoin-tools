@@ -71,6 +71,7 @@ window.SND = (() => {
     /* 냠, 바삭, 꿀꺽, 삐걱 */
     munch: (t, n = 0) => { const k = (n % 2) * 40; tone({ f: 250 + k, f1: 150 + k, t, len: .07, vol: .2, type: "triangle" }); hiss({ t: t + .02, len: .05, vol: .09, type: "lowpass", f: 1300 }); },
     crunch: (t, n = 0) => { [0, .028, .06].forEach((a, i) => hiss({ t: t + a, len: .034, vol: .24 - i * .05, f: 3400 + (n % 3) * 500 - i * 700, q: 1.3 })); tone({ f: 210, f1: 120, t, len: .06, vol: .14, type: "triangle" }); },
+    heart: t => { thud(t, .5, 92, .13); thud(t + .17, .36, 78, .13); }, roll: t => { for (let i = 0; i < 12; i++) hiss({ t: t + i * .05, len: .04, vol: .05 + i * .006, f: 1700, q: .8 }); }, /* 두근두근, 두구두구 */
     gulp: t => { tone({ f: 210, f1: 460, t, len: .08, vol: .22 }); tone({ f: 420, f1: 170, t: t + .09, len: .12, vol: .24 }); },
     creak: t => { [0, .05, .1, .15].forEach((a, i) => tone({ f: 300 + i * 46, f1: 340 + i * 46, t: t + a, len: .055, vol: .09, type: "sawtooth", lp: 1500 })); },
     /* 택배 뜯어라!: 글쇠마다 다른 음(누르는 대로 가락이 된다), 테이프 북, 쾅, 뽁, 손이 꼬였다 */

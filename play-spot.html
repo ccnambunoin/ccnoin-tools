@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=10">
+<link rel="stylesheet" href="play.css?v=11">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 /* ── 안내줄 ── 높이를 못 박는다. 글이 길어지거나 점이 많아져도 그림이 커졌다 작아졌다 하지 않게 */
@@ -98,19 +98,19 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><div class="rooms" id="rooms" aria-hidden="true"></div><div class="rays" aria-hidden="true"></div><div class="album" id="album" aria-hidden="true"></div><div class="spot" id="spot"><div class="pane" data-p="0"><canvas></canvas></div><div class="pane" data-p="1"><canvas></canvas></div></div></main>
 <div class="mas"><button class="aid" id="aid" type="button"><span class="chip"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M19 19l8 8" stroke="#4a2c17" stroke-width="6" stroke-linecap="round"/><circle cx="12" cy="12" r="8.5" fill="#eaf8ff" stroke="#4a2c17" stroke-width="3.6"/><path d="M7.500 11q1-4 5-4" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/></svg><span>돋보기</span><b id="aidn">2</b></span><i class="fc" data-mas="ru" aria-hidden="true"></i></button><p class="tip" id="tip" aria-live="polite"></p></div>
-<script src="play-sound.js?v=6"></script>
-<script src="play.js?v=13"></script>
-<script src="play-rank.js?v=12"></script>
+<script src="play-sound.js?v=7"></script>
+<script src="play.js?v=14"></script>
+<script src="play-rank.js?v=13"></script>
 <script src="play-art.js?v=8"></script>
-<script src="play-crowd.js?v=7"></script>
+<script src="play-crowd.js?v=8"></script>
 <script src="play-spots.js?v=4"></script>
-<script src="play-spot-core.js?v=8"></script>
+<script src="play-spot-core.js?v=9"></script>
 <script>
 (() => {
   const S = SPOT, $ = s => document.querySelector(s), box = $("#spot"), panes = [...document.querySelectorAll(".pane")], stage = $("#stage"), rooms = $("#rooms"), album = $("#album"), aidB = $("#aid"), tipE = $("#tip");
   const NUM = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"], SOLO = SPOTS.filter(p => p.use === "solo"), still = matchMedia("(prefers-reduced-motion:reduce)").matches, any = PLAY.any;
   let only = SOLO.some(p => p.id === PLAY.read("spotOnly")) ? PLAY.read("spotOnly") : "", mixed = null; /* only: 한 그림만 고르면 그 그림 이름. mixed: 지금 화면에 섞어 놓은 두 장 */
-  let game = null, clock = null, eye = null, wait = null, phase = "off", raf = 0, slip = null, load = 0, tick = 0, down = null, run = 0, tour = null, openAt = 0; const seen = {}; /* eye: 이 그림을 실제로 본 시간(틀려서 깎인 시간은 빼고). seen: 난이도마다 따로, 저장이 막혀도 창을 닫을 때까지는 기억한다 */
+  const co = !!(PLAY.duel && PLAY.duel.co); /* 배틀 팀전: 팀이 같은 그림을 같이 찾는다 */ let game = null, clock = null, eye = null, wait = null, phase = "off", raf = 0, slip = null, load = 0, tick = 0, down = null, run = 0, tour = null, openAt = 0; const seen = {}; /* eye: 이 그림을 실제로 본 시간(틀려서 깎인 시간은 빼고). seen: 난이도마다 따로, 저장이 막혀도 창을 닫을 때까지는 기억한다 */
   let film = [], shots = [], nudged = 0, drain = null, glow = null, keepW = null, side = 0, fresh = -1; /* film: 미리 섞어 둔 그림, shots: 끝낸 그림의 작은 사진, drain: 남은 시간이 점수로 바뀌는 중, glow: 돋보기가 비추는 자리, fresh: 방금 찾은 곳 */
   /* 새 소리가 아직 없으면 있는 소리로 */
   const snd = (k, alt, n) => { const has = window.SND && SND.names.includes(k); if (has || alt) PLAY.sound(has ? k : alt, n); };
@@ -198,7 +198,7 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
       const cv = e.firstChild, from = mixed[flip && !side ? 1 : side], src = D / z * from.width / w, X = s.x * from.width / 100 - src / 2, Y = s.y * from.height / 100 - src / 2 + src * .05; cv.width = cv.height = Math.round(D * dpr); const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(from, X, Y, src, src, 0, 0, cv.width, cv.height);
     });
   };
-  const pass = () => { if (phase === "show" && flow.state === "play" && wait) wait.sum += 1e5; };
+  const pass = () => { if (phase === "show" && flow.state === "play" && wait) { if (co && wait.left > 0) tell("go"); wait.sum += 1e5; } };
 
   /* ── 안내줄 ── 여러 길이로 주면 칸에 들어가는 것을 쓴다. 칸의 높이는 바뀌지 않는다 */
   const over = () => { const b = tipE.getBoundingClientRect(), L = [...tipE.children].map(e => e.getBoundingClientRect()); return tipE.scrollWidth > tipE.clientWidth + 1 || L.some(r => r.top < b.top + 6 || r.bottom > b.bottom - 4 || r.left < b.left + 5 || r.right > b.right - 5); };
@@ -231,7 +231,8 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
     const my = ++load, f = develop(game.at), go = L => {
       mixed = L; panes.forEach(p => p.classList.remove("wait")); phase = "find"; openAt = performance.now(); lay(); marks(); if (!PLAY.duel) PLAY.write(PLAY.key("spotSeen", game.level), seen[game.level] = game.look()); else game.look(); if (flow.state === "play") { clock.run(); eye.run(); }
       if (!keepW) keepW = { key: innerWidth + "x" + innerHeight, row: box.classList.contains("row"), w: parseInt(box.style.getPropertyValue("--w")) };
-      const n = NUM[game.size]; say(game.only && game.at ? [`같은 그림인데 이번엔 딴 데 ${n} 군데!`] : [`${game.pic.title}! 틀린 데 ${n} 군데!`, `${game.pic.title}! ${n} 군데!`], true); hud(); mode();
+      const n = NUM[game.size]; say(co ? [`다 같이! 틀린 데 ${n} 군데!`] : game.only && game.at ? [`같은 그림인데 이번엔 딴 데 ${n} 군데!`] : [`${game.pic.title}! 틀린 데 ${n} 군데!`, `${game.pic.title}! ${n} 군데!`], true); hud(); mode();
+      if (co) { if (game.fill(game.kept[game.at]).length) marks(); if (!game.left) close(); } /* 우리 팀이 먼저 와서 찾아 둔 곳 */
       const next = game.at + 1; if (next < game.order.length) setTimeout(() => { if (my === load && game) develop(next); }, 900);
     };
     if (f.ok) { go(f.ok); return; }
@@ -266,6 +267,19 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
   aidB.addEventListener("click", () => { help(); aidB.blur(); });
   addEventListener("keydown", e => { if (e.repeat || !can() || !/^[hㅗ]$/i.test(e.key) || e.target.closest && e.target.closest("button,a,input,select")) return; e.preventDefault(); help(); });
 
+  /* ── 팀이 같이 찾기(배틀 팀전) ── 내가 찾은 곳은 팀원에게, 팀원이 찾은 곳은 내 그림에도 */
+  const tell = (k, o = {}) => PLAY.duel.tell({ k, n: game.at, i: 0, f: game.mask, c: 0, ...o });
+  PLAY.finds = () => co && game ? game.mineAll : null;
+  PLAY.mate = o => {
+    if (!co || !game) return; if (o.k !== "go" && o.k !== "cut" && flow.state !== "play") { if (o.k === "all") game.all0(o.f, o.first); else game.mate(o); return; } if (flow.state !== "play") return; const s = stage.getBoundingClientRect();
+    if (o.k === "go") { if (phase === "show" && o.n === game.at && wait) wait.sum += 1e5; return; }
+    const L = o.k === "all" ? game.all0(o.f, o.first) : game.mate(o); if (o.k !== "all" && o.n !== game.at || phase !== "find") return; const nick = o.nick.replace(/[<>&"]/g, "");
+    if (o.k === "cut") { if (o.c) { clock.sum += o.c; PLAY.sound("bad"); say([`${nick} 헛손질! 모두 -${Math.round(o.c / 1000)}초`, `헛손질! 모두 -${Math.round(o.c / 1000)}초`]); } }
+    if (!L.length) return; if (glow && L.includes(glow.i)) glow = null; fresh = L[L.length - 1]; aids(); marks(); PLAY.sound("find", 1);
+    panes.forEach(p => { const r = p.getBoundingClientRect(), t = game.pic.spots[fresh]; PLAY.plus(clamp(r.left - s.left + r.width * t.x / 100, 60, s.width - 60), Math.max(40, r.top - s.top + r.height * t.y / 100 - 30), nick); });
+    if (!game.left) { close(); return; } mode(); say([`${nick} 하나 찾음! ${NUM[game.left]} 군데 남았다!`, `${nick} 하나 찾음!`, `${NUM[game.left]} 군데 남았다!`]);
+  };
+
   const finish = () => {
     phase = "off"; mode(); const n = game.total, E = game.ends, s1 = v => (v / 1000).toFixed(1) + "초", bad = n < game.hidden * .35;
     flow.end({ score: game.score, say: bad ? any(["눈 비비고 한 판 더!", "이번 판 진짜 매웠다…", "내 눈아, 일 좀 하자!"]) : "", mood: bad ? "영혼가출" : "", title: n === game.hidden ? "퍼펙트! 다 찾았다!" : n >= game.hidden * .6 ? "스테이지 클리어!" : "여기까지!", copy: `${PLAY.n(game.score)}점, ${game.hidden}군데 중 ${n}군데${game.hawks ? `, 매의 눈 ${game.hawks}번` : ""}`,
@@ -285,10 +299,10 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
       const g = game.gain, name = game.pic.spots[g.i].n || "여기", got = pickOf("got", GOT), left = game.left; fresh = g.i; if (g.plain) glow = null; aids(); marks(); PLAY.hit(++run); PLAY.mark(X, Y, true);
       const e = PLAY.plus(clamp(X, 46, s.width - 46), Math.max(40, Y - 34), "+" + g.sum); if (e && g.sum > g.pt) e.style.cssText += ";font-size:2.375rem!important;color:#ffe14d"; const k = clamp(panes[0].clientWidth / 420, .8, 1.35);
       if (g.star) { snd("shine", "coffee"); bits(X, Y, 11, 92 * k, true, 640); } else { PLAY.sound("find", run); bits(X, Y, g.hawk ? 9 : 6, 54 * k, false); } if (g.snap) snd("shutter", "clack"); if (g.lit) snd("hawk", "green"); PLAY.mood(g.star ? "별눈" : g.lit ? "버럭눈" : any(PLAY.GLAD));
-      if (!left) { close(); return; } mode();
+      if (co) tell("hit", { i: g.i }); if (!left) { close(); return; } mode();
       say(g.lit ? [`매의 눈 떴다!! 찾으면 <b>+${game.lv.hawk}</b> 더!`, "매의 눈 떴다!!"] : g.star ? [`${name}, 별 든 자리였다! <b>+${g.star}</b>`, `별 든 자리였다! <b>+${g.star}</b>`] : g.snap ? [`찰칵! ${name} 잡았다! <b>+${g.snap}</b>`, `찰칵! 찬스 성공 <b>+${g.snap}</b>`] : left === 1 ? pickOf("last", LAST1) : !game.hot && game.chain === S.NEED - 1 ? "빠르다! 하나만 더 빨리!" : [`${name}, ${got}`, got]); return;
     }
-    run = 0; slip = { t: performance.now(), x: cx, y: cy }; const cut = PLAY.fine(clock.left, game.lv.late), took = cut >= 1000 ? `-${Math.round(cut / 1000)}초` : "", lost = had > game.score ? `-${had - game.score}점` : "", no = pickOf("nope", NOPE); clock.sum += cut; PLAY.sound("bad"); PLAY.bad(X, Y); if (took) PLAY.plus(clamp(X, 40, s.width - 40), Math.max(30, Y - 34), took); say([[no, took, lost].filter(Boolean).join(" "), [no, took].join(" ")]); /* 멈추지 않고 바로 이어서 찾는다 */
+    run = 0; slip = { t: performance.now(), x: cx, y: cy }; const cut = PLAY.fine(clock.left, game.lv.late), took = cut >= 1000 ? `-${Math.round(cut / 1000)}초` : "", lost = had > game.score ? `-${had - game.score}점` : "", no = pickOf("nope", NOPE); clock.sum += cut; if (co) tell("cut", { c: Math.round(cut) }); PLAY.sound("bad"); PLAY.bad(X, Y); if (took) PLAY.plus(clamp(X, 40, s.width - 40), Math.max(30, Y - 34), took); say([[no, took, lost].filter(Boolean).join(" "), [no, took].join(" ")]); /* 멈추지 않고 바로 이어서 찾는다 */
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   /* 마우스는 누를 때, 손가락은 뗄 때 센다. 두 손가락으로 그림을 키우거나 밀면 누른 것으로 치지 않는다 */
@@ -301,8 +315,8 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
   const clean = () => { stage.querySelectorAll(".snapshot,.yay,.flash,.bit2").forEach(e => e.remove()); shots = []; film = []; glow = drain = tour = null; fresh = -1; panes.forEach(p => { p.classList.add("wait"); p.classList.remove("tilt", "b"); }); box.classList.remove("flip"); hang(); };
   const flow = PLAY.flow({
     id: "spot", rec: () => only ? "spotOne" : "", title: "틀린그림찾기", cast: ["썩소", "별눈", "턱빠짐"], kids: ["dia", "ru", "koni"],
-    how: k => { const v = S.LEVELS[k]; return [`그림 세 장! 한 장에 <b>${v.count[0]}군데</b>, <b>${v.time / 1000}초</b>!`, `하나에 <b>${v.pt}점</b>! 빨리 연달아 셋이면 <b>매의 눈 +${v.hawk}</b>!`, `막히면 <b>돋보기</b> 콕! 한 판에 ${NUM[v.aids]} 번!`, `헛손질하면 <b>-${v.late / 1000}초</b>, -${v.loss}점!`]; },
-    prepare(lv) { load++; game = PLAY.duel ? new S.Game(SOLO, null, PLAY.rnd(), "", lv) : new S.Game(SOLO, PLAY.read(PLAY.key("spotSeen", lv)) || seen[lv], Math.random, only, lv); mixed = null; keepW = null; clock = new PLAY.Clock(game.lv.time); eye = new PLAY.Clock(1e9); phase = "off"; run = 0; clean(); build(); develop(0).p.then(() => { if (game) game.all().forEach(f => { new Image().src = f; }); }, () => {}); aids(); tipE.textContent = ""; fit(); hud(); mode(); },
+    how: k => { const v = S.LEVELS[k]; return co ? [`우리 팀이 같은 그림을 <b>같이</b> 찾는다! 그림 세 장!`, `누가 찾든 모두에게 표시! 하나에 <b>${v.pt}점</b>!`, `다 찾으면 남은 시간도 점수! <b>먼저 다 찾는 팀</b>이 유리!`, `헛손질하면 우리 팀 모두 <b>-${v.late / 1000}초</b>!`] : [`그림 세 장! 한 장에 <b>${v.count[0]}군데</b>, <b>${v.time / 1000}초</b>!`, `하나에 <b>${v.pt}점</b>! 빨리 연달아 셋이면 <b>매의 눈 +${v.hawk}</b>!`, `막히면 <b>돋보기</b> 콕! 한 판에 ${NUM[v.aids]} 번!`, `헛손질하면 <b>-${v.late / 1000}초</b>, -${v.loss}점!`]; },
+    prepare(lv) { load++; game = PLAY.duel ? new S.Game(SOLO, null, PLAY.rnd(), "", lv) : new S.Game(SOLO, PLAY.read(PLAY.key("spotSeen", lv)) || seen[lv], Math.random, only, lv); mixed = null; keepW = null; clock = new PLAY.Clock(game.lv.time); eye = new PLAY.Clock(1e9); phase = "off"; run = 0; if (co) game.team(PLAY.duel.crew); clean(); build(); develop(0).p.then(() => { if (game) game.all().forEach(f => { new Image().src = f; }); }, () => {}); aids(); tipE.textContent = ""; fit(); hud(); mode(); },
     start() { if (!stage.querySelector(".fx")) PLAY.plus(-99, -99, ""); fit(); show(); loop(); },
     pause() { cancelAnimationFrame(raf); clock.stop(); eye.stop(); if (wait) wait.stop(); }, resume() { if (phase === "fail") show(); else if (phase === "find") { clock.run(); eye.run(); } else if (phase === "show") wait.run(); loop(); },
     stop() { cancelAnimationFrame(raf); load++; game = clock = eye = wait = mixed = null; phase = "off"; keepW = null; clean(); marks(); aids(); hud(); mode(); enter(0); tipE.textContent = ""; }
@@ -314,6 +328,8 @@ body[data-room=roof] :is(.gh,.mas){--sky:#8fcdf2}body[data-room=studio] :is(.gh,
     document.querySelector(".pick select").addEventListener("change", e => { only = e.target.value; PLAY.write("spotOnly", only); flow.mine(); });
   };
   new MutationObserver(chooser).observe(document.body, { childList: true }); chooser();
+  /* 상대에게 보내는 작은 화면: 찾은 자리를 보여 주면 답이 되니, 그림과 찾은 개수만 */
+  PLAY.mini = () => ({ w: 260, h: 230, draw: g => { if (mixed) g.drawImage(mixed[0], 0, 0, 260, 196); if (!game) return; const n = game.size, k = Math.min(24, 250 / n); for (let i = 0; i < n; i++) { g.beginPath(); g.arc(130 + (i - (n - 1) / 2) * k, 213, k * .36, 0, 7); g.fillStyle = i < game.found.size ? "#2f9e5b" : "#fff"; g.fill(); g.lineWidth = 3; g.strokeStyle = "#4a2c17"; g.stroke(); } } });
   PLAY.kid = "ru"; hang(); build(); panes.forEach(p => p.classList.add("wait")); PLAY.redraw = () => { if (!game) return; for (const k in film) if (film[k] && film[k].mix) film[k].mix(); if (mixed && film[game.at] && film[game.at].ok) mixed = film[game.at].ok; shots.forEach((s, i) => { const f = film[i]; if (f && f.ok) s.cv.getContext("2d").drawImage(f.ok[0], 0, 0, 260, 196); }); if (tour) tour.on = ""; lay(); marks(); }; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); aids();
   window.GAME = { say, over, GOT, get shots() { return shots; }, get game() { return game; }, get clock() { return clock; }, get eye() { return eye; }, get phase() { return phase; }, get glow() { return glow; }, get route() { return ROUTE; }, set route(v) { ROUTE = v; }, get aid() { return aidB; }, tags, inside, pin, build, enter, flow, core: S };
 })();

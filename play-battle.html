@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src wss://emlhxudunuceelbcxzlt.supabase.co; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=10">
+<link rel="stylesheet" href="play.css?v=11">
 <style>
 /* 배틀 한판: 문 앞(별명, 방 만들기, 번호로 들어가기) → 대기실(번호, 사람들, 게임 고르기) → 게임(틀 안) → 시상대 */
 body.look{min-height:100vh;min-height:100dvh;background:var(--mat)}[hidden]{display:none!important}
@@ -42,7 +42,7 @@ main.wrap{padding-top:26px!important;padding-bottom:48px}
 .duo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px;align-items:start}
 .folk{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.folk li{display:flex;align-items:center;gap:10px;min-height:58px;padding:2px 14px 2px 6px;background:#fff;border:3px solid var(--ln);border-radius:18px;font-size:1.25rem;line-height:1.2}.folk .fc{--s:62px}.folk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.folk .me{background:#ffef9c}.folk .off{opacity:.5}.folk em{flex:none;font-style:normal;font-size:1rem;padding:3px 9px;border-radius:10px;background:var(--ln);color:#fff}
 .folk .won{flex:none;display:flex;align-items:center;gap:4px;font:400 1.25rem/1 var(--title);color:var(--hot)}.folk .won svg{width:30px;height:auto}
-.folk.many{grid-template-columns:repeat(2,minmax(0,1fr))}.folk.many li{min-height:46px;font-size:1.0625rem;gap:5px;padding-right:9px;border-radius:15px}.folk.many .fc{--s:44px}.folk.many em{padding:2px 6px;font-size:.9375rem}.folk.many .won svg{width:22px}.folk.many .won{font-size:1.0625rem}
+.folk.many{grid-template-columns:repeat(2,minmax(0,1fr))}.folk.many li{min-height:46px;font-size:1.0625rem;gap:5px;padding-right:9px;border-radius:15px}.folk.many .fc{--s:44px}.folk.many{padding-top:6px}.folk.many li{position:relative}.folk.many em{position:absolute;right:10px;top:-11px;padding:2px 6px;font-size:.9375rem;line-height:1.1}.folk.many .won svg{width:22px}.folk.many .won{font-size:1.0625rem}
 .box h2 small{font:400 1.125rem/1 var(--font);color:var(--soft);margin-left:8px}
 .pics{margin:0 0 14px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pics button{position:relative;display:grid;grid-template-rows:auto 1fr;width:100%;height:100%;padding:0;border:3px solid var(--ln);border-radius:16px;overflow:hidden;background:#fff;color:var(--ink);cursor:pointer}.pics svg{display:block;width:100%;aspect-ratio:340/196;border-bottom:3px solid var(--ln)}.pics span{display:grid;place-items:center;padding:6px 4px;font-size:1.0625rem;line-height:1.2;text-wrap:balance}
 .pics [aria-pressed=true]{outline:5px solid var(--hot);outline-offset:-1px;background:#ffe14d}.pics [aria-pressed=true]::after{content:"✓";position:absolute;right:5px;top:5px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--hot);color:#fff;border:3px solid #fff;font-size:1.125rem;line-height:1}
@@ -62,10 +62,27 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 .tail{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 10px;width:100%}.tail li{display:flex;align-items:center;gap:8px;min-height:40px;padding:1px 12px;border:3px solid var(--ln);border-radius:14px;background:var(--page);font-size:1.0625rem}.tail i.k{font-style:normal;color:var(--hot)}.tail b{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.tail .me{background:#ffef9c}.tail .out,#now .out{color:var(--soft)}.tail .out{background:none;border-style:dashed}.tail .out.me{background:#ffef9c}
 .podium .acts{max-width:460px;width:100%;justify-self:center;position:sticky;bottom:10px;z-index:2}
 /* 일곱 명부터: 시상대를 줄이고 단추는 아래에 붙인다 */.podium.lots .in{gap:12px}.podium.lots h1{font-size:clamp(1.875rem,6vw,2.75rem)}.podium.lots .pod .ps{width:min(100%,128px)}.podium.lots .pod li.a .st{--h:116px}.podium.lots .pod li.b .st{--h:98px}.podium.lots .pod li.c .st{--h:90px}.podium.lots .acts{grid-template-columns:1fr 1fr;gap:8px;max-width:520px;padding:8px;background:var(--page);border:3px solid var(--ln);border-radius:26px}.podium.lots .acts:has(>:only-child){grid-template-columns:1fr}.podium.lots .acts .btn{min-height:54px;padding:4px 8px;font-size:1.125rem}
+/* 팀: 대기실에서는 팀마다 칸 하나 */
+.folk.bt{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.folk .crewb{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:7px 7px 8px;border-radius:18px;align-content:start;min-height:0;font-size:1.0625rem}.folk .crewb>b{text-align:center;font:400 1.125rem/1.2 var(--title);white-space:nowrap}.crewb.t0{background:#ffb3a6}.crewb.t1{background:#b5d0ff}.crewb.t2{background:#ffe27a}.crewb.t3{background:#b9e3b0}
+.crewb :is(button,div){display:flex;align-items:center;gap:4px;width:100%;min-height:44px;padding:0 8px 0 2px;border:0;border-radius:12px;background:#fff;color:var(--ink);font:400 1.0625rem/1.2 var(--font);text-align:left}.crewb button{cursor:pointer}.crewb button:hover{box-shadow:inset 0 0 0 3px var(--ln)}.crewb .me{background:#ffef9c}.crewb .fc{--s:40px;flex:none}@media (max-width:380px){.crewb .fc{--s:30px}}.crewb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crewb :is(button,div){position:relative}.folk .crewb em{position:absolute;right:6px;top:-9px;padding:2px 6px;font-size:.9375rem;line-height:1.1}.crewb small{padding:10px;text-align:center;font-size:1rem}
+.lv.tmv{grid-template-columns:repeat(4,1fr)}.tm{flex:none;padding:3px 10px;border:3px solid var(--ln);border-radius:12px;font:400 1.0625rem/1.2 var(--font);background:#ffd9d2;color:var(--ink)}.tm.t0{background:#ffb3a6}.tm.t1{background:#b5d0ff}.tm.t2{background:#ffe27a}.tm.t3{background:#b9e3b0}
+#fh{display:flex;align-items:baseline;gap:4px}#mix{margin-left:auto;min-height:44px;padding:4px 14px;font:400 1.0625rem/1.2 var(--font)}
+.pr{display:flex;justify-content:center;width:100%;margin-bottom:-6px}.pr .ps{margin:0 -9%!important;flex:none}.pr .ps{min-width:0}.podium.lots .pod .pr.n2 .ps{width:min(59%,118px)}.pod .st b.tm{white-space:nowrap;overflow:visible}@media (max-width:480px){.pod .st b.tm{padding:1px 6px;font-size:1rem}.pod .pr{overflow:hidden}}.pod .st b.tm{padding:1px 10px;color:var(--ink);border-radius:12px}.pod .st b.t0{background:#ffb3a6}.pod .st b.t1{background:#b5d0ff}.pod .st b.t2{background:#ffe27a}.pod .st b.t3{background:#b9e3b0}.pod .me b.tm{outline:3px solid var(--ln);outline-offset:1px}
+.crew{margin:0;padding:0;list-style:none;display:grid;gap:7px;width:100%}.crew li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 12px;border:3px solid var(--ln);border-radius:16px;background:var(--page);font-size:1.0625rem;text-align:left}.crew span strong{font-weight:400;color:var(--hot)}.crew span.me{padding:0 7px;border-radius:8px;background:#ffe14d}
+/* 채팅 */
+#left{display:grid;gap:26px;min-width:0}#chat{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:12px;z-index:40}#cbtn{min-height:48px;padding:4px 16px;background:#ffe14d;font-size:1.125rem}#cnum{display:inline-grid;place-items:center;min-width:28px;height:28px;margin-left:7px;padding:0 6px;border-radius:14px;background:var(--hot);color:#fff;font-weight:400;font-size:1rem}
+#cbox{position:absolute;right:0;top:58px;width:min(284px,calc(100vw - 28px));display:flex;flex-direction:column;gap:9px;height:min(470px,calc(var(--vh,100vh) - 84px));padding:12px 14px 12px}#cbox h2{display:flex;align-items:center;justify-content:space-between;margin:0}#cx{min-height:44px;width:44px;padding:0;font-size:1.125rem}
+#clog{flex:1;min-height:0;margin:0;padding:8px;list-style:none;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:3px solid var(--ln);border-radius:16px;display:flex;flex-direction:column;gap:7px}#clog li:first-child{margin-top:auto}#clog:empty::before{content:"아직 조용하다! 먼저 한마디?";margin:auto;color:var(--soft);font-size:1.0625rem}
+#clog li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:1px 6px;justify-items:start}#clog .fc{--s:42px;margin:-3px 0 0 -4px;grid-row:span 2}#clog b{font-weight:400;font-size:1rem;color:var(--soft);line-height:1.2}#clog p{grid-column:2;margin:0;padding:5px 11px;border:2.5px solid var(--ln);border-radius:4px 14px 14px 14px;background:var(--page);font-size:1.125rem;line-height:1.3;overflow-wrap:anywhere;text-align:left}#clog .same .fc,#clog .same b{display:none}#clog .me{display:flex;justify-content:flex-end;padding-left:44px}#clog .me p{background:#ffe14d;border-radius:14px 4px 14px 14px}
+#quick{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}#quick button{flex:none;min-height:44px;padding:4px 12px;border:2.5px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink);font:400 1rem/1.1 var(--font);cursor:pointer}#quick button:active{background:#ffe14d}
+#cform{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#cform input{height:50px;font-size:1.125rem;padding:0 12px}#cform .btn{min-height:50px;padding:4px 14px;font-size:1.125rem}#cbox .err{margin:0}.note{margin:0;color:var(--soft);font-size:1rem;line-height:1.3}
+#chat.in{position:static}#chat.in #cbtn,#chat.in #cx{display:none}#chat.in #cbox{position:static;width:auto;height:400px}
+#ctoast{position:fixed;right:14px;top:70px;z-index:39;display:flex;align-items:center;gap:7px;max-width:min(420px,calc(100vw - 28px));margin:0;padding:4px 14px 4px 6px;background:#fff;color:var(--ink);border:3px solid var(--ln);border-radius:18px;font-size:1.0625rem;line-height:1.25;pointer-events:none}#ctoast .fc{--s:38px;flex:none}#ctoast b{flex:none;font-weight:400;color:var(--hot)}#ctoast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 게임 중에는 맨 아래 안내줄 위에만. 판을 가리지 않는다 */#ctoast.play{right:auto;left:50%;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:min(520px,calc(100vw - 28px))}#ctoast.play span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}@media (max-width:600px){#ctoast.play{max-width:calc(100vw - 184px);padding:3px 9px 3px 4px;gap:4px;font-size:1rem;line-height:1.15}#ctoast.play .fc{display:none}#ctoast.play b{max-width:4.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .goes .lv{margin:0}@media (min-width:901px){#room .hi nav{margin-bottom:-50px}#room .num{margin:0}}
 @media (max-width:760px){.ways{grid-template-columns:minmax(0,1fr);gap:22px}.wrap{padding-inline:16px}.box{padding:14px 14px 16px;border-width:3px;border-radius:22px}.meb{gap:4px 14px}.mug{width:104px;height:96px}.mug .fc{--s:92px}.mug span{font-size:.9375rem;padding:2px 9px}.ways .box{min-height:0}}
 /* 대기실이 한 줄로 서는 화면(태블릿, 휴대폰): 방장은 게임 고르기가 먼저 보이고, 시작 단추는 늘 아래에 */
-@media (max-width:900px){.duo{grid-template-columns:minmax(0,1fr);gap:20px}#room.host #right{order:-1}#room main{padding-top:18px!important;padding-bottom:158px}
+@media (max-width:900px){/* 휴대폰 대기실: 맨 위 나가기와 소리 사이 빈자리에. 내용을 가리지 않는다 */#chat.low{position:absolute;top:14px;right:auto;left:0;width:100%;display:grid;justify-items:center;pointer-events:none}#chat.low>*{pointer-events:auto}#chat.low #cbtn{min-height:46px;padding:4px 13px;font-size:1.0625rem}#chat.low #cbox{position:fixed;top:12px;right:14px;left:14px;width:auto;max-width:520px;margin-left:auto;height:min(520px,calc(var(--vh,100vh) - 24px))}#chat.low:has(#cbox:not([hidden])) #cbtn{visibility:hidden}.duo{grid-template-columns:minmax(0,1fr);gap:20px}#room.host #right{order:-1}#room main{padding-top:18px!important;padding-bottom:158px}
   .folk.many li{gap:3px;padding:1px 7px 1px 2px}.folk.many .fc{--s:40px}.folk.many em{font-size:.875rem;padding:1px 5px}
   .pics{gap:8px;margin:0}.pics span{font-size:.9375rem;padding:5px 3px}.pics button{border-radius:13px}
   .goes{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;padding:10px max(16px,calc(50% - 300px)) calc(12px + env(safe-area-inset-bottom,0px));background:var(--mat);border-top:3px solid var(--ln);border-radius:0}.goes .lv button{min-height:44px}.goes .btn{min-height:58px}}
@@ -75,6 +92,19 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
   #room .hi{padding-bottom:10px}#room .hi .wrap{padding-top:8px}#room .hi nav{margin-bottom:-50px}.num{margin:0}.num li{width:44px;height:52px;font-size:2.125rem;border-width:3px;border-radius:13px;box-shadow:0 3px 0 var(--ln)}#room main{padding-bottom:100px}.goes{grid-template-columns:1fr 1fr;align-items:center;padding-block:7px 8px}.goes p,.goes>:only-child{grid-column:1/-1}.goes .btn:only-of-type{min-height:50px}.goes>.btn:first-child{grid-column:1/-1}}.podium .acts:has(>:only-child){grid-template-columns:minmax(0,1fr);max-width:360px}
 @media (prefers-reduced-motion:no-preference){.folk li.new{animation:pop .4s ease-out}.pod li{animation:rise .5s cubic-bezier(.3,1.4,.5,1) both}.pod li.b{animation-delay:.25s}.pod li.a{animation-delay:.6s}}@keyframes rise{from{transform:translateY(60px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.look .cast .fc,.look .ps,.look .cover::before{animation:none!important}}
+/* 굵은 갈색 테두리는 바깥 상자와 누르는 것에만. 안쪽 줄은 옅은 선 */
+.folk li:not(.crewb),.now li{border-color:var(--rule)}.folk .me{border-color:var(--ln)}#clog{border-color:var(--rule)}
+/* 자판이 올라와 화면이 낮을 때: 글과 입력칸만 */#chat.tiny:not(.in) :is(#quick,.note,h2>span){display:none}#chat.tiny:not(.in) #cbox{gap:5px;padding:7px 10px;height:calc(var(--vh,100vh) - 20px)!important;top:0}#chat.tiny:not(.in) #cbox h2{position:absolute;right:8px;top:6px;z-index:1;font-size:0}#chat.tiny:not(.in) #clog{padding-right:50px}
+@media (max-width:600px){.cover.podium{padding-top:68px}}
+#cbtn[aria-expanded=true]{visibility:hidden}#chat:not(.in):not(.low) #cbox{top:0}
+#quick{margin:0;padding:0}#quick button{padding:4px 10px}
+@media (min-width:901px){.goes{grid-template-columns:4fr 3fr}.goes>*{grid-column:1/-1}.goes>.tmv:has(+.lv){grid-column:1}.goes>.tmv+.lv{grid-column:2}.goes .lv button{font-size:1.0625rem}.pics svg{aspect-ratio:340/158}.pics span{padding:4px}}
+/* 시상대 */
+.cover.podium{--ray:#ffdb62}.cover.podium::before{animation:none!important}
+.pod li{grid-template-columns:minmax(0,1fr)}
+.podium.lots .acts{padding:0;border:0;background:none}
+.tail{gap:0 18px;padding:4px 16px;border:3px solid var(--ln);border-radius:18px;background:var(--page)}.tail li{padding:0 6px;border:0;border-radius:8px;background:none}.tail .me{background:#ffe14d}.tail .out{border:0}
+.crew{gap:0;padding:4px 14px;border:3px solid var(--ln);border-radius:18px;background:var(--page)}.crew li{border:0;border-radius:0;background:none;padding:7px 0}.crew li+li{border-top:2.5px solid var(--rule)}
 </style>
 </head>
 <body class="look g-battle">
@@ -87,10 +117,10 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
   <main class="wrap">
     <section class="box meb"><button class="mug" type="button" id="mug" aria-label="얼굴 바꾸기"></button><div><label for="nick">별명</label><input id="nick" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 커피요정" enterkeyhint="done"><p class="err" id="nerr" role="alert"></p></div></section>
     <div class="ways">
-      <section class="box"><h2>방 만들기</h2><p>번호 네 자리가 나와요. 옆자리에 알려 주기!</p><button class="btn primary" type="button" id="make">방 만들기</button></section>
+      <section class="box"><h2>방 만들기</h2><p>8명까지! 번호 네 자리가 나오면 알려 주기!</p><button class="btn primary" type="button" id="make">방 만들기</button></section>
       <section class="box"><h2>번호로 들어가기</h2><p>친구가 알려 준 번호를 콕콕!</p><form id="enter" novalidate><label class="sr" for="num">방 번호 네 자리</label><input id="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" enterkeyhint="go"><button class="btn primary" type="submit">입장</button></form><p class="err" id="derr" role="alert"></p></section>
     </div>
-    <p class="memo">실명 말고 별명으로! 별명과 점수는 같은 방 사람에게만 보이고, 방이 끝나면 사라져요. 배틀 점수는 명예의 전당에 안 올라가요.</p>
+    <p class="memo">실명 말고 별명으로! 별명, 점수, 게임 화면, 채팅은 같은 방 사람에게만 보이고 저장하지 않아요. 방에서 나가면 사라져요. 배틀 점수는 명예의 전당에 안 올라가요.</p>
   </main>
 </div>
 <div id="room" hidden>
@@ -99,17 +129,22 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
     <div class="num"><span>방 번호</span><ol id="code"></ol><button class="btn" type="button" id="copy">초대 글 복사</button></div>
   </div></header>
   <main class="wrap duo">
-    <section class="box"><h2 id="fh" tabindex="-1">모인 사람<small id="cnt" aria-live="polite"></small></h2><ul class="folk" id="folk"></ul></section>
+    <div id="left"><section class="box"><h2 id="fh" tabindex="-1">모인 사람<small id="cnt" aria-live="polite"></small><button class="btn" type="button" id="mix" hidden>팀 섞기</button></h2><ul class="folk" id="folk"></ul></section></div>
     <section class="box" id="right"></section>
   </main>
 </div>
 <div id="game" hidden></div>
+<section id="chat" aria-label="채팅" hidden>
+  <button class="btn" type="button" id="cbtn" aria-expanded="false" aria-controls="cbox">채팅<b id="cnum" hidden></b></button>
+  <div class="box" id="cbox" hidden><h2>채팅<button class="btn" type="button" id="cx" aria-label="채팅 닫기">✕</button></h2><ol id="clog" role="log" aria-label="주고받은 말" tabindex="0"></ol><div id="quick" role="group" aria-label="빠른 말"></div><form id="cform" novalidate><label class="sr" for="say">할 말</label><input id="say" type="text" autocomplete="off" enterkeyhint="send" placeholder="한마디 하기!"><button class="btn primary" type="submit">보내기</button></form><p class="err" id="cerr" role="alert"></p><p class="note">실명, 어르신 이야기는 적지 않기!</p></div>
+</section>
+<p id="ctoast" role="status" hidden></p>
 <p class="net" id="net" role="status" hidden>끊겼다! 다시 잇는 중…</p>
-<script src="play-sound.js?v=6"></script>
-<script src="play.js?v=13"></script>
-<script src="play-rank.js?v=12"></script>
+<script src="play-sound.js?v=7"></script>
+<script src="play.js?v=14"></script>
+<script src="play-rank.js?v=13"></script>
 <script src="play-art.js?v=8"></script>
-<script src="play-battle-core.js?v=9"></script>
-<script src="play-battle.js?v=7"></script>
+<script src="play-battle-core.js?v=10"></script>
+<script src="play-battle.js?v=8"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=10">
+<link rel="stylesheet" href="play.css?v=11">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>
 .stage{display:block;touch-action:none}#c{position:absolute}
@@ -21,11 +21,11 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="붕어빵 틀. 누를 때마다 반죽 붓기, 속 넣기, 뒤집기, 꺼내기를 합니다. 자판은 숫자키 1부터 9."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">틀을 콕! 반죽부터 붓자!</p></div>
-<script src="play-sound.js?v=6"></script>
-<script src="play.js?v=13"></script>
-<script src="play-rank.js?v=12"></script>
+<script src="play-sound.js?v=7"></script>
+<script src="play.js?v=14"></script>
+<script src="play-rank.js?v=13"></script>
 <script src="play-art.js?v=8"></script>
-<script src="play-crowd.js?v=7"></script>
+<script src="play-crowd.js?v=8"></script>
 <script src="play-bung-core.js?v=4"></script>
 <script>
 (() => {
@@ -52,6 +52,12 @@
   const fit = () => {
     const w = stage.clientWidth, h = stage.clientHeight; if (w < 60 || h < 60) return; L = plan(w, h, game ? game.lv : D.LEVELS.normal); dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr); cv.style.cssText = `left:${L.X}px;top:${L.Y}px;width:${L.W}px;height:${L.H}px`; paint(); draw(); if (PLAY.replace) PLAY.replace();
   };
+  /* 상대에게 보내는 작은 화면: 틀마다 붕어빵 하나. 반죽은 연하게, 익을수록 노릇하게, 타면 까맣게. 판을 통째로 줄이면 그림이 커서 느린 컴퓨터가 멈칫한다 */
+  const MINI = { soft: "#fbe6bd", raw: "#f8d694", near: "#f0b552", gold: "#e08a1e", late: "#a35a1c", burnt: "#2e2220" };
+  PLAY.mini = () => { const n = game ? game.molds.length : 9, C = 3, R = Math.ceil(n / C), H = 40 + R * 58; return { w: 230, h: H, draw: g => {
+    g.fillStyle = "#4a3b38"; g.fillRect(0, 0, 230, H); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#fff" : "#e3301b"; g.fillRect(i * 28.75, 0, 28.75, 14); } if (!game) return; g.lineWidth = 3; g.strokeStyle = "#2b1c16"; g.textAlign = "center"; g.font = '16px "Jua",sans-serif'; g.fillStyle = "#ffe9b8"; g.fillText("구운 붕어빵 " + game.baked, 115, 32);
+    game.molds.forEach((m, i) => { const x = 40 + i % C * 75, y = 66 + Math.floor(i / C) * 58; g.fillStyle = "#6a5854"; g.fillRect(x - 33, y - 24, 66, 48); g.strokeRect(x - 33, y - 24, 66, 48); if (m.st === "empty") return; g.fillStyle = m.st === "burnt" ? MINI.burnt : m.st === "batter" ? MINI.soft : MINI[game.state(m)] || MINI.soft; g.beginPath(); g.ellipse(x - 5, y, 19, 13, 0, 0, 7); g.moveTo(x + 11, y); g.lineTo(x + 26, y - 12); g.lineTo(x + 26, y + 12); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#2b1c16"; g.fillRect(x - 16, y - 4, 4, 4); });
+  } }; };
   PLAY.board = () => L ? [L.X, L.Y, L.X + L.W, L.Y + L.H] : [0, 0, 0, 0];
 
   /* ── 그리기 도구 ── */

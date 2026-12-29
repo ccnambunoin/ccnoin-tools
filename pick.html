@@ -11,8 +11,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=10">
-<link rel="stylesheet" href="pick.css?v=2">
+<link rel="stylesheet" href="play.css?v=11">
+<link rel="stylesheet" href="pick.css?v=3">
 </head>
 <body class="look g-pick">
 <div id="home">
@@ -35,14 +35,15 @@
   <button class="btn down" type="button" id="down" hidden>다 적었으면 게임 고르기</button>
 </div>
 <div id="play" hidden>
+  <svg class="scn" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#d3ecf7" d="M0 0h1600v800H0z"/><path fill="#c3e3b1" d="M0 560Q260 410 560 530T1120 510 1600 540V800H0z"/><path fill="#aad79a" d="M0 660Q360 570 800 640T1600 630V800H0z"/></svg>
   <header class="gb"><button class="btn" type="button" id="back">다른 방법</button><h2 id="name"></h2><button class="btn snd" type="button" data-snd></button></header>
   <p class="turn" id="turn" aria-live="polite"></p>
   <div class="pit" id="pit"></div>
   <div class="foot" id="foot"></div>
 </div>
-<script src="play-sound.js?v=6"></script>
-<script src="play.js?v=13"></script>
+<script src="play-sound.js?v=7"></script>
+<script src="play.js?v=14"></script>
 <script src="pick-core.js?v=2"></script>
-<script src="pick.js?v=3"></script>
+<script src="pick.js?v=4"></script>
 </body>
 </html>

@@ -58,18 +58,30 @@
     tick(t, left = 1e9) {
       const L = [], was = this.hot; if (this.done) return L; this.t = Math.max(this.t, t); if (was && !this.hot) { this.chain = 0; L.push("cool"); }
       if (this.act && this.t >= this.act.until) { const k = this.act.kind; this.act = null; L.push(k + "End"); }
-      if (this.at === this.order.length - 1 && left <= LAST && left > 0 && !this.final) { this.final = true; this.light(left); L.push("final"); }
-      const a = this.pic.act; if (!this.acted && a.kind && !this.hot && !this.act && this.aid < 0 && this.left > 1 && left > LAST + 3000 && this.t > 4000 && (this.found.size >= a.found && this.t - this.lastAt > 700 || this.t >= a.at)) { this.acted = true; this.act = { kind: a.kind, from: this.t, until: this.t + ACT[a.kind] }; L.push(a.kind); }
+      if (this.at === this.order.length - 1 && left <= LAST && left > 0 && !this.final && !this.co) { this.final = true; this.light(left); L.push("final"); }
+      const a = this.pic.act; if (!this.acted && a.kind && !(this.co && a.kind === "snap") && !this.hot && !this.act && this.aid < 0 && this.left > 1 && left > LAST + 3000 && this.t > 4000 && (this.found.size >= a.found && this.t - this.lastAt > 700 || this.t >= a.at)) { this.acted = true; this.act = { kind: a.kind, from: this.t, until: this.t + ACT[a.kind] }; L.push(a.kind); }
       return L;
     }
     light(ms) { if (!this.hot) this.hawks++; this.hawk = this.t + ms; this.hawkMs = ms; }
     /* 돋보기: 남은 곳 하나를 알려 준다. 쉬운 것부터. 그곳은 덤이 없고 연속에도 안 든다 */
     help() { if (this.done || !this.aids || this.aid >= 0 || !this.left) return -1; const L = this.pic.spots.map((s, i) => i).filter(i => !this.found.has(i)).sort((a, b) => this.pic.spots[a].v - this.pic.spots[b].v); this.aids--; this.aid = L[0]; this.aided.add(L[0]); return this.aid; }
+    /* 팀이 함께 찾기(배틀 팀전). 덤 없이 한 곳에 pt, 남은 시간 점수는 팀원 수(crew)로 나눈다. 둘이 거의 같이 찾았으면 한 사람만 점수 */
+    team(crew) { this.co = true; this.crew = Math.max(1, crew); this.aids = 1; this.mine = this.order.map(() => new Set()); this.kept = this.order.map(() => 0); this.order.forEach(p => { p.star = -1; }); }
+    get mask() { let m = 0; this.found.forEach(i => { m += 2 ** i; }); return m; }
+    /* 팀원의 소식: 새로 채워진 자리들을 돌려준다 */
+    mate(o) {
+      if (o.k === "hit" && o.first && this.mine[o.n] && this.mine[o.n].delete(o.i)) { this.score = Math.max(0, this.score - this.lv.pt); } if (o.n > this.at) { this.kept[o.n] |= o.f; return []; } if (o.n < this.at || this.done) return [];
+      return this.fill(o.f);
+    }
+    /* 내가 찾은 곳(그림마다 하나의 수). 팀원의 것 all 을 받으면 빠진 곳을 채우고, 둘 다 점수를 받은 곳은 한 사람 것만 남긴다 */
+    get mineAll() { return this.mine.map(S => [...S].reduce((a, i) => a + 2 ** i, 0)); }
+    all0(f, first) { f.forEach((m, n) => { if (!this.mine[n]) return; this.kept[n] |= m; if (first) [...this.mine[n]].forEach(i => { if (m & 2 ** i) { this.mine[n].delete(i); this.score = Math.max(0, this.score - this.lv.pt); } }); }); return this.done ? [] : this.fill(this.kept[this.at]); }
+    fill(f) { const L = []; for (let i = 0; i < this.size; i++) if (f & 2 ** i && !this.found.has(i)) { this.found.add(i); this.total++; if (this.aid === i) this.aid = -1; this.lastAt = this.t; L.push(i); } return L; }
     tap(x, y, w, h, t = this.t) {
       this.t = Math.max(this.t, t); this.gain = null; if (this.done) return "again"; const i = find(this.pic.spots, x, y, w, h); if (i < 0) { this.wrong++; this.wrongs++; this.chain = 0; this.score = Math.max(0, this.score - this.lv.loss); return "miss"; }
       if (this.found.has(i)) return "again"; this.found.add(i); this.total++; const v = this.lv, plain = this.aided.has(i), gap = this.t - this.lastAt, g = this.gain = { i, plain, gap, pt: v.pt, hawk: 0, star: 0, snap: 0, lit: false };
       if (this.aid === i) this.aid = -1;
-      if (!plain) {
+      if (this.co) this.mine[this.at].add(i); else if (!plain) {
         if (this.hot) g.hawk = v.hawk; if (i === this.pic.star) g.star = v.star; if (this.act && this.act.kind === "snap") { g.snap = v.snap; this.act = null; }
         this.chain = gap <= v.quick ? this.chain + 1 : 1; if (!this.hot && this.chain >= NEED && this.left) { this.light(HAWK); g.lit = true; }
         this.finds.push({ n: this.pic.spots[i].n || "", gap });
@@ -78,7 +90,7 @@
     }
     /* 이번 판에 가장 빨리, 가장 늦게 찾은 곳 */
     get ends() { const L = [...this.finds].sort((a, b) => a.gap - b.gap); return L.length > 1 ? { fast: L[0], slow: L[L.length - 1] } : null; }
-    close(left) { if (this.done) return; this.done = true; this.act = null; this.hawk = 0; const bonus = this.left ? 0 : Math.floor(left / this.lv.per); this.score += bonus; this.last = { id: this.pic.id, size: this.size, found: this.found.size, wrong: this.wrong, bonus }; this.log.push(this.last); }
+    close(left) { if (this.done) return; this.done = true; this.act = null; this.hawk = 0; const bonus = this.left ? 0 : Math.floor(left / this.lv.per / (this.crew || 1)); this.score += bonus; this.last = { id: this.pic.id, size: this.size, found: this.found.size, wrong: this.wrong, bonus }; this.log.push(this.last); }
     next() { if (this.at + 1 >= this.order.length) return false; this.at++; this.open(); return true; }
   }
   root.SPOT = { LEVELS, PICS, NEED, HAWK, LAST, ACT, pick, mix, lay, files, radius, find, Game };
