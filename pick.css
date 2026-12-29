@@ -1,4 +1,4 @@
-/* 내기 한판. 쉬는 시간 게임과 같은 옷(play.css)에 문방구 뽑기판의 빨강과 파랑을 씁니다 */
+/* 사다리타기 화면. 쉬는 시간 게임과 같은 옷(play.css)에 문방구 뽑기판의 빨강과 파랑을 씁니다 */
 body.g-pick,.g-pick{--sky:#ee5d4b;--ray:#f2705f;--hot:#1f5fae;--mat:#fff1dd;--good:#1f8a4c}
 body.look.g-pick{background:var(--mat);min-height:100vh}
 #home[hidden],#play[hidden]{display:none}

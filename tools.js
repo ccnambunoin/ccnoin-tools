@@ -2,7 +2,7 @@
 window.TOOLBOX =
 {
   "v": 1,
-  "rev": 4,
+  "rev": 5,
   "savedAt": "2026-12-26",
   "categories": [
     {
@@ -55,7 +55,7 @@ window.TOOLBOX =
     {
       "id": "meal-queue",
       "status": "on",
-      "task": "번호 부르기",
+      "task": "번호 카운팅",
       "name": "순번 안내판",
       "cat": "큰 화면",
       "privacy": "online",
@@ -101,7 +101,7 @@ window.TOOLBOX =
     {
       "id": "photo-stamp",
       "status": "on",
-      "task": "사진에 날짜 찍기",
+      "task": "날짜찍기",
       "name": "사진 날짜 도장",
       "cat": "사진",
       "privacy": "local",
@@ -141,7 +141,7 @@ window.TOOLBOX =
     {
       "id": "pdf-tool",
       "status": "on",
-      "task": "PDF 합치고 나누고 줄이기",
+      "task": "PDF편집",
       "name": "PDF 도구",
       "cat": "문서·PDF",
       "privacy": "local",
@@ -181,7 +181,7 @@ window.TOOLBOX =
     {
       "id": "photo-tool",
       "status": "on",
-      "task": "사진 줄이고 바꾸기",
+      "task": "사진편집",
       "name": "사진 도구",
       "cat": "사진",
       "privacy": "local",
@@ -223,7 +223,7 @@ window.TOOLBOX =
     {
       "id": "mask-tool",
       "status": "on",
-      "task": "이름, 얼굴 가리기",
+      "task": "개인정보편집",
       "name": "가리기 도구",
       "cat": "명단·엑셀",
       "cat2": "사진",
@@ -356,14 +356,14 @@ window.TOOLBOX =
     {
       "id": "bet",
       "status": "on",
-      "task": "밥값 내기, 당번 뽑기",
-      "name": "내기 한판",
+      "task": "사다리타기",
+      "name": "사다리타기",
       "cat": "내기·뽑기",
       "privacy": "local",
       "art": "bet",
       "icon": "gift",
       "added": "2026-12-26",
-      "desc": "밥값, 커피값, 뒷정리 당번까지 한 판으로 딱! 둘이서도, 쉰 명이서도 돼요. 걸리면 뽑끼! 사다리 타기, 룰렛, 붕어빵 뽑기, 달리기 시합, 폭탄 돌리기, 악어 이빨, 손가락 고르기 가운데 골라 쓰세요.",
+      "desc": "순서나 당번을 한 판으로 딱! 둘이서도, 쉰 명이서도 돼요. 걸리면 뽑끼! 사다리 타기, 룰렛, 붕어빵 뽑기, 달리기 시합, 폭탄 돌리기, 악어 이빨, 손가락 고르기 가운데 골라 쓰세요.",
       "keywords": "내기 뽑끼 단체 인원 50명 사다리 사다리타기 룰렛 돌림판 뽑기 제비뽑기 추첨 당번 정하기 밥값 커피값 음료 점심 간식 벌칙 복불복 랜덤 순서 누가 쏠까 쏘기 폭탄 악어 경주 달리기 손가락",
       "badges": [
         {

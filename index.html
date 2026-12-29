@@ -81,7 +81,7 @@ ul,ol{list-style:none}
 .ask{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-weight:700;text-decoration:none;white-space:nowrap}
 .ask:hover{text-decoration:underline;text-underline-offset:5px}
 .ask.fill{background:var(--brand);color:var(--on-brand);padding:0 20px 0 16px;border-radius:10px 20px 10px 2px}.ask.fill:hover{text-decoration:none;filter:brightness(1.1)}
-.tool{color:var(--soft)}.dlg .tool{margin-top:2px}
+.tool{color:var(--soft)}.info>div>.txt:only-child{margin-left:auto}.dlg .tool{margin-top:2px}
 .info{font-size:.9375rem;color:var(--soft);margin-top:2px}
 .info>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:10px}
 .info>div>*{min-height:28px;display:flex;align-items:center}.info>div:first-child:not(.foot){flex-wrap:nowrap}
@@ -365,7 +365,7 @@ dialog::backdrop{background:rgb(20 34 16/.6)}
     <p class="hello">어떤 일을 도와드릴까요?</p>
     <div class="find" id="find" role="search">
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="예: 사진에 날짜 찍기" aria-label="도구 찾기">
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="예: 날짜찍기" aria-label="도구 찾기">
       <kbd aria-hidden="true">/</kbd>
       <button class="clear" type="button" id="clear" aria-label="검색어 지우기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
@@ -402,7 +402,7 @@ dialog::backdrop{background:rgb(20 34 16/.6)}
 
 <!-- v 숫자: 그 파일을 고칠 때마다 하나씩 올린다(직원 화면에 옛 파일과 새 파일이 섞이지 않게) -->
 <script src="shared.js?v=2"></script>
-<script src="tools.js?v=7"></script>
+<script src="tools.js?v=8"></script>
 <script src="find.js?v=1"></script>
 <script>
 /* 직원 의견함 화면. 의견이 쌓이는 구글 시트 주소는 idea.html 안에서 바꿉니다. */
@@ -554,7 +554,7 @@ const star = t => `<button class="star" type="button" data-star="${esc(t.id)}" a
 /* 작은 그림에는 별 대신 ⋯ 하나. 누르면 사용법, 별표, 고장 신고가 나온다 */
 const more = t => `<button class="star more" type="button" data-help="${esc(t.id)}" aria-label="${esc(t.name)} 사용법과 별표" title="사용법과 별표"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
 const kept = t => favs.includes(t.id) ? `<span class="kept" title="별표한 도구"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.star}</svg><span class="sr">별표한 도구</span></span>` : "";
-const titleOf = t => t.task || t.name;
+const titleOf = t => t.task || t.name; const subOf = t => t.name === titleOf(t) ? "" : esc(t.name); /* 큰 이름과 같으면 작은 이름은 뺀다 */
 const tie = s => s.replace(/(^| )(한|두|세|더|안|못) /g, "$1$2 ");   /* '한 장에'가 두 줄로 갈라지지 않게 */
 const nameLink = (t, z) => !mainLink(t) ? `<h3 class="name"><span>${esc(tie(titleOf(t)))}</span> <span class="wait">준비 중</span></h3>` : `<h3 class="name">${z === "s" ? kept(t) : ""}<a class="go" ${linkAttrs(t, mainLink(t))} title="${esc(t.desc)}">${esc(tie(titleOf(t)))}${isExt(mainLink(t).href) ? '<span class="sr"> (새 창)</span>' : ""}</a>${isNew(t) ? ` <span class="fresh">${SPROUT}<i${z === "l" ? "" : ' class="sr"'}>새 도구</i></span>` : ""}</h3>`;
 const helpBtn = t => `<button class="txt" type="button" data-help="${esc(t.id)}" aria-label="${esc(t.name)} ${t.steps ? "사용법" : "설명"}">${t.steps ? "사용법" : "설명"}</button>`;
@@ -562,7 +562,7 @@ const helpBtn = t => `<button class="txt" type="button" data-help="${esc(t.id)}"
 const tile = (t, z) => {
   const pins = t.links.filter(l => l.pin && (z !== "s" || l.label === "관리 화면")).map(l => `<a class="txt" ${linkAttrs(t, l)}>${esc(l.label)}</a>`).join("");
   const warn = stateOf(t) === "local" || !mainLink(t) ? "" : pvMark(t);
-  const info = (z === "s" ? "" : `<div><span class="tool">${esc(t.name)}</span>${helpBtn(t)}</div>`) + (warn || pins ? `<div class="foot">${warn}<span class="pins">${pins}</span></div>` : "");
+  const info = (z === "s" ? "" : `<div>${subOf(t) && `<span class="tool">${subOf(t)}</span>`}${helpBtn(t)}</div>`) + (warn || pins ? `<div class="foot">${warn}<span class="pins">${pins}</span></div>` : "");
   return `<li class="tile${mainLink(t) ? "" : " soon"}" data-spot="${esc(t.id)}">${pic(t)}${nameLink(t, z)}${info ? `<div class="info">${info}</div>` : ""}${!mainLink(t) ? "" : z === "s" ? more(t) : star(t)}</li>`;
 };
 const board = (l, z, more = "") => `<ul class="z-${z}${z === "s" ? " mini" : ""}">${l.map(t => tile(t, z)).join("")}${more}</ul>`;
@@ -670,8 +670,8 @@ $("#dlg").addEventListener("close", () => { if (helpId && !$("#dlg").contains(do
 function openHelp(id) {
   const t = TOOLS.find(x => x.id === id); if (!t) return;
   const s = stateOf(t), p = PRIVACY.states[s];
-  if (!mainLink(t)) return openDlg(`<h3 id="dlgTitle">${esc(titleOf(t))}</h3><p class="tool">${esc(t.name)}</p><p class="lead">${esc(t.desc)}</p><p>지금 준비하고 있어요. 다 되면 여기서 바로 열 수 있어요.</p><div class="btns"><button class="btn" type="button" data-close>알겠어요</button></div>`);
-  openDlg(`<h3 id="dlgTitle">${esc(titleOf(t))}</h3><p class="tool">${esc(t.name)}</p><p class="lead">${esc(t.desc)}</p>
+  if (!mainLink(t)) return openDlg(`<h3 id="dlgTitle">${esc(titleOf(t))}</h3>${subOf(t) && `<p class="tool">${subOf(t)}</p>`}<p class="lead">${esc(t.desc)}</p><p>지금 준비하고 있어요. 다 되면 여기서 바로 열 수 있어요.</p><div class="btns"><button class="btn" type="button" data-close>알겠어요</button></div>`);
+  openDlg(`<h3 id="dlgTitle">${esc(titleOf(t))}</h3>${subOf(t) && `<p class="tool">${subOf(t)}</p>`}<p class="lead">${esc(t.desc)}</p>
     ${t.steps ? `<ol class="steps">${t.steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol>` : ""}
     <div class="state">${pvIcon(s)}<span><b>${esc(p.label)}</b><br>${esc(p.detail)}</span></div>
     <div class="btns">${t.links.map(l => `<a class="${l === mainLink(t) ? "btn" : "txt"}" ${linkAttrs(t, l)}>${esc(l.label)}</a>`).join("")}<a class="txt" href="${IDEA}?broken=${encodeURIComponent(t.name)}">고장 신고</a>${starTxt(t)}</div>`);
