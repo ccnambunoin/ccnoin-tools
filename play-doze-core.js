@@ -2,7 +2,7 @@
    45초 동안 회의가 네 번 바뀌고, 사건 셋(간식, 불 끄기, 하품 옮기)이 판마다 다른 차례로 한 번씩 온다.
    깨울 때마다 커피가 한 칸 차고, 가득 차면 5초 동안 각성 타임. 각성 타임과 사건은 겹치지 않는다. */
 (root => {
-  const N = 9, COLS = 3, TIME = 45, PART = TIME / 4, HOT = 5, LAST = 10, SPILL = 3, KID = ["dia", "koni", "ru"];
+  const N = 9, COLS = 3, TIME = 45, PART = TIME / 4, HOT = 5, LAST = 10, SPILL = 3, KID = ["dia", "koni", "ru"], CLOCK = [11, 25], MORE = 5; /* CLOCK: 시계를 안고 조는 친구가 나오는 때. 깨우면 MORE 초를 번다 */
   /* gap: 조는 사람이 나오는 사이(처음 → 끝, 초). nap: 깨울 수 있는 시간. most: 한꺼번에 조는 수. open: 눈 뜨고 자는 비율. fake: 하품만 하고 마는 비율. yawn: 하품하는 시간. life: 놓쳐도 되는 횟수
      fine: 틀리거나 들키면 줄어드는 시간(초). cup: 커피가 차는 데 몇 명. chain: 하품이 옮는 사람 수. dark: 불을 끄는 시간. link: 옮은 하품을 다 깨우면 덤 */
   const LEVELS = {
@@ -20,13 +20,13 @@
   /* 자리의 상태. awake: 멀쩡, yawn: 하품, nap: 자는 중, woke: 방금 깸, sulk: 안 졸았는데 눌려서 삐짐, busted: 깨우지 못해 들킴 */
   class Game {
     constructor(seed, level = "normal") {
-      this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.rnd = rng(seed); this.t = 0; this.cut = 0; this.score = 0; this.streak = 0; this.best = 0; this.woke = 0; this.wrong = 0; this.missed = 0; this.life = this.lv.life; this.over = false; this.next = .6; this.last = -1; this.events = [];
+      this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.rnd = rng(seed); this.t = 0; this.cut = 0; this.gain = 0; this.clocks = [...CLOCK]; this.score = 0; this.streak = 0; this.best = 0; this.woke = 0; this.wrong = 0; this.missed = 0; this.life = this.lv.life; this.over = false; this.next = .6; this.last = -1; this.events = [];
       this.cup = 0; this.hot = 0; this.hots = 0; this.ev = null; this.part = 0; this.quick = 99; this.sum = 0; this.cnt = 0; this.rest = 0; /* cup: 커피, hot: 각성 타임이 끝나는 때, part: 몇 번째 회의, quick: 가장 빨리 깨운 시간, sum/cnt: 집중도 평균 */
       const mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
       this.seats = mix([0, 1, 2, 0, 1, 2, 0, 1, 2]).map(k => ({ kid: KID[k], state: "awake", look: "미소", until: 1 + this.rnd() * 5, open: false, from: 0, link: false }));
       const at = [6.5 + this.rnd() * 3, 16 + this.rnd() * 3, 25.5 + this.rnd() * 3.5]; this.plan = mix(["snack", "dark", "yawn"]).map((k, i) => ({ k, at: at[i] }));
     }
-    get left() { return Math.max(0, TIME - this.t - this.cut); }
+    get left() { return Math.max(0, TIME + this.gain - this.t - this.cut); }
     lose() { const f = Math.max(0, Math.min(this.lv.fine, this.left - 1)); this.cut += f; return f; } /* 그 한 번으로 판이 끝나지는 않게 1초는 남긴다 */
     get pace() { return Math.min(1, this.t / 38); }
     at(p) { return p[0] + (p[1] - p[0]) * this.pace; }
@@ -34,7 +34,7 @@
     get mode() { return this.hot ? "hot" : this.ev ? this.ev.k : ""; }
     get focus() { return this.hot ? 100 : Math.max(4, 100 - this.seats.reduce((a, s) => a + ({ nap: 21, yawn: 7, busted: 15 }[s.state] || 0), 0)); } /* 지금 회의실 집중도 */
     get steady() { return Math.round(this.cnt ? this.sum / this.cnt : 100); }
-    set(s, state, sec) { s.state = state; s.from = this.t; s.until = this.t + sec; }
+    set(s, state, sec) { if (s.clock && state !== "yawn" && state !== "nap") { s.clock = false; if (state === "woke" || state === "awake") this.clocks.unshift(this.t + 1); /* 간식이나 각성 타임에 저절로 깨면 시계는 다음 친구에게 */ } s.state = state; s.from = this.t; s.until = this.t + sec; }
     awake(s, sec) { this.set(s, "awake", sec); s.link = false; s.look = ["미소", "집중", "콧노래"][Math.floor(this.rnd() * 3)]; }
     calm() { return this.seats.map((s, i) => i).filter(i => this.seats[i].state === "awake" && i !== this.last); }
     step(dt) {
@@ -53,7 +53,7 @@
       /* 각성 타임: 하품 없이 바로 꾸벅. 놓쳐도 들키지 않으니 마구 콕콕 */
       if (k === "hot") { const F = g.calm(), n = g.seats.filter(s => s.state === "nap").length; if (F.length && n < 5) { const i = F[Math.floor(g.rnd() * F.length)], s = g.seats[i]; s.open = s.fake = false; g.last = i; g.set(s, "nap", 9); } g.next = g.t + .34; return; }
       const busy = g.seats.filter(s => s.state === "yawn" || s.state === "nap").length, free = g.calm(), dark = k === "dark";
-      if (busy < v.most && free.length) { const i = free[Math.floor(g.rnd() * free.length)], s = g.seats[i]; s.fake = g.rnd() < v.fake && !dark; s.open = g.rnd() < v.open && !dark; s.more = dark ? .35 : 0; g.last = i; g.set(s, "yawn", v.yawn); }
+      if (busy < v.most && free.length) { const i = free[Math.floor(g.rnd() * free.length)], s = g.seats[i]; s.fake = g.rnd() < v.fake && !dark; s.open = g.rnd() < v.open && !dark; s.more = dark ? .35 : 0; if (!dark && g.t >= g.clocks[0]) { g.clocks.shift(); s.clock = true; s.fake = s.open = false; g.events.push({ k: "clock", i }); } g.last = i; g.set(s, "yawn", v.yawn); }
       g.next = g.t + g.at(v.gap) * (.75 + g.rnd() * .5);
     }
     /* 회의, 사건, 각성 타임의 차례 */
@@ -65,7 +65,7 @@
         if (e.k === "yawn") { while (e.n < e.L.length && g.t >= e.t0 + .9 + e.n * .3) { const i = e.L[e.n], s = S[i]; s.fake = s.open = false; s.link = true; s.more = .7 + e.n * .22; g.set(s, "yawn", .55); g.events.push({ k: "catch", i, from: e.n ? e.L[e.n - 1] : -1 }); e.n++; }
           if (e.ok + e.lost >= e.L.length) { if (!e.lost) { g.score += g.lv.link; g.events.push({ k: "link", got: g.lv.link, i: e.at }); } e.end = 0; } }
         if (g.t >= e.end) { g.ev = null; g.rest = g.t + .35; g.events.push({ k: "done", ev: e.k }); }
-      } else if (g.cup >= g.lv.cup) { g.cup = 0; g.hots++; g.hot = Math.min(TIME, g.t + HOT); g.next = g.t + .45; S.forEach(s => { if (s.state === "nap" || s.state === "yawn") { g.set(s, "woke", .5); s.link = false; } }); g.events.push({ k: "hot" }); }
+      } else if (g.cup >= g.lv.cup) { g.cup = 0; g.hots++; g.hot = Math.min(TIME + g.gain, g.t + HOT); g.next = g.t + .45; S.forEach(s => { if (s.state === "nap" || s.state === "yawn") { g.set(s, "woke", .5); s.link = false; } }); g.events.push({ k: "hot" }); }
       else if (g.plan.length && g.t >= g.plan[0].at && g.left > LAST + 4) g.happen(g.plan.shift().k);
       const p = Math.min(TIME / PART - 1, Math.floor(g.t / PART)); if (p !== g.part && !g.hot && !g.ev) { g.part = p; g.events.push({ k: "part", part: p }); }
     }
@@ -86,12 +86,12 @@
       const g = this, s = g.seats[i]; if (g.over || !s || s.state === "woke" || s.state === "busted" || s.state === "sulk" && g.t - s.from < .35) return null; /* 두 번 눌린 것은 한 번으로 */
       if (s.state === "nap") {
         const wait = g.t - s.from, q = g.hot ? 1 : Math.max(0, Math.min(1, (s.until - g.t) / (s.until - s.from))); g.streak++; g.best = Math.max(g.best, g.streak); g.woke++; if (!g.hot) { g.cup++; g.quick = Math.min(g.quick, wait); }
-        const late = g.left <= LAST, got = Math.round((PAY.base + PAY.quick * q + Math.min(g.streak - 1, PAY.run)) * (g.hot ? PAY.hot : 1)) + (late ? PAY.last : 0); g.score += got; if (s.link && g.ev && g.ev.k === "yawn") { g.ev.ok++; g.ev.at = i; } s.link = false; g.set(s, "woke", g.hot ? .5 : 1.1); return { got, streak: g.streak, open: s.open, hot: !!g.hot, wait };
+        const late = g.left <= LAST, got = Math.round((PAY.base + PAY.quick * q + Math.min(g.streak - 1, PAY.run)) * (g.hot ? PAY.hot : 1)) + (late ? PAY.last : 0); g.score += got; if (s.link && g.ev && g.ev.k === "yawn") { g.ev.ok++; g.ev.at = i; } s.link = false; const plus = s.clock ? MORE : 0; g.gain += plus; s.clock = false; g.set(s, "woke", g.hot ? .5 : 1.1); return { got, streak: g.streak, open: s.open, hot: !!g.hot, wait, plus };
       }
       if (g.hot) return { free: true };
       const was = s.state; g.wrong++; g.streak = 0; if (was !== "yawn") g.cup = Math.max(0, g.cup - SPILL); /* 하품을 누른 것은 커피까지 쏟지 않는다 */ g.score = Math.max(0, g.score - g.lv.loss);
       if (s.link && g.ev && g.ev.k === "yawn") { g.ev.lost++; s.link = false; } /* 옮은 하품을 미리 눌러도 하품 사건이 제때 끝나게 */ g.set(s, "sulk", 1); return { wrong: true, was, fine: g.lose() };
     }
   }
-  root.DOZE = { N, COLS, TIME, PART, HOT, LAST, SPILL, LEVELS, PAY, WAY, DISH, Game };
+  root.DOZE = { CLOCK, MORE, N, COLS, TIME, PART, HOT, LAST, SPILL, LEVELS, PAY, WAY, DISH, Game };
 })(typeof window !== "undefined" ? window : globalThis);

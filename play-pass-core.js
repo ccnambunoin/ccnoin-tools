@@ -2,7 +2,7 @@
    서류는 모두 지어낸 것이다. 짜임새(품목표, 한글 금액, 붙임, 결재 칸)만 보통 쓰는 서류를 닮았다. 실제 문서의 글, 이름, 금액, 가게는 넣지 않는다.
    내는 쪽(고양이, 눈사람…)과 사유는 마음껏 웃겨도 되지만, 숫자와 날짜는 웃기려고 틀리지 않는다. 틀린 곳은 오직 LOOK 에 적힌 것뿐이다. */
 (root => {
-  const TIME = 60, LAST10 = 10, KID = ["dia", "koni", "ru"], WD = ["월", "화", "수", "목", "금", "토", "일"], YEAR = new Date().getFullYear(), LAST = [31, new Date(YEAR, 2, 0).getDate(), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const TIME = 60, LAST10 = 10, CLOCK = [12, 30], MORE = 5, /* CLOCK: 시계 붙은 서류가 나오는 때. 맞히면 MORE 초를 번다 */ KID = ["dia", "koni", "ru"], WD = ["월", "화", "수", "목", "금", "토", "일"], YEAR = new Date().getFullYear(), LAST = [31, new Date(YEAR, 2, 0).getDate(), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   /* 서류를 내는 쪽. 셋(디아, 코니, 루) 말고는 물건과 동물 */
   const NAME = { dia: "디아", koni: "코니", ru: "루", cat: "고양이", snow: "눈사람", pot: "화분", copy: "복사기", cup: "커피머신", turtle: "거북이", alarm: "알람시계", vac: "로봇청소기", penguin: "펭귄", pen: "볼펜", mon: "월요일" };
   /* 확인할 것. 난이도마다 가짓수가 다르고, 한 판 동안 늘거나 바뀌지 않는다 */
@@ -47,7 +47,7 @@
       this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.rnd = rng(seed); this.score = 0; this.streak = 0; this.best = 0; this.right = 0; this.wrong = 0; this.pens = 0; this.n = 0; this.row = 0; this.bags = {};
       this.heat = 0; this.till = 0; this.fires = 0; this.left = 0; this.clean = false; this.noted = 0; this.quick = 0; this.rushed = 0; this.guests = {}; this.at = 0;
       /* 깜짝 사건: 앞, 가운데, 뒤에 하나씩. 쪽지 묶음과 급행 서류가 적어도 한 번씩, 차례와 때는 판마다 다르다 */
-      const E = ["notes", "rush", this.rnd() < .5 ? "notes" : "rush"].map(k => [this.rnd(), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); this.plan = [[9, 15], [22, 29], [36, 43]].map(([a, b], i) => [a + this.rnd() * (b - a), E[i]]);
+      const E = ["notes", "rush", this.rnd() < .5 ? "notes" : "rush"].map(k => [this.rnd(), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); this.clocks = [...CLOCK]; this.plan = [[9, 15], [22, 29], [36, 43]].map(([a, b], i) => [a + this.rnd() * (b - a), E[i]]);
       this.open = this.rnd() < .5 ? ["fine", "easy"] : ["easy", "fine"]; /* 처음 두 장: 웃기지만 멀쩡한 것 하나, 한눈에 이상한 것 하나 */ this.doc = this.deal(0);
     }
     any(L) { return L[Math.floor(this.rnd() * L.length)]; }
@@ -106,7 +106,7 @@
       else {
         const lite = mode === "lite", form = () => { let f; do f = this.any(["table", "table", "trip", "rest", "men"]); while (f === this.form && this.rnd() < .7); return f; };
         if (pass) d = this.fine(form(), lite, first === "fine"); else { const w = first ? this.any(["stain", "blank"]) : lite ? this.pull("lite", () => LEVELS.easy.look) : this.pull("look", () => this.lv.look); let k = 0; do d = this.fine(form(), lite); while (!this.spoil(d, w) && ++k < 200); }
-        this.form = d.form; if (rush) d.rush = rush;
+        this.form = d.form; if (rush) d.rush = rush; else if (!mode && !first && t >= this.clocks[0]) { this.clocks.shift(); d.clock = true; }
       }
       d.pass = !d.err; this.row = d.pass ? Math.max(1, this.row + 1) : Math.min(-1, this.row - 1); d.no = ++this.n; d.at = t; return d;
     }
@@ -114,7 +114,7 @@
     fire(t) { return this.till > t ? (this.till - t) / this.lv.fire : 0; }
     /* pass: 결재했는지. at: 이상한 곳을 직접 짚었으면 그 자리 → 빨간펜 덤. t: 지금까지 흐른 시간(초) */
     judge(pass, at, t = 0) {
-      const d = this.doc, lv = this.lv, ok = pass === d.pass, pen = ok && !pass && !!at && at === d.err.at, hot = this.till > t, used = t - this.at, r = { ok, got: 0, pen, doc: d, err: d.err, hot: false, fast: false, all: 0, fire: false, loss: 0, late: 0 };
+      const d = this.doc, lv = this.lv, ok = pass === d.pass, pen = ok && !pass && !!at && at === d.err.at, hot = this.till > t, used = t - this.at, r = { ok, got: 0, pen, doc: d, err: d.err, hot: false, fast: false, all: 0, fire: false, loss: 0, late: 0, plus: ok && d.clock ? MORE : 0 };
       if (hot === false) this.till = 0; this.guests[d.who] = (this.guests[d.who] || 0) + 1;
       if (ok) {
         this.streak++; this.best = Math.max(this.best, this.streak); this.right++; if (pen) this.pens++;
@@ -125,8 +125,8 @@
       } else { /* 쪽지는 틀려도 점수만 조금. 이어 맞히던 것도, 시간도 그대로 */
         this.wrong++; const was = this.score; if (d.note) { this.clean = false; this.score = Math.max(0, this.score - lv.note); } else { this.streak = 0; this.heat = 0; this.till = 0; r.late = lv.late; this.score = Math.max(0, this.score - lv.loss); } r.loss = was - this.score;
       }
-      this.doc = this.deal(t + r.late); r.streak = this.streak; return r;
+      if (r.plus && this.till > t) this.till -= r.plus; /* 시계를 되감아도 불도장은 그만큼 더 길어지지 않는다 */ this.doc = this.deal(t + r.late - r.plus); r.streak = this.streak; return r;
     }
   }
-  root.PASS = { TIME, LAST10, LEVELS, LOOK, KID, NAME, FORM, NAMES, NOTES, GOODS, WD, LAST, won, han, day, stay, josa, Game };
+  root.PASS = { CLOCK, MORE, TIME, LAST10, LEVELS, LOOK, KID, NAME, FORM, NAMES, NOTES, GOODS, WD, LAST, won, han, day, stay, josa, Game };
 })(typeof window !== "undefined" ? window : globalThis);

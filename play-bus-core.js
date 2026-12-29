@@ -1,6 +1,6 @@
 /* 송영차 나갑니다!: 화면과 상관없는 규칙. 차마다 나갈 방향이 있고, 앞이 트인 차만 빠져나간다 */
 (root => {
-  const TIME = 60, DT = 1 / 60, TOP = 5900, DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]; /* DIR: 위, 오른쪽, 아래, 왼쪽 */
+  const TIME = 60, DT = 1 / 60, TOP = 5900, DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]], CLOCK = [9, 26], MORE = 5; /* CLOCK: 시계 실은 차가 생기는 때. 그 차를 빼면 MORE 초를 번다 */ /* DIR: 위, 오른쪽, 아래, 왼쪽 */
   /* size: 주차장 칸 수(짧은 쪽, 긴 쪽). thin: 휴대폰을 가로로 든 화면에서 쓰는 납작한 주차장(칸 수는 비슷하고 차는 크게)
      fill: 처음과 나중에 채우는 비율. open: 처음부터 나갈 수 있는 차의 비율(처음, 나중). len: 한 칸·두 칸·세 칸 차가 나올 무게
      van: 송영차 수. need: 송영차를 꺼내려면 먼저 빼야 하는 차 수. hurry: 정시 출발 시간(기본, 앞차 하나마다 더하는 초)
@@ -51,16 +51,18 @@
   };
 
   class Game {
-    constructor(seed, level = "normal", thin = false) { this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.R = rng(seed >>> 0); this.thin = thin; this.n = 0; this.t = 0; this.acc = 0; this.lost = 0; this.score = 0; this.out = 0; this.vans = 0; this.ontime = 0; this.cleared = 0; this.neat = 0; this.bumps = 0; this.streak = 0; this.best = 0; this.green = -1; this.over = false; this.no = -1; this.events = []; this.deal(); }
+    constructor(seed, level = "normal", thin = false) { this.level = LEVELS[level] ? level : "normal"; this.lv = LEVELS[this.level]; this.R = rng(seed >>> 0); this.thin = thin; this.n = 0; this.t = 0; this.acc = 0; this.lost = 0; this.gain = 0; this.clocks = [...CLOCK]; this.luck = rng(seed ^ 0x5bd1e995); this.score = 0; this.out = 0; this.vans = 0; this.ontime = 0; this.cleared = 0; this.neat = 0; this.bumps = 0; this.streak = 0; this.best = 0; this.green = -1; this.over = false; this.no = -1; this.events = []; this.deal(); }
     deal() { this.no++; const l = lot(this.R, this.lv, this.no, this.thin); this.W = l.W; this.H = l.H; this.cars = l.cars; this.total = l.cars.length; this.from = this.t; this.hits = 0; this.map(); }
     map() { this.grid = new Array(this.W * this.H).fill(null); this.cars.forEach(c => cells(c).forEach(([x, y]) => { this.grid[y * this.W + x] = c; })); }
-    get left() { return Math.max(0, TIME - this.t - this.lost); }
+    get left() { return Math.max(0, TIME + this.gain - this.t - this.lost); }
     get lit() { return this.t < this.green; } /* 초록불 타임 */
     at(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H ? this.grid[y * this.W + x] : null; }
     /* 앞으로 몇 칸 비었는지, 누가 막는지 */
     ahead(c) { const [a, b] = DIR[c.d]; let n = 0; for (let x = c.x + a, y = c.y + b; x >= 0 && y >= 0 && x < this.W && y < this.H; x += a, y += b, n++) { const o = this.grid[y * this.W + x]; if (o) return { n, by: o }; } return { n, by: null }; }
     late(c) { return c.van ? Math.max(0, 1 - (this.t - this.from) / c.limit) : 0; } /* 정시 출발까지 남은 만큼 1~0 */
-    step() { if (this.over) return; this.t = ++this.n * DT; if (this.left <= 0) { this.over = true; this.events.push({ k: "go" }); } }
+    step() { if (this.over) return; this.t = ++this.n * DT; if (this.t >= this.clocks[0] && this.left > 0) this.load(); if (this.left <= 0) { this.over = true; this.events.push({ k: "go" }); } }
+    /* 시계는 앞차 몇 대만 빼면 나갈 수 있는 차에 싣는다. 실을 차가 없으면 다음 주차장에서 */
+    load() { const L = this.cars.filter(c => !c.van && !c.cat && !c.clock && c.len > 1); if (!L.length) return; const need = needs(this.cars, this.W, this.H), low = L.filter(c => need[c.id] > 0 && need[c.id] < 4), P = low.length ? low : L.sort((a, b) => need[a.id] - need[b.id]).slice(0, 2), c = P[Math.floor(this.luck() * P.length)]; c.clock = true; this.clocks.shift(); this.events.push({ k: "clock", car: c }); }
     run(sec) { this.acc += Math.min(.5, Math.max(0, sec)); while (this.acc >= DT && !this.over) { this.step(); this.acc -= DT; } }
     add(n) { const was = this.score; this.score = Math.min(TOP, this.score + n); return this.score - was; }
     tap(c) {
@@ -70,8 +72,8 @@
       const on = this.late(c) > 0, lit = this.lit; this.streak++; this.best = Math.max(this.best, this.streak); this.out++;
       let got = (c.van ? P.van : c.len > 2 ? P.long : P.car) + (on ? P.on : 0) + (this.streak >= 20 ? 3 : this.streak >= 10 ? 2 : this.streak >= 5 ? 1 : 0) + (lit ? 3 : 0); if (c.van) { this.vans++; if (on) this.ontime++; }
       got = this.add(got); this.cars = this.cars.filter(o => o !== c); cells(c).forEach(([x, y]) => { this.grid[y * this.W + x] = null; }); const green = this.streak % 10 === 0; if (green) this.green = this.t + 4;
-      const r = { k: "out", car: c, n, got, on, streak: this.streak, green, clear: null }; if (!this.cars.length) { const neat = !this.hits; this.cleared++; if (neat) this.neat++; r.clear = { neat, got: this.add(P.clear + (neat ? P.neat : 0)) }; this.deal(); } return r;
+      const r = { k: "out", car: c, n, got, on, streak: this.streak, green, clear: null, plus: c.clock ? MORE : 0 }; this.gain += r.plus; if (!this.cars.length) { const neat = !this.hits; this.cleared++; if (neat) this.neat++; r.clear = { neat, got: this.add(P.clear + (neat ? P.neat : 0)) }; this.deal(); } return r;
     }
   }
-  root.BUS = { TIME, DT, TOP, DIR, LEVELS, Game, cells, needs, rng, lot };
+  root.BUS = { TIME, CLOCK, MORE, DT, TOP, DIR, LEVELS, Game, cells, needs, rng, lot };
 })(typeof window !== "undefined" ? window : globalThis);

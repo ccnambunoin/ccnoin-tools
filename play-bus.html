@@ -24,11 +24,11 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 내려다본 주차장. 화살표 앞이 빈 차를 누르면 나갑니다. 방향키로 차를 고르고 스페이스로 출발합니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">화살표 앞이 빈 차부터 콕!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=11"></script>
-<script src="play-rank.js?v=11"></script>
+<script src="play.js?v=12"></script>
+<script src="play-rank.js?v=12"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
-<script src="play-bus-core.js?v=3"></script>
+<script src="play-bus-core.js?v=4"></script>
 <script>
 (() => {
   const D = BUS, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', M = .45, ACC = 44, TAU = Math.PI * 2; /* M: 주차장 둘레 길의 너비(칸). ACC: 차가 빨라지는 정도(칸/초/초) */
@@ -73,7 +73,7 @@
   const lite = (h, k) => `rgb(${[1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); })})`;
   const arrow = (q, y, h, w) => { q.beginPath(); q.moveTo(0, y); q.lineTo(w / 2, y + h * .52); q.lineTo(w * .2, y + h * .52); q.lineTo(w * .2, y + h); q.lineTo(-w * .2, y + h); q.lineTo(-w * .2, y + h * .52); q.lineTo(-w / 2, y + h * .52); q.closePath(); q.lineWidth = Math.max(4.5, c * .11); q.stroke(); q.fillStyle = "#fff"; q.fill(); };
   const body = (q, k) => {
-    const u = c, w = .8 * u, L = (k.len - .18) * u, X = -w / 2, Y = -L / 2, lw = Math.max(2.4, u * .05), col = k.van ? "#ffd02e" : k.len > 2 ? LONG[k.tint % 3] : PAINT[k.tint % 6], truck = k.len > 2 && k.tint % 2, rr = (x, y, a, b, r) => { q.beginPath(); q.roundRect(x, y, a, b, r); }, half = k.van || k.pet; /* half: 지붕 뒤쪽을 시계나 고양이에게 내준다 */
+    const u = c, w = .8 * u, L = (k.len - .18) * u, X = -w / 2, Y = -L / 2, lw = Math.max(2.4, u * .05), col = k.van ? "#ffd02e" : k.len > 2 ? LONG[k.tint % 3] : PAINT[k.tint % 6], truck = k.len > 2 && k.tint % 2, rr = (x, y, a, b, r) => { q.beginPath(); q.roundRect(x, y, a, b, r); }, half = k.van || k.pet || k.clock; /* half: 지붕 뒤쪽을 시계나 고양이에게 내준다 */
     q.lineJoin = q.lineCap = "round"; q.strokeStyle = LN; q.lineWidth = lw; q.fillStyle = LN; [Y + .17 * u, Y + L - .35 * u].forEach(y => [-1, 1].forEach(s => { rr(s > 0 ? w / 2 - .05 * u : X - .05 * u, y, .1 * u, .2 * u, .04 * u); q.fill(); }));
     q.fillStyle = col; rr(X, Y, w, L, k.len > 2 ? .16 * u : [.27 * u, .27 * u, .17 * u, .17 * u]); q.fill(); q.stroke();
     q.fillStyle = "#fff3b0"; q.lineWidth = lw * .6; [-1, 1].forEach(s => { q.beginPath(); q.ellipse(s * .26 * u, Y + .055 * u, .085 * u, .05 * u, 0, 0, TAU); q.fill(); q.stroke(); }); q.fillStyle = "#d6341f"; [-1, 1].forEach(s => { rr(s * .27 * u - .075 * u, Y + L - .075 * u, .15 * u, .065 * u, .03 * u); q.fill(); });
@@ -84,7 +84,7 @@
     else { q.fillStyle = lite(col, .32); rr(-.31 * u, top, .62 * u, end - top, .1 * u); q.fill(); if (k.len > 2) { q.fillStyle = "#d8f0fb"; q.lineWidth = lw * .55; for (let i = 0; i < 5; i++) [-1, 1].forEach(s => { rr(s * .345 * u - .045 * u, top + .1 * u + i * .4 * u, .09 * u, .27 * u, .03 * u); q.fill(); q.stroke(); }); } else if (k.len > 1 && !half) { q.fillStyle = "#cfe6f2"; q.lineWidth = lw * .7; rr(-.24 * u, end - .16 * u, .48 * u, .14 * u, .05 * u); q.fill(); q.stroke(); } }
     const room = half && k.len < 3 ? .56 * u : k.len === 1 ? end - top - .02 * u : k.len === 2 ? end - top - .22 * u : half ? 1.2 * u : end - top - .3 * u, h = Math.min(room, k.len > 2 ? 1.25 * u : .84 * u), pad = half ? (k.len > 2 ? .14 : .03) * u : k.len === 1 ? .02 * u : (end - top - (k.len > 2 ? 0 : .16 * u) - h) / 2; arrow(q, top + pad, h, Math.min(.56 * u, h * 1.05));
   };
-  const sprite = k => { const key = [k.len, k.van ? "v" : k.len > 2 ? k.tint % 6 : k.tint % 6, k.van || k.pet ? 1 : 0].join(); if (sprites[key]) return sprites[key]; const e = document.createElement("canvas"), w = c * 1.06, h = (k.len + .06) * c; e.width = Math.ceil(w * dpr); e.height = Math.ceil(h * dpr); const q = e.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, w / 2 * dpr, h / 2 * dpr); body(q, k); return sprites[key] = { e, w, h }; };
+  const sprite = k => { const key = [k.len, k.van ? "v" : k.len > 2 ? k.tint % 6 : k.tint % 6, k.van || k.pet || k.clock ? 1 : 0].join(); if (sprites[key]) return sprites[key]; const e = document.createElement("canvas"), w = c * 1.06, h = (k.len + .06) * c; e.width = Math.ceil(w * dpr); e.height = Math.ceil(h * dpr); const q = e.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, w / 2 * dpr, h / 2 * dpr); body(q, k); return sprites[key] = { e, w, h }; };
   const ANG = ([a, b]) => Math.atan2(a, -b);
   /* mood: 0 보통, 1 아야, 2 신남. s: 크기, sx: 앞뒤로 눌린 정도 */
   const car = (k, x, y, { s = 1, sx = 1, mood = 0, a = 1 } = {}) => {
@@ -138,7 +138,7 @@
     bits = bits.filter(b => t - b.t < 900); bits.forEach(b => { const q = (t - b.t) / 1000; g.save(); g.translate((b.x + b.dx * q) * c, (b.y + b.dy * q + 5 * q * q) * c); g.rotate(b.r + q * 7); g.globalAlpha = Math.min(1, (900 - (t - b.t)) / 260); g.fillStyle = b.f; g.fillRect(-c * .06, -c * .035, c * .12, c * .07); g.restore(); }); g.globalAlpha = 1;
     boom = boom.filter(b => t - b.t < 560); boom.forEach(b => { const q = (t - b.t) / 560; if (q < 0) return; const s = q < .16 ? .5 + q / .16 * .7 : q < .3 ? 1.2 - (q - .16) / .14 * .2 : 1; g.save(); g.translate(Math.max(c * .3, Math.min((VW - .3) * c, b.x * c)), Math.max(c * .45, b.y * c)); g.scale(s, s); g.rotate(-.12); g.globalAlpha = Math.min(1, (1 - q) * 4); g.fillStyle = "#ffe14d"; g.strokeStyle = LN; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < 16; i++) { const r = c * (i % 2 ? .3 : .46), A = i / 16 * TAU; g.lineTo(Math.cos(A) * r * 1.15, Math.sin(A) * r); } g.closePath(); g.fill(); g.stroke(); const f = Math.max(20, c * .36); word("콩!", 0, f * .34, f); g.restore(); });
   };
-  const extra = (k, x, y, s) => { if (k.van) badge(k, x, y, s); if (k.cat) { const [a, b] = catAt(k), [p, q] = mid(k); cat(k, (a + x - p) * c, (b + y - q) * c, c, false); } };
+  const extra = (k, x, y, s) => { if (k.van) badge(k, x, y, s); if (k.clock) { const [a, b] = dirV(k), o = k.len / 2 - .5; PLAY.clock(g, (x - a * o) * c, (y - b * o) * c + (calm.matches ? 0 : Math.sin(vt / 160) * c * .02), c * .25); } if (k.cat) { const [a, b] = catAt(k), [p, q] = mid(k); cat(k, (a + x - p) * c, (b + y - q) * c, c, false); } };
   let hinted = null; const hintCar = () => hinted && game.cars.includes(hinted) && !game.ahead(hinted).by ? hinted : hinted = game.cars.filter(k => !k.cat && !game.ahead(k).by).sort((a, b) => b.van - a.van)[0] || null;
 
   /* ── 위쪽 띠 ── */
@@ -147,7 +147,7 @@
   /* 새 주차장: 차들이 왼쪽 위부터 톡톡 튀어나온다. 다 나오기 전에도 누를 수 있다 */
   const arrive = first => { order = order.length ? order : [...PLACE.slice(1, -1).sort(() => Math.random() - .5), PLACE[PLACE.length - 1]]; /* 밤 주차장은 맨 끝에 */ if (!first) { old = bg; oldAt = vt; } place = first ? PLACE[0] : order.shift(); game.cars.forEach(k => { k.pet = k.cat; const [x, y] = mid(k); st(k).born = first ? -1e9 : vt + (x + y) * 13; }); hinted = null; idle = vt; };
   const loop = t => {
-    if (flow.state !== "play") return; const sec = Math.min(.5, (t - last) / 1000); last = t; vt += sec * 1000; if (!over) { game.run(sec); game.events.splice(0).forEach(() => { over = vt; PLAY.sound("ring"); tip("땡! 시간 끝!"); const [x, y] = at(VW / 2, VH / 2); PLAY.say(x, y + 30, "땡! 시간 끝!", "별눈"); }); }
+    if (flow.state !== "play") return; const sec = Math.min(.5, (t - last) / 1000); last = t; vt += sec * 1000; if (!over) { game.run(sec); game.events.splice(0).forEach(e => { if (e.k === "clock") { snd("gleam", "pop"); st(e.car).jolt = vt; tip(`시계 실은 차다! 빼면 +${D.MORE}초!`); return; } over = vt; PLAY.sound("ring"); tip("땡! 시간 끝!"); const [x, y] = at(VW / 2, VH / 2); PLAY.say(x, y + 30, "땡! 시간 끝!", "별눈"); }); }
     /* 콩: 앞차에 닿는 순간 */
     game.cars.forEach(k => { const B = st(k).bump; if (!B || B.hit || vt - B.t < reach(B) * 1000) return; B.hit = true; PLAY.sound("drop"); if (!calm.matches) shake = vt; const d = dirV(k), [x, y] = mid(k), n = k.len / 2 + B.far; boom.push({ t: vt, x: x + d[0] * n, y: y + d[1] * n }); const o = st(B.by); o.jolt = o.warn = vt; o.jd = d; const [X, Y] = at(x + d[0] * n, y + d[1] * n - .85); if (B.fine > 0) PLAY.plus(X, Math.max(20, Y), `-${+B.fine.toFixed(1)}초`); });
     hud(); draw(); if (over && vt - over > 800) { finish(); return; } raf = requestAnimationFrame(loop);
@@ -169,6 +169,7 @@
     if (r.green) { snd("green", "rule"); PLAY.mood("신남", 1500); tip(game.lv.show ? "초록불! 반짝이는 차 고고!" : "초록불! 지금 빼면 점수 덤!"); if (!k.van) cheer(X, Y, "초록불 타임!!", "신남"); }
     if (r.clear) { arrive(false); ground(); PLAY.sound("go"); party(VW / 2, VH / 2, 22); PLAY.say(bx + VW * c / 2, by + 4, r.clear.neat ? `한 번도 안 콩! +${r.clear.got}` : `싹 비웠다! +${r.clear.got}`); PLAY.mood(PLAY.any(["의기양양", "축하나팔", "배꼽웃음"]), 1200); tip(`${place.n} 도착!`); if (keyed) sel = near(x, y); }
     else if (keyed && (sel === k || !game.cars.includes(sel))) sel = near(x, y);
+    if (r.plus) { PLAY.more(X, Math.max(24, Y - 34), r.plus); tip(`시계 배달 완료! +${r.plus}초!`); }
     hud();
   };
   const party = (x, y, n) => { if (calm.matches) return; for (let i = 0; i < n; i++) { const a = i / n * TAU; bits.push({ t: vt, x, y, dx: Math.cos(a) * (1.4 + Math.random() * 1.6), dy: Math.sin(a) * 1.8 - 2.2, r: a, f: ["#ffd23f", "#e3301b", "#35b48c", "#5a9df0", "#ff8fb0"][i % 5] }); } };

@@ -49,7 +49,7 @@
 .doc.note .sg{display:grid;grid-template-columns:auto 84px;align-items:center;gap:7px;height:46px;white-space:nowrap;padding:0 8px;border:2.5px solid var(--ln);border-radius:8px;background:#fff;font-size:1.125rem;color:var(--soft)}.doc.note .sg svg{width:84px;height:36px}
 .more{position:absolute;left:50%;top:var(--cy,50%);width:316px;height:216px;margin:-108px 0 0 -158px;scale:var(--k,1);border:3px solid var(--ln);border-radius:4px 4px 26px 4px;background:#ffd2dd;rotate:5deg}.more+.more{background:#cfeeff;rotate:-5deg}.more+.more+.more{background:#d9f4c2;rotate:9deg}
 /* 급행 띠와 타들어 가는 줄 */
-.rb{position:absolute;right:6px;top:-27px;width:172px;height:33px;padding-top:1px;background:#e3301b;color:#fff;border:3px solid var(--ln);border-radius:10px;font-size:1.125rem;line-height:1.15;text-align:center;overflow:hidden}.rb i{position:absolute;left:0;bottom:0;width:100%;height:7px;background:#ffe14d;transform-origin:0 50%}.rb.off{background:#a58a70}.doc.rush{border-color:#c62816}
+.rb{position:absolute;right:6px;top:-27px;width:172px;height:33px;padding-top:1px;background:#e3301b;color:#fff;border:3px solid var(--ln);border-radius:10px;font-size:1.125rem;line-height:1.15;text-align:center;overflow:hidden}.rb i{position:absolute;left:0;bottom:0;width:100%;height:7px;background:#ffe14d;transform-origin:0 50%}.rb.off{background:#a58a70}.rb.ck{background:#1f7a43;overflow:visible;padding-left:26px}.rb.ck svg{position:absolute;left:-9px;top:-10px;width:42px;height:42px}.doc.rush{border-color:#c62816}
 /* 빨간펜 동그라미와 까닭 */
 .oops::after{content:"";position:absolute;inset:-5px -7px;border:4px solid #e3301b;border-radius:48% 52% 46% 54%/56% 48% 52% 44%;rotate:-1.5deg;pointer-events:none;animation:pen .22s ease-out}.oops{position:relative}.stain.oops{position:absolute;outline:4px solid #e3301b;outline-offset:6px;border-radius:50%}
 @keyframes pen{from{transform:scale(1.25);opacity:0}}
@@ -112,11 +112,11 @@ body.g-pass .pile{display:none}
 </div></main>
 <div class="mas"><i class="fc" data-mas="ru" aria-hidden="true"></i><p class="tip" id="tip">이상한 데가 있으면 반려!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=11"></script>
-<script src="play-rank.js?v=11"></script>
+<script src="play.js?v=12"></script>
+<script src="play-rank.js?v=12"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
-<script src="play-pass-core.js?v=4"></script>
+<script src="play-pass-core.js?v=5"></script>
 <script>
 (() => {
   const D = PASS, $ = s => document.querySelector(s), stage = $("#stage"), room = $("#room"), view = $("#view"), desk = $("#desk"), T = D.TIME * 1000, LN = "#4a2c17", TAU = Math.PI * 2, F = '"Jua","Malgun Gothic",sans-serif', still = matchMedia("(prefers-reduced-motion:reduce)").matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); PLAY.total = D.TIME;
@@ -199,7 +199,7 @@ body.g-pass .pile{display:none}
   /* 때가 바뀌면 새 그림이 1초 동안 겹쳐 온다. 놀이는 멈추지 않는다 */
   const scene = (p, soft) => { if (!L) return; part = p; const e = paint(p); if (soft) { e.className = "new"; view.append(e); void e.offsetWidth; e.className = ""; setTimeout(() => { while (view.firstElementChild && view.firstElementChild !== e && view.contains(e)) view.firstElementChild.remove(); }, 1300); } else view.replaceChildren(e); };
   const hour = t => { let i = 0; while (i < HOURS.length - 2 && t >= HOURS[i + 1][0]) i++; const [a, A] = HOURS[i], [b, B] = HOURS[i + 1]; return A + (B - A) * clamp((t - a) / (b - a), 0, 1); };
-  const day = () => { const t = gone() * 90 / D.TIME, h = hour(t), n = Math.floor(h), s = `${n < 12 ? "오전" : n === 12 ? "낮" : "오후"} ${n > 12 ? n - 12 : n}시${h - n >= .5 ? " 반" : ""}`; if (s !== shown) { shown = s; const e = $("#hour"); e.textContent = s; e.classList.remove("tock"); if (flow.state === "play") { void e.offsetWidth; e.classList.add("tock"); } } $("#hh").style.transform = `rotate(${h * 30}deg)`; $("#mm").style.transform = `rotate(${h * 360}deg)`; const p = PART.filter(x => t >= x.at).length - 1; if (p !== part && L) { const up = p > part && flow.state === "play"; scene(p, up); if (up && PART[p].tip) { tip(PART[p].tip); PLAY.sound("door"); } } };
+  const day = () => { const t = gone() * 90 / D.TIME, h = hour(t), n = Math.floor(h), s = `${n < 12 ? "오전" : n === 12 ? "낮" : "오후"} ${n > 12 ? n - 12 : n}시${h - n >= .5 ? " 반" : ""}`; if (s !== shown) { shown = s; const e = $("#hour"); e.textContent = s; e.classList.remove("tock"); if (flow.state === "play") { void e.offsetWidth; e.classList.add("tock"); } } $("#hh").style.transform = `rotate(${h * 30}deg)`; $("#mm").style.transform = `rotate(${h * 360}deg)`; const p = PART.filter(x => t >= x.at).length - 1; if ((p > part || !game) && p !== part && L) { const up = p > part && flow.state === "play"; scene(p, up); if (up && PART[p].tip) { tip(PART[p].tip); PLAY.sound("door"); } } };
 
   /* ── 자리 잡기 ── */
   const TALL = { easy: [280, 316], normal: [342, 384], hard: [368, 414] };
@@ -227,7 +227,7 @@ body.g-pass .pile{display:none}
     if (d.items) o.push(`<div class="tb"><div><span>품명</span><span>수량</span><span>단가</span><span>금액</span></div>${d.items.map((r, i) => `<div data-f="row${i}"><span>${r.n}</span><span>${r.q}</span><span>${D.won(r.p)}</span><span>${D.won(r.a)}</span></div>`).join("")}<div class="tt" data-f="sum"><span>합계</span><span>${money}</span></div></div>`);
     if (d.men) o.push(row("each", "1인당", won(d.each)), row("men", "인원", d.men + "명")); if (d.bus) o.push(row("bus", d.to[1] > d.from[1] ? "교통 숙박" : "교통비", won(d.bus)), row("meal", "식비", won(d.meal))); if (d.sum && !d.items) o.push(row("sum", d.bus || d.men ? "합계" : K.cost || "금액", money));
     if (d.han) o.push(row("han", "한글 금액", `금 ${d.han}원`)); if (d.clip) o.push(row("clip", "붙임", `${d.clip} ${d.need}장 <i class="cp" aria-label="${d.got}장 붙어 있음">${d.got ? SLIP.repeat(d.got) : '<i class="no"></i>'}</i>`)); if (d.call) o.push(row("call", "연락처", d.call));
-    const s = [[20, 150], [214, 118], [120, 190], [230, 212]][d.no % 4]; return `${who}<b class="nm">${D.NAME[d.who]}</b>${d.rush ? `<b class="rb">급행! 빠르면 두 배<i></i></b>` : ""}<div class="hd"><h2>${d.title}</h2><div class="sgn"><div data-f="sign"><b>담당</b><i>${d.sign ? line(d.no) : ""}</i></div><div data-f="sign2"><b>검토</b><i>${line(d.no + 1)}</i></div><div data-f="mine"><b>결재</b><i>쾅!</i></div></div></div>${o.join("")}${d.stain ? `<svg class="stain" data-f="stain" style="left:${s[0]}px;top:min(${s[1]}px,calc(var(--h) - 112px))" viewBox="0 0 86 86" aria-label="커피 자국">${STAIN}</svg>` : ""}`;
+    const s = [[20, 150], [214, 118], [120, 190], [230, 212]][d.no % 4]; return `${who}<b class="nm">${D.NAME[d.who]}</b>${d.rush ? `<b class="rb">급행! 빠르면 두 배<i></i></b>` : d.clock ? `<b class="rb ck">${PLAY.CLOCK}맞히면 +${D.MORE}초!</b>` : ""}<div class="hd"><h2>${d.title}</h2><div class="sgn"><div data-f="sign"><b>담당</b><i>${d.sign ? line(d.no) : ""}</i></div><div data-f="sign2"><b>검토</b><i>${line(d.no + 1)}</i></div><div data-f="mine"><b>결재</b><i>쾅!</i></div></div></div>${o.join("")}${d.stain ? `<svg class="stain" data-f="stain" style="left:${s[0]}px;top:min(${s[1]}px,calc(var(--h) - 112px))" viewBox="0 0 86 86" aria-label="커피 자국">${STAIN}</svg>` : ""}`;
   };
   /* 지금 보는 서류에 있는 칸만 귀띔한다 */ PLAY.hint = () => { const d = game && game.doc; if (!d) return PLAY.any(HINT.blank); const no = { clip: !d.clip, calc: !(d.items || d.men || d.bus), han: !d.han, dup: !d.items, priv: !d.call }; return PLAY.any(HINT[PLAY.any(game.lv.look.filter(k => !no[k]))]); };
   PLAY.board = () => PLAY.box(room); PLAY.calm = "미소";
@@ -237,7 +237,7 @@ body.g-pass .pile{display:none}
     const old = cur(); if (old) old.remove(); desk.querySelectorAll(".more").forEach(e => e.remove()); if (!game) return; const d = game.doc, e = document.createElement("div"), H = parseFloat(desk.style.getPropertyValue("--H")) || 384;
     e.className = d.note ? `doc in note ${["", "b", "c", "d"][d.no % 4]}` : `doc in ${d.lite ? "easy" : game.level}${d.rush ? " rush" : ""}`; e.style.setProperty("--h", (d.note ? 216 : d.lite ? Math.min(316, H) : H) + "px"); if (!d.note) e.style.setProperty("--p", TINT[d.no % 4]); e.style.setProperty("--tilt", (d.no % 2 ? 4 : -4) + "deg"); e.innerHTML = paper(d); desk.prepend(e);
     if (d.note && !still) for (let i = Math.min(3, game.last ? 3 : game.left); i > 0; i--) { const m = document.createElement("i"); m.className = "more"; m.setAttribute("aria-hidden", "true"); desk.prepend(m); }
-    if (d.first === "pack") { banner("쪽지가 와르르!", "note"); tip("날짜, 서명, 커피만 보면 끝!"); snd("flurry", "paper"); } else if (d.first === "last") { banner("퇴근 직전! 쪽지 와르르!", "note"); tip("날짜, 서명, 커피만 보면 끝!"); PLAY.sound("ring"); } else if (d.rush) { banner("급행이요, 급행!", "go"); tip(`${d.rush}초 안에 맞히면 두 배!`); PLAY.sound("ring"); }
+    if (d.first === "pack") { banner("쪽지가 와르르!", "note"); tip("날짜, 서명, 커피만 보면 끝!"); snd("flurry", "paper"); } else if (d.first === "last") { banner("퇴근 직전! 쪽지 와르르!", "note"); tip("날짜, 서명, 커피만 보면 끝!"); PLAY.sound("ring"); } else if (d.rush) { banner("급행이요, 급행!", "go"); tip(`${d.rush}초 안에 맞히면 두 배!`); PLAY.sound("ring"); } else if (d.clock) { snd("gleam", "pop"); tip(`시계 붙은 서류! 맞히면 +${D.MORE}초!`); }
   };
   const rules = () => { $("#rules").classList.toggle("many", !!game && game.lv.look.length > 6); $("#rules").innerHTML = (game ? game.lv.look : D.LEVELS.easy.look).map(k => `<li data-k="${k}"><b>${D.LOOK[k]}</b><span>${SHORT[k]}</span></li>`).join(""); size(); };
   /* 불도장 눈금: 맞힐 때마다 불꽃이 하나씩, 다 켜지면 불붙은 시간 막대로 바뀐다 */
@@ -266,7 +266,7 @@ body.g-pass .pile{display:none}
       if (r.ok) bits(desk.clientWidth / 2 + (e.offsetWidth / 2 - 58) * L.k, L.cy - (e.offsetHeight / 2 - 34) * L.k, big ? 12 : 6, pass ? ["#e3301b", "#ffd23f", "#fff"] : ["#2f5fb5", "#9fd8fb", "#fff"]); if (!still) { view.classList.remove("thump"); void view.offsetWidth; view.classList.add("thump"); }
     }
     if (r.ok) {
-      leave(e, pass); PLAY.sound("good", r.streak); PLAY.hit(r.streak, { to: pass ? "r" : "l", red: !pass }); PLAY.plus(x, y - 96, (r.pen ? "콕! +" : "+") + (r.got - r.all));
+      if (r.plus) { clock.ms += r.plus * 1000; PLAY.more(x, y - 146, r.plus); } leave(e, pass); PLAY.sound("good", r.streak); PLAY.hit(r.streak, { to: pass ? "r" : "l", red: !pass }); PLAY.plus(x, y - 96, (r.pen ? "콕! +" : "+") + (r.got - r.all));
       if (r.fire) { banner("도장에 불붙었다!"); tip("지금 맞히면 점수 1.5배!"); snd("ignite", "win"); PLAY.mood("별눈", 1400); } else if (r.all) { banner(`와르르 클리어! +${r.all}`, "note"); PLAY.sound("coffee"); } else if (r.fast) banner("급행 성공! 두 배!"); else if ([10, 15, 20, 30, 40, 50, 60].includes(r.streak)) { banner(`${r.streak}번 연속, 최고!!`, "sky"); PLAY.mood(PLAY.any(PLAY.GLAD), 1200); } else PLAY.mood(PLAY.any(PLAY.GLAD), 700);
       if (!r.fire) tip(r.err ? r.err.why : Math.random() < .7 || game.doc.note ? voice(d.who, 1) : voice(game.doc.who, 0)); show(); swap = now() + 240; /* 새 서류를 보기도 전에 두 번째 누름이 들어가지 않게 */
     } else { /* 어디가 이상했는지 잠깐 보여 준다. 그동안 시계는 서고, 아무 데나 누르면 바로 다음 서류 */

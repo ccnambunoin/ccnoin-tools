@@ -1,15 +1,15 @@
 /* 택배 뜯어라!: 화면과 상관없는 규칙. 상자에 적힌 방향키를 순서대로 눌러 뜯는다. 시간이 갈수록 상자가 빨리 지나간다 */
 (root => {
-  const TIME = 45, DT = 1 / 120, STAGE = [0, 11, 21, 32], STUN = .4, HALF = .35, FEVER = 5, FIRST = 4, POPS = 15; /* STAGE: 빨라지는 때. STUN: 틀리면 손이 꼬여 못 누르는 시간. HALF: 같이 누르기에서 두 번째 손가락을 기다려 주는 시간. FEVER: 아무 글쇠나 눌러도 뜯기는 폭풍 뜯기의 길이 */
+  const TIME = 45, DT = 1 / 120, STAGE = [0, 11, 21, 32], STUN = .4, HALF = .35, FEVER = 5, FIRST = 4, POPS = 15, MORE = 5; /* MORE: 급한 배송이 벌어 주는 시간 */ /* STAGE: 빨라지는 때. STUN: 틀리면 손이 꼬여 못 누르는 시간. HALF: 같이 누르기에서 두 번째 손가락을 기다려 주는 시간. FEVER: 아무 글쇠나 눌러도 뜯기는 폭풍 뜯기의 길이 */
   /* 글쇠: L 왼쪽(디아) D 아래(코니) R 오른쪽(루) U 위(셋이 같이) S 쾅(스페이스바). 두 글자는 같이 누르기 */
   const OPP = { L: "R", R: "L", U: "D", D: "U" }, PAIR = ["LR", "UD", "LU", "DR"]; /* 휴대폰을 눕혀도 양손 엄지로 누를 수 있는 짝만 */
   /* n: 빨라질 때마다 상자의 글쇠 수(부터, 까지), slam: 마지막은 쾅, pair: 같이 누르기가 들어갈 확률, fine: 실수하면 줄어드는 시간(초)
      base + per * 글쇠 수: 상자가 기다려 주는 시간, speed: 빨라질 때마다 곱하는 수. big: 냉장고 상자의 글쇠 수, nest: 상자 속 상자의 글쇠 수
      heat: 틀리지 않고 뜯은 상자가 이만큼 모이면 폭풍 뜯기(한 판의 첫 폭풍은 FIRST 상자면 된다). plan: 별난 상자가 나오는 때. gold 황금, bubble 뽁뽁이, flip 거꾸로, rush 급한 배송, nest 상자 속 상자, big 냉장고 상자 */
   const LEVELS = {
-    easy: { heat: 7, n: [[3, 3], [3, 3], [3, 4], [3, 4]], slam: false, pair: 0, fine: 1, base: 2.7, per: .95, speed: [1, .9, .8, .72], big: 8, nest: [3, 2, 1], plan: [[5, "gold"], [11, "bubble"], [18, "rush"], [24, "nest"], [31, "big"], [37, "gold"]] },
-    normal: { heat: 5, n: [[3, 4], [4, 4], [4, 5], [5, 5]], slam: true, pair: 0, fine: 2, base: 2.3, per: .62, speed: [1, .88, .78, .7], big: 10, nest: [4, 3, 2], plan: [[4, "gold"], [10, "bubble"], [15, "flip"], [20, "rush"], [25, "nest"], [31, "big"], [38, "gold"]] },
-    hard: { heat: 5, n: [[4, 5], [5, 5], [5, 6], [6, 6]], slam: true, pair: .6, fine: 3, base: 2, per: .56, speed: [1, .88, .78, .7], big: 12, nest: [5, 4, 3], plan: [[4, "flip"], [9, "gold"], [14, "bubble"], [19, "rush"], [24, "nest"], [30, "big"], [35, "flip"], [39, "gold"]] }
+    easy: { heat: 7, n: [[3, 3], [3, 3], [3, 4], [3, 4]], slam: false, pair: 0, fine: 1, base: 2.7, per: .95, speed: [1, .9, .8, .72], big: 8, nest: [3, 2, 1], plan: [[5, "gold"], [11, "bubble"], [18, "rush"], [24, "nest"], [31, "big"], [37, "rush"], [43, "gold"]] },
+    normal: { heat: 5, n: [[3, 4], [4, 4], [4, 5], [5, 5]], slam: true, pair: 0, fine: 2, base: 2.3, per: .62, speed: [1, .88, .78, .7], big: 10, nest: [4, 3, 2], plan: [[4, "gold"], [10, "bubble"], [15, "flip"], [20, "rush"], [25, "nest"], [31, "big"], [37, "rush"], [43, "gold"]] },
+    hard: { heat: 5, n: [[4, 5], [5, 5], [5, 6], [6, 6]], slam: true, pair: .6, fine: 3, base: 2, per: .56, speed: [1, .88, .78, .7], big: 12, nest: [5, 4, 3], plan: [[4, "flip"], [9, "gold"], [14, "bubble"], [19, "rush"], [24, "nest"], [30, "big"], [35, "rush"], [39, "flip"], [44, "gold"]] }
   };
   const rng = s => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   class Game {
@@ -64,10 +64,10 @@
     open(b) {
       const hot = this.hot, fast = Math.max(0, b.left / b.max); this.opened++; this.streak++; this.best = Math.max(this.best, this.streak); if (hot) this.hotN++; else if (!b.bad) this.heat = Math.min(this.full, this.heat + 1);
       let got = b.type === "bubble" ? b.pops >= POPS ? 25 : 8 : hot ? 9 : Math.round(8 + 14 * fast) + 2 * Math.min(this.streak - 1, 10); if (b.type === "gold") got *= 2; if (b.type === "big") got += 45; if (b.type === "nest") got += 15; const o = { box: b, type: b.type, got, streak: this.streak, hot, plus: 0 };
-      if (b.type === "rush") { this.gain += 3; o.plus = 3; } this.score += got; this.next();
+      if (b.type === "rush") { this.gain += MORE; o.plus = MORE; } this.score += got; this.next();
       if (!hot && !b.bad && this.heat === this.full - 1) o.near = true;
       if (this.heat >= this.full && this.left > 3) { this.heat = 0; this.hotN = 0; this.hot = true; this.hotTo = this.t + FEVER; this.fevers++; o.fever = true; } return o;
     }
   }
-  root.BOX = { TIME, STAGE, FEVER, POPS, HALF, OPP, LEVELS, Game };
+  root.BOX = { MORE, TIME, STAGE, FEVER, POPS, HALF, OPP, LEVELS, Game };
 })(typeof window !== "undefined" ? window : globalThis);

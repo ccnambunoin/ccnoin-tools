@@ -16,7 +16,7 @@ window.RANK = (() => {
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
   R.NEW = ["box"]; /* 고르는 화면에 새 게임 딱지 */
-  R.GIFT = "종합 1, 2, 3등 하면 권사원이 쏜다!";
+  R.GIFT = "종합점수 1등하면 개발자가 쏜다!";
 
   const me = () => { const m = P.read("rank"); return m && typeof m === "object" ? m : {}; }, keep = o => P.write("rank", { ...me(), ...o });
   R.nick = () => typeof me().nick === "string" ? me().nick : ""; 

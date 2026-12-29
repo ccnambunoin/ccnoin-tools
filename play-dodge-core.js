@@ -47,7 +47,7 @@
   const step = (t, a, d = 3) => Math.max(0, Math.min(1, (t - a) / d)), warm = t => step(t, 10, 2) * Math.exp(-Math.max(0, Math.min(t, 180) - 10) / 60); /* warm: 10초에 확 오르고 갈수록 옅어진다 */
   const FAST = 1.482, MANY = 1.482; /* 예전(1.14)의 1.3배씩: 떨어지는 빠르기, 나오는 양 */
   const pace = t => (1 + .1 * step(t, 120)) * (1 + .75 * step(t, 180)); /* 2분에 조금 더, 3분에 그 1.7배 */
-  const fall = t => { const u = Math.min(t, 120); return FAST * (140 + 2.7 * Math.min(u, 60) + 2.1 * Math.max(0, u - 60) + .8 * Math.max(0, Math.min(t, 180) - 120) + 30 * step(u, 60)) * (1 + .22 * warm(t)) * pace(t); }, topv = t => 1150 + 620 * step(t, 180) /* 아무리 빨라도 여기까지 */, gapOf = t => (.3 + 1.3 * Math.exp(-Math.min(t, 180) / 65)) / MANY / (1 + .8 * warm(t)), aim = t => Math.min(.34, .03 + t * .0026), swing = t => t < 40 ? 0 : Math.min(64, (t - 40) * .9);
+  const fall = t => { const u = Math.min(t, 120); return FAST * (140 + 2.7 * Math.min(u, 60) + 1.8 * Math.max(0, u - 60) + .8 * Math.max(0, Math.min(t, 180) - 120) + 16 * step(u, 60)) * (1 + .22 * warm(t)) * pace(t); }, topv = t => 1150 + 620 * step(t, 180) /* 아무리 빨라도 여기까지 */, gapOf = t => (.3 + 1.3 * Math.exp(-Math.min(t, 180) / 65)) / MANY / (1 + .8 * warm(t)), aim = t => Math.min(.34, .03 + t * .0026), swing = t => t < 40 ? 0 : Math.min(64, (t - 40) * .9);
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   /* 부딪히는 몸: 그림보다 조금 작은 동그라미 둘(머리, 몸통) */
   const BODY = [{ dy: -43, r: 11.5 }, { dy: -18, r: 8.5 }];

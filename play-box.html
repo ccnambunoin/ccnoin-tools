@@ -41,12 +41,12 @@
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="상자에 적힌 방향키를 순서대로 누르면 상자가 뜯깁니다. 자판은 방향키와 스페이스바."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">상자에 적힌 순서대로 누르자!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=11"></script>
-<script src="play-rank.js?v=11"></script>
+<script src="play.js?v=12"></script>
+<script src="play-rank.js?v=12"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
 <script src="play-box-items.js?v=1"></script>
-<script src="play-box-core.js?v=2"></script>
+<script src="play-box-core.js?v=3"></script>
 <script>
 (() => {
   const D = BOX, $ = s => document.querySelector(s), cv = $("#c"), g = cv.getContext("2d"), stage = $("#stage"), LN = "#4a2c17", F = '"Jua","Malgun Gothic",sans-serif', T = '"Bagel Fat One","Jua",sans-serif', TAU = Math.PI * 2;
@@ -141,7 +141,7 @@
     const { R, s } = rowsOf(b.keys, w, h, L.wide ? 84 : 62), W = Math.min(w, Math.max(...R.map(cost)) * s + 24), Hh = R.length * s + (R.length - 1) * s * .24 + 18; rr(g, cx - W / 2, y - Hh / 2, W, Hh, 14, "#fffaf0", 3); let i = 0;
     R.forEach((row, r) => { let x = cx - cost(row) * s / 2; const cy = y - Hh / 2 + 9 + s / 2 + r * s * 1.24; row.forEach(k => { const st = !live ? 0 : i < b.i ? 2 : i === b.i ? 1 : 0, w1 = wid(k) * s; if (k.length > 1) { const d = s * 1.12, lit = c => st === 1 && b.half === c && (game.held[c] || game.t - b.halfAt < D.HALF); if (st === 1) { rr(g, x - 4, cy - s / 2 - 8, w1 + 8, s + 16, s * .3, "#ffe14d"); } g.globalAlpha = st === 2 ? .26 : 1; g.setLineDash([9, 6]); rr(g, x - 3, cy - s / 2 - 6, w1 + 6, s + 12, s * .3, "", 3.5, "#e3301b"); g.setLineDash([]); g.globalAlpha = 1; [...k].forEach((c, j) => cap(c, x + w1 / 2 + (j - .5) * d, cy, s * .94, st === 2 ? 2 : 0, false, s * .94, lit(c))); } else cap(k, x + w1 / 2, cy, s, st, b.type === "flip" && k !== "S", w1); x += w1 + GAP * s; i++; }); });
   };
-  const TAG = { gold: ["황금 상자! 점수 두 배", "#ffe14d", LN], flip: ["거꾸로 상자! 반대쪽 눌러!", "#7a4fc4", "#fff"], rush: ["급한 배송! 뜯으면 +3초", "#e3301b", "#fff"], nest: ["상자 속 상자", "#fff", LN], big: ["냉장고 상자! 길다 길어!", "#2f7f8f", "#fff"], bubble: ["뽁뽁이! 마구 눌러!", "#2f86c9", "#fff"] };
+  const TAG = { gold: ["황금 상자! 점수 두 배", "#ffe14d", LN], flip: ["거꾸로 상자! 반대쪽 눌러!", "#7a4fc4", "#fff"], rush: [`급한 배송! 뜯으면 +${D.MORE}초`, "#e3301b", "#fff"], nest: ["상자 속 상자", "#fff", LN], big: ["냉장고 상자! 길다 길어!", "#2f7f8f", "#fff"], bubble: ["뽁뽁이! 마구 눌러!", "#2f86c9", "#fff"] };
   const TONE = [["#dca05c", "#edbd80"], ["#d2925a", "#e6b385"], ["#e2ab6b", "#f2c78e"]];
   /* 상자의 겉모습. 가운데 아래가 (0,0) */
   const shell = (b, w, h) => {
@@ -187,7 +187,7 @@
   /* ── 진행 ── */
   const hud = () => { const l = game ? game.left : D.TIME, sec = Math.ceil(l); $("#time").textContent = sec + "초"; $("#time").classList.toggle("last", sec <= 10); $("#bar").style.transform = `scaleX(${Math.min(1, l / D.TIME)})`; $("#score").textContent = PLAY.n(game ? game.score : 0); $("#sub").textContent = game && game.streak > 1 ? `${game.opened}상자, ${game.streak}연속` : `${game ? game.opened : 0}상자`; if (flow && flow.state === "play" && !over) { if (sec <= 5 && sec > 0 && sec !== tick) { tick = sec; PLAY.sound("tick"); } PLAY.hurry(sec); } };
   const mid = (up = .5) => [L.X + (L.wide ? .46 : .5) * L.CW, L.by - L.bh * up];
-  const HELLO = { gold: "황금 상자다! 점수가 두 배!", flip: "거꾸로 상자! 화살표 반대쪽을 눌러!", rush: "급한 배송! 얼른 뜯으면 3초 더!", nest: "상자 안에 뭐가 들었을까?", big: "냉장고 상자다! 끝까지 눌러!", bubble: "뽁뽁이다! 아무거나 마구 눌러!" };
+  const HELLO = { gold: "황금 상자다! 점수가 두 배!", flip: "거꾸로 상자! 화살표 반대쪽을 눌러!", rush: `급한 배송! 얼른 뜯으면 ${D.MORE}초 더!`, nest: "상자 안에 뭐가 들었을까?", big: "냉장고 상자다! 끝까지 눌러!", bubble: "뽁뽁이다! 아무거나 마구 눌러!" };
   const arrive = () => { came = now; const b = game.box; if (b.type === "plain" || game.hot) return; tip(HELLO[b.type]); PLAY.sound({ gold: "gleam", flip: "hint", rush: "rush", nest: "pop", big: "crown", bubble: "pop" }[b.type]); if (b.type === "big") shake = now; };
   /* 뜯겼다! */
   const rip = o => {
@@ -196,7 +196,7 @@
     const n = shelf.length, side = !o.hot && !!TAG[game.box.type], quick = o.hot || o.streak % 5 === 0 || o.fever || o.near, l = quick ? 420 : 760, z = clamp(L.bh * .5, 54, side ? 104 : 130), px = (L.wide ? .46 : .5) * L.CW - (side ? boxAt(game.box)[0] * .5 - z * (L.wide ? .3 : .5) : 0), py = L.by - L.bh * (side ? 1 : .74) + (side ? z * .5 : 0), X = (L.CW - L.slots * L.slot) / 2 + (Math.min(n, L.slots - 1) + .5) * L.slot; shelf.push({ i, at: now + l }); fly.push({ i, t: now, l, x: px, y: py, X, Y: L.top + L.sh, z, S: L.slot * .92, rare: it.pool === "rare", first: first && !quick }); if (fly.length > 5) fly.shift();
     if (it.snd && !o.hot) PLAY.sound(it.snd, 1); else PLAY.sound("good", Math.min(11, o.streak)); PLAY.tell("hit", { n: o.streak });
     if (!o.hot) { tip(`${it.name}! ${it.line}`); PLAY.mood(it.pool === "tiny" ? any(["턱빠짐", "썩소", "당황"]) : it.pool === "rare" ? "별눈" : any(PLAY.GLAD), 900); if (it.pool === "tiny") all(["깜짝", "땀닦기"], 700); else if (it.pool === "rare") all(["박수", "하트안기"], 900); }
-    if (o.plus) { PLAY.plus(right, y - 38, `+${o.plus}초`); PLAY.sound("green"); }
+    if (o.plus) { PLAY.more(right, y - 38, o.plus); }
     if (o.fever) { shout = null; PLAY.sound("storm"); all("난타치기", D.FEVER * 1000); stage.classList.add("hot"); tip("폭풍 뜯기! 아무거나 막 눌러!!"); PLAY.mood("신남", 5000); scrap(20, ["#ffe14d", "#ff8fb0", "#8dbdf5", "#7fd49b"], .9); } else if (o.near) { cry("하나만 더!!", "#fff", 800); PLAY.sound("up"); } else if (!o.hot && o.streak % 5 === 0) cry(`${o.streak}상자 연속!`); arrive();
   };
   const happen = e => {

@@ -2,7 +2,7 @@
 window.TOOLBOX =
 {
   "v": 1,
-  "rev": 5,
+  "rev": 6,
   "savedAt": "2026-12-26",
   "categories": [
     {
@@ -315,15 +315,15 @@ window.TOOLBOX =
     {
       "id": "roster-clean",
       "status": "on",
-      "task": "이용자명부 정리하기",
-      "name": "이용자명부 정리기",
+      "task": "반복명부 정리",
+      "name": "반복명부 정리",
       "cat": "명단·엑셀",
       "privacy": "local",
       "art": "roster-clean",
       "icon": "table",
       "added": "2026-12-21",
       "desc": "프로그램에서 내려받은 경로식당 이용자명부 엑셀을 올리면, 페이지마다 반복되는 머리글과 빈 줄을 찾아 체크해 드립니다. 직접 확인하고 저장하면 명단만 남은 엑셀이 생깁니다.",
-      "keywords": "경로식당 이용자명부 명단 엑셀 xlsx 정리 머리글 반복 삭제 dr-tech 프로그램 출석 출석부 이용자번호 순번 빈줄 빈 줄 지우기 경로식당명단 닥터테크",
+      "keywords": "반복명부 이용자명부 정리하기 경로식당 명단 엑셀 xlsx 정리 머리글 반복 삭제 dr-tech 프로그램 출석 출석부 이용자번호 순번 빈줄 빈 줄 지우기 경로식당명단 닥터테크",
       "badges": [
         {
           "i": "shield",

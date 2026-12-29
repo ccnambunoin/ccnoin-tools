@@ -75,6 +75,7 @@
 .bub.on{opacity:1;scale:1;transition:scale .2s cubic-bezier(.3,1.8,.5,1),opacity .06s}.bub.mum{background:#ded3ff;border-radius:18px}.bub.mad{background:#ffe14d}.bub.red{background:#e3301b;color:#fff;font-family:var(--title)}.bub.yum{background:#d6f5e0}.bub.poke{background:var(--hot);color:#fff;font-family:var(--title)}
 /* 움직임 */
 .nap .dz,.nap .zz{animation:nod 1s ease-in-out infinite alternate}.yawn .dz{animation:yawn .5s ease-out both}.woke .dz{animation:jump .42s cubic-bezier(.3,1.5,.5,1) both}.sulk .dz{animation:wob .09s linear 8 alternate}.busted .dz{animation:wob .07s linear infinite alternate}.nap.late .dz{animation-duration:.42s}
+.alm{z-index:calc(var(--z) + 5);left:calc(50% - var(--s)*.56);bottom:calc(var(--line) + var(--s)*.2);width:calc(var(--s)*.34);height:calc(var(--s)*.34);scale:0;transition:scale .2s cubic-bezier(.3,1.7,.5,1)}.alm svg{display:block;width:100%;height:100%}.clk .alm{scale:1;animation:wob .12s linear infinite alternate}@media (prefers-reduced-motion:reduce){.clk .alm{animation:none}}
 .busted .ch{background:#e3301b;box-shadow:none}.link .ch{background:#ff8fb8;box-shadow:inset 0 7px 0 #ffb3cf}.joy .dz{animation:joy .5s ease-in-out infinite alternate}@keyframes joy{to{transform:translateY(-6%)}}
 @keyframes nod{from{transform:rotate(3deg)}to{transform:translateY(7%) rotate(10deg)}}@keyframes yawn{40%{transform:scale(1.07,1.1)}}@keyframes jump{0%{transform:scale(1.1,.8)}40%{transform:translateY(-17%) scale(.95,1.1)}}
 /* 불 끄고 영상: 화면만 환하고, 코방울과 zzz 만 빛난다 */
@@ -113,11 +114,11 @@
 </div></main>
 <div class="mas"><i class="fc" data-mas="dia" aria-hidden="true"></i><p class="tip" id="tip">조는 얼굴을 콕!</p></div>
 <script src="play-sound.js?v=6"></script>
-<script src="play.js?v=11"></script>
-<script src="play-rank.js?v=11"></script>
+<script src="play.js?v=12"></script>
+<script src="play-rank.js?v=12"></script>
 <script src="play-art.js?v=8"></script>
 <script src="play-crowd.js?v=7"></script>
-<script src="play-doze-core.js?v=5"></script>
+<script src="play-doze-core.js?v=6"></script>
 <script>
 (() => {
   const D = DOZE, $ = s => document.querySelector(s), room = $("#room"), stage = $("#stage"), hall = $("#hall"), scr = $("#board"), bits = $("#bits"), tray = $("#tray"), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), still = matchMedia("(prefers-reduced-motion:reduce)").matches, KEYS = () => matchMedia("(hover:hover) and (pointer:fine)").matches;
@@ -195,7 +196,7 @@
   /* 말풍선 글씨가 처음 뜰 때 다른 글씨체로 깜빡이지 않게 미리 받아 둔다 */
   if (document.fonts && document.fonts.load) { const all = [WOKE, MAD, YAWN, BUST].flat().map(x => x[0]).concat(WIDE, MUM, EAT, FED, TIP, FILM, MEET.flat().map(m => m.a.join(""))).join(""); document.fonts.load('16px "Jua"', all).catch(() => {}); document.fonts.load('16px "Bagel Fat One"', MEET.flat().map(m => m.n).join("") + "각성타임간식왔다하품이옮는다불끄고영상봅시다모두꿈나라행회의끝나기초전박수쿨콕").catch(() => {}); }
   room.innerHTML = Array.from({ length: D.N }, (_, i) => `<button class="seat" type="button" data-i="${i}" style="--w:${Math.floor(i / 3)}" aria-label="${i + 1}번 자리"><i class="ch"></i><i class="dz"></i><i class="zz"></i><i class="it"></i><kbd aria-hidden="true">${i + 1}</kbd><b class="bub" aria-hidden="true"></b></button>`).join("");
-  const seats = [...room.children], part = seats.map(b => ({ dz: b.children[1], it: b.children[3], bub: b.children[5] })), shown = Array(D.N).fill(""); seats.forEach(b => { b.children[2].style.backgroundImage = ZZ; }); tray.style.backgroundImage = TRAY;
+  const seats = [...room.children], part = seats.map(b => ({ dz: b.children[1], it: b.children[3], bub: b.children[5] })), shown = Array(D.N).fill(""); seats.forEach(b => { b.children[2].style.backgroundImage = ZZ; b.insertAdjacentHTML("beforeend", `<i class="alm">${PLAY.CLOCK}</i>`); }); tray.style.backgroundImage = TRAY;
   { const dots = (n, f) => { let d = ""; for (let i = 0; i < n; i++) { const x = (i * 47.3) % 172 - 6, y = (i * 29.9) % 120; d += f(x, y, i) + f(x, y + 120, i); } return d; }; $("#fl").setAttribute("d", dots(22, (x, y, i) => `M${x.toFixed(1)} ${y.toFixed(1)}h.1a${1.5 + i % 3 * .6} ${1.5 + i % 3 * .6} 0 1 1-.1 0`)); $("#pt").setAttribute("d", dots(16, (x, y) => `M${x.toFixed(1)} ${y.toFixed(1)}q4-4 7 0-2 5-7 0`)); $("#rn").setAttribute("d", dots(20, (x, y) => `M${x.toFixed(1)} ${y.toFixed(1)}l-3 11`)); }
   let game = null, raf = 0, last = 0, acc = 0, tick = 0, zz = 0, flow = null, plan = MEET.map(c => c[0]), was = [], cur = null, face = seats.map(() => null), note = seats.map(() => ({ s: null, until: 0 })), dots = [], film = [0, ""], ag = [0, ""], L = null, fin = ""; const tip = t => { const e = $("#tip"); if (e.textContent !== t) e.textContent = t; };
 
@@ -224,10 +225,10 @@
   const look = (s, t, i) => { const f = i === undefined ? null : face[i], a = t - s.from; if (fin) return fin === "clear" ? ["신남", "축하나팔", "배꼽웃음", "별눈", "웃음"][(i * 7 + s.kid.length) % 5] : "침흘리며잠"; return s.state === "yawn" ? "하품" : s.state === "nap" ? s.open ? "뜬눈안경잠" : "침흘리며잠" : s.state === "woke" ? a < (game && game.hot ? .22 : .42) ? "화들짝" : f || "안잔척" : s.state === "busted" ? a < .5 ? "화들짝" : f || "턱빠짐" : s.state === "sulk" ? f || "삐침" : game && game.hot ? "별눈" : game && game.ev && game.ev.k === "snack" && f ? f : s.look; };
   const wear = (kid, f) => { const c = LOOK.indexOf(f); return c < 0 ? PLAY.at(kid, f) + (PLAY.FACE.includes(f) ? ";--n:14;background-image:url(play/faces.webp?v=6)" : "") : `--c:${c};--r:${PLAY.KID.indexOf(kid)}`; };
   const paint = () => seats.forEach((b, i) => {
-    const s = game ? game.seats[i] : { kid: PLAY.KID[(i * 2 + 1) % 3], state: "awake", look: "미소", from: 0 }, t = game ? game.t : 0, f = look(s, t, i), late = s.state === "nap" && game && !game.hot && !(game.ev && game.ev.k === "snack") && s.until - t < Math.min(.7, (s.until - s.from) * .36), st = fin ? fin === "clear" ? "joy" : "nap" : s.state, link = !fin && s.link, k = st + f + s.kid + late + link;
+    const s = game ? game.seats[i] : { kid: PLAY.KID[(i * 2 + 1) % 3], state: "awake", look: "미소", from: 0 }, t = game ? game.t : 0, f = look(s, t, i), late = s.state === "nap" && game && !game.hot && !(game.ev && game.ev.k === "snack") && s.until - t < Math.min(.7, (s.until - s.from) * .36), st = fin ? fin === "clear" ? "joy" : "nap" : s.state, link = !fin && s.link, k = st + f + s.kid + late + link + !!s.clock;
     if (note[i].until && t > note[i].until) hush(i); if (k === shown[i]) return; shown[i] = k;
     if (flow && flow.state === "play" && !fin && (f === "하품" || f === "침흘리며잠") && performance.now() - zz > 1400) { zz = performance.now(); PLAY.sound(f === "하품" ? "yawn" : "snore"); }
-    b.className = `seat ${st} ${s.kid[0]}${late ? " late" : ""}${link ? " link" : ""}${b.classList.contains("tap") ? " tap" : ""}`; part[i].dz.style.cssText = wear(s.kid, f);
+    b.className = `seat ${st} ${s.kid[0]}${late ? " late" : ""}${link ? " link" : ""}${!fin && s.clock ? " clk" : ""}${b.classList.contains("tap") ? " tap" : ""}`; part[i].dz.style.cssText = wear(s.kid, f);
     if (late) speak(i, "!!", "red", 2); else if (note[i].cls === "red" && st !== "nap") hush(i);
   });
   const mums = () => { /* 잠꼬대: 한 번에 하나만. 처음 두 사람 위에는 콕! */ if (!game || game.hot || game.ev && game.ev.k !== "snack") return; game.seats.forEach((s, i) => { if (s.state !== "nap" || note[i].s === s.from || game.t - s.from < .25) return; note[i].s = s.from; if (game.woke < (game.level === "hard" ? 1 : 3)) speak(i, "콕!!", "poke", 9); else if (!s.open && Math.random() < .5 && !note.some(n => n.cls === "mum" && n.until > game.t)) speak(i, pick("mum", MUM), "mum", 9); }); };
@@ -251,7 +252,7 @@
     else if (left <= D.LAST) write("last", `회의 끝나기 ${Math.max(1, Math.ceil(left))}초 전!`, "막판 스퍼트! 점수 덤!", Math.ceil(left) === D.LAST);
     else { if (g.t - ag[0] > 7.4) agenda(cur); write("", cur.n, topic()); }
     /* 집중도: 1초에 한 점 */
-    if (g.t >= dots.length) { dots.push(g.focus); $("#focus").setAttribute("d", "M" + dots.map((v, i) => `${(17 + i * 81 / D.TIME).toFixed(1)} ${(75 - v * .34).toFixed(1)}`).join("L")); }
+    if (g.t >= dots.length) { dots.push(g.focus); $("#focus").setAttribute("d", "M" + dots.map((v, i) => `${(17 + i * 81 / (D.TIME + g.gain)).toFixed(1)} ${(75 - v * .34).toFixed(1)}`).join("L")); }
     /* 간식 접시: 문에서 나와 세 줄을 갈지자로 */
     if (m === "snack") { const W = D.WAY, u = (g.t - e.t0 - D.DISH.wait) / D.DISH.each, P = k => k < 0 ? [L.W + L.s * .5, mid(0, .3)[1]] : k > 8 ? [L.W + L.s, mid(8, .78)[1]] : mid(W[k], .8), k = Math.floor(u), q = u - k, a = P(k), b = P(k + 1); tray.style.visibility = u > -1.6 ? "visible" : "hidden"; if (u < 0) { const c = clamp((u + 1.6) / 1.6, 0, 1), A = L.low ? [L.lw - L.s, mid(0, .8)[1]] : [hall.classList.contains("thin") ? -L.s * .5 : L.W * .92, L.bh * .8], B = mid(0, .8); tray.style.transform = `translate(${A[0] + (B[0] - A[0]) * c}px,${A[1] + (B[1] - A[1]) * c - Math.sin(c * 3.14) * 12}px)`; } else tray.style.transform = `translate(${a[0] + (b[0] - a[0]) * q}px,${a[1] + (b[1] - a[1]) * q}px)`; } else if (tray.style.visibility !== "hidden") tray.style.visibility = "hidden";
   };
@@ -269,6 +270,7 @@
     hot() { seats.forEach((_, i) => { hush(i); face[i] = "별눈"; }); snd("jolt", "coffee"); PLAY.tell("win", "각성 타임!!"); PLAY.mood("별눈", 2600); tip("커피 완충! 마구 콕콕콕!"); const [x, y] = [L.W / 2, L.H * .5]; toss(x, y, 14, 2.6); },
     cool() { snd("sigh", "yawn"); tip(pick("cool", ["후… 다시 회의 시작!", "커피 끝! 또 모으자!", "눈이 뻑뻑하다! 다시 콕콕!"])); },
     snack() { snd("dingdong", "door"); face.fill(null); PLAY.tell("win", "간식이다!!"); PLAY.mood("사랑", 2400); tip("접시가 지나가면 다 깬다!"); },
+    clock() { snd("gleam", "pop"); tip(`시계 안은 친구다! 잠들면 콕! +${D.MORE}초!`); },
     yum({ i, got }) { face[i] = PLAY.any(["냠냠", "사랑", "별눈", "감동"]); goods(i, PLAY.any(YUM)); snd("clink", "pop"); if (got) { speak(i, pick("eat", EAT), "yum", 1.1); up(i, "+" + got); PLAY.sound("wake", 2); toss(...mid(i), 5); } else if (Math.random() < .5) speak(i, pick("fed", FED), "yum", .8); },
     dark() { snd("click", "tick"); seats.forEach((_, i) => hush(i)); film = [-9, ""]; tip("빛나는 코방울을 콕!"); PLAY.mood("당황", 1500); },
     yawn() { PLAY.sound("yawn"); PLAY.mood("당황", 1500); tip("옆으로 옮는다! 잠들면 콕!"); },
@@ -287,11 +289,11 @@
     if (flow.state !== "play" || !game || game.over) return; const had = game.score, r = game.tap(i); if (!r) return; const [x, y] = spot(i), [mx, my] = mid(i);
     if (r.free) { speak(i, PLAY.any(["말똥말똥!", "번쩍번쩍!", "나는 깼다!"]), "", .5); PLAY.sound("pop"); return; }
     if (r.wrong) { const [t, f] = r.was === "yawn" ? pick("yawn", YAWN) : r.was === "sulk" ? ["그만 찔러~", "눈물폭포"] : pick("mad", MAD, ([t]) => room4(t)); face[i] = f; speak(i, t, "mad", 1); paint(); PLAY.sound("bad"); PLAY.bad(x, y, r.was === "yawn" ? "하품은 봐주자!" : ""); const cut = PLAY.cut(x, y + L.rh * .62, r.fine); /* 말풍선을 가리지 않게 얼굴 밑에 */ tip(`땡! ${r.was === "yawn" ? "아직 하품 중!" : "안 자던 친구!"}${cut ? ` ${cut}` : ""}${had > game.score ? ` -${had - game.score}점` : ""}`); hud(); return; }
-    PLAY.sound("wake", r.streak); PLAY.hit(r.streak); up(i, "+" + r.got); toss(mx, my, r.hot ? 7 : 5, r.hot ? 1.15 : 1);
+    PLAY.sound("wake", r.streak); PLAY.hit(r.streak); up(i, "+" + r.got); if (r.plus) PLAY.more(x, Math.max(24, y - L.rh * .3), r.plus); toss(mx, my, r.hot ? 7 : 5, r.hot ? 1.15 : 1);
     if (r.hot) { hush(i); face[i] = "별눈"; }
     else { const [t, f] = r.open ? [PLAY.any(WIDE.filter(room4).concat("앗, 들켰네!")), "당황"] : pick("woke", WOKE, ([t]) => room4(t)); face[i] = f; if (r.open || Math.random() < .78) speak(i, t, "", 1.1); else hush(i); }
     if ([10, 20, 30, 40, 50, 60].includes(r.streak)) PLAY.good(x, y - 30, `${r.streak}명 연속!`); else if (!r.hot) PLAY.mood(PLAY.any(PLAY.GLAD), 700);
-    if (!r.hot && !(game.ev && game.ev.k === "yawn")) { const k = game.lv.cup - game.cup; tip(k <= 3 && k > 0 ? `${k}명만 더! 곧 각성 타임!` : r.streak > 2 ? PLAY.any(TIPS(r.streak)) : pick("tip", TIP)); } paint(); hud();
+    if (!r.hot && !(game.ev && game.ev.k === "yawn")) { const k = game.lv.cup - game.cup; tip(k <= 3 && k > 0 ? `${k}명만 더! 곧 각성 타임!` : r.streak > 2 ? PLAY.any(TIPS(r.streak)) : pick("tip", TIP)); } if (r.plus) tip(`시계까지 벌떡! +${r.plus}초!`); paint(); hud();
   };
   room.addEventListener("pointerdown", e => { const b = e.target.closest(".seat"); if (!b || e.button > 0) return; e.preventDefault(); hit(+b.dataset.i); });
   room.addEventListener("click", e => { if (e.detail === 0) { const b = e.target.closest(".seat"); if (b) hit(+b.dataset.i); } }); /* 키보드로 고른 자리 */
