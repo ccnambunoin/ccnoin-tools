@@ -6,9 +6,9 @@
 (function (root) {
   const SEG = 4, HALF = 6, SOFT = 6.6, WALL = 9.6, TIME = 130, FULL = 15, AIR = 1.05, ITEMS = ["coffee", "peel", "paper", "umb", "meet"];
   const LEVELS = {
-    easy: { len: 2860, top: 33, curve: .0030, hill: 7, cone: 9, pool: 3, car: 6, roll: 2, ai: [.97, .94, .955], hurt: .6 },
-    normal: { len: 3260, top: 36.5, curve: .0043, hill: 10, cone: 16, pool: 7, car: 9, roll: 4, ai: [.96, .93, .945], hurt: .5 },
-    hard: { len: 3660, top: 41, curve: .0056, hill: 13, cone: 20, pool: 9, car: 11, roll: 6, ai: [.93, .9, .915], hurt: .46 }
+    easy: { len: 2860, top: 33, curve: .0030, hill: 7, cone: 9, pool: 3, car: 6, roll: 2, ai: [.985, .93, .96], hurt: .6 },
+    normal: { len: 3260, top: 36.5, curve: .0043, hill: 10, cone: 16, pool: 7, car: 9, roll: 4, ai: [.985, .93, .96], hurt: .5 },
+    hard: { len: 3660, top: 41, curve: .0056, hill: 13, cone: 20, pool: 9, car: 11, roll: 6, ai: [.965, .905, .935], hurt: .46 }
   };
   /* 춘천 한 바퀴, 사계절 한 바퀴. 길이의 몇 분의 몇부터인지. 봄(town, park) 여름(lake, lego) 가을(fall, bridge) 밤(night) 겨울(snow, goal) */
   const ZONES = [[0, "town", "복지관 앞"], [.08, "park", "공지천"], [.2, "lake", "의암호"], [.315, "lego", "레고랜드 앞"], [.415, "tunnel", "무지개 터널"], [.47, "fall", "남이섬 길"], [.59, "bridge", "소양2교"], [.68, "night", "명동 야시장"], [.8, "snow", "구봉산"], [.925, "goal", "복지관 앞"]];
@@ -147,8 +147,8 @@
       if (!p.fin && p.z >= this.len) { p.fin = this.t - (p.z - this.len) / Math.max(1, p.v); this.say("finish", p); }
     }
     release(p) { const d = p.drift; p.drift = 0; if (d >= .7 && p.spin <= 0) { const n = d >= 1.5 ? 2 : 1; this.push(p, n > 1 ? 1.35 : .7); this.say("turbo", p, { n }); if (p.me) this.turbo = (this.turbo || 0) + 1; } }
-    /* 컴퓨터 카트는 너무 멀어지지 않게 살짝 맞춘다 */
-    band(p) { const d = this.me.z - p.z; return 1 + clamp(d / 900, -.075, .085); }
+    /* 빠른 사람은 끝까지 앞서간다: 내가 앞서도 컴퓨터 카트가 저절로 빨라지지 않는다. 한참 뒤처졌을 때만 아주 조금 기다려 준다 */
+    band(p) { const d = this.me.z - p.z; return 1 + clamp(d / 1600, -.03, 0); }
     touch(p, z0) {
       const T = this.T.things, a = z0 + .6, b = p.z + 1.4; if (p.next === undefined) p.next = 0; while (p.next < T.length && T[p.next].z < z0 - 6) p.next++;
       if (!p.fin) for (let i = p.next; i < T.length && T[i].z < b; i++) { const o = T[i]; if (o.z < a - 1.4 || p.got.has(i) || Math.abs(o.x - p.x) > o.w + .62) continue; if (o.k === "desk" || o.k === "pool" && p.safe > 0 && !this.M.splash || p.air > 0 && ["cone", "pool", "pad", "box", "rb", "leg", "mill"].includes(o.k) || o.h && !p.air) continue; p.got.add(i);

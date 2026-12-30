@@ -128,7 +128,7 @@ window.PLAY = (() => {
       /* 게임하던 손이 아직 두드리고 있으면 조금 더 기다린다(길어야 1.6초 더). 누르고 있는 글쇠는 뗄 때까지 치지 않는다 */
       it.addEventListener("pointerdown", more); it.addEventListener("keydown", e => { if (e.target.closest && e.target.closest("input") || e.key !== " " && e.key !== "Enter") return; if (e.repeat || performance.now() < from) { e.preventDefault(); more(); } }); } const b = cover.querySelector(".primary"); if (b) b.focus({ preventScroll: true }); return cover;
   };
-  const SPK = v => `<svg viewBox="0 0 32 28" width="26" height="23" aria-hidden="true"><path d="M3 10h6l8-7v22l-8-7H3z" fill="currentColor"/>${v ? '<path d="M21 9q4 5 0 10M25 5q7 9 0 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' : '<path d="M21 10l8 8M29 10l-8 8" stroke="#d6341f" stroke-width="3.4" stroke-linecap="round"/>'}</svg>`;
+  const SPK = v => `<svg viewBox="0 0 32 28" width="26" height="23" aria-hidden="true"><path d="M3 10h6l8-7v22l-8-7H3z" fill="currentColor"/>${v ? '<path d="M21 9q4 5 0 10M25 5q7 9 0 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' : '<path d="M4 25L28 3" stroke="#fffdf6" stroke-width="8"/><path d="M4 25L28 3" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>'}</svg>`;
   P.soundButton = () => `<button class="snd" type="button" data-do="snd">${snd() ? "소리 끄기" : "소리 켜기"}</button>`;
   P.setSound = v => { write("sound", v); if (SN) SN.set(v); document.querySelectorAll("[data-do=snd]").forEach(b => { b.textContent = v ? "소리 끄기" : "소리 켜기"; }); document.querySelectorAll(".spk").forEach(b => { b.innerHTML = SPK(v); b.setAttribute("aria-label", v ? "소리 끄기" : "소리 켜기"); }); };
   P.soundToggle = () => { const v = !snd(); P.setSound(v); if (v) P.sound("good"); };
