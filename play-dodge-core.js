@@ -47,12 +47,12 @@
   const ROUTE = Object.keys(PLACE), STAGE = []; for (let i = 0, t = 0; t < 905; i++) { const back = ROUTE.length - 5, lap = i < ROUTE.length ? 1 : 2 + Math.floor((i - ROUTE.length) / back), id = i < ROUTE.length ? ROUTE[i] : ROUTE[5 + (i - ROUTE.length) % back], p = PLACE[id]; if (lap === 1 && p.t !== undefined) t = p.t; STAGE.push({ ...p, t, id, lap }); if (p.len) t = when(way(t) + p.len); }
   /* 버틴 시간에 따라: 떨어지는 빠르기, 나오는 사이(폭 360에 하나), 서 있는 쪽으로 오는 정도, 흔들리는 폭 */
   const step = (t, a, d = 3) => Math.max(0, Math.min(1, (t - a) / d)), warm = t => step(t, 10, 2) * Math.exp(-Math.max(0, Math.min(t, 180) - 10) / 60); /* warm: 10초에 확 오르고 갈수록 옅어진다 */
-  /* 1분 30초까지는 조금 덜 어렵게, 그 뒤로 35초에 걸쳐 원래대로(용인님: 누구나 1분 30초까지는 가도록). k: 처음에 몇 배로 낮출지 */
-  const ease = (t, k) => k + (1 - k) * step(t, 95, 35), SOFT = { fall: .82, many: .66, alarm: .25, dial: .5, gap: .4 };
+  /* 처음 1분은 어렵게(OPEN: 원래 난이도의 90%. 빨간 말풍선이 더해져서 이만큼이 예전과 같다), 1분에서 1분 30초까지는 숨 돌리게, 그 뒤로 35초에 걸쳐 원래대로. k: 숨 돌릴 때 몇 배로 낮출지 */
+  const OPEN = .9, ease = (t, k) => k + (1 - k) * Math.max(OPEN * (1 - step(t, 56, 8)), step(t, 95, 35)), SOFT = { fall: .82, many: .66, alarm: .25, dial: .5, gap: .4 };
   const FAST = 1.482, MANY = 1.482; /* 예전(1.14)의 1.3배씩: 떨어지는 빠르기, 나오는 양 */
   const pace = t => (1 + .1 * step(t, 120)) * (1 + .75 * step(t, 180)); /* 2분에 조금 더, 3분에 그 1.7배 */
   const fall = t => { const u = Math.min(t, 120); return ease(t, SOFT.fall) * FAST * (140 + 2.7 * Math.min(u, 60) + 1.8 * Math.max(0, u - 60) + .8 * Math.max(0, Math.min(t, 180) - 120) + 16 * step(u, 60)) * (1 + .22 * warm(t)) * pace(t); }, topv = t => 1150 + 620 * step(t, 180) /* 아무리 빨라도 여기까지 */, gapOf = t => (.3 + 1.3 * Math.exp(-Math.min(t, 180) / 65)) / MANY / ease(t, SOFT.many) / (1 + .8 * warm(t)), aim = t => Math.min(.34, .03 + t * .0026), swing = t => t < 40 ? 0 : Math.min(64, (t - 40) * .9);
-  const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const rng = seed => { let a = seed >>> 0; const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.at = v => v === undefined ? a >>> 0 : (a = v >>> 0); return f; };
   /* 부딪히는 몸: 그림보다 조금 작은 동그라미 둘(머리, 몸통) */
   const BODY = [{ dy: -43, r: 11.5 }, { dy: -18, r: 8.5 }];
   const gapTo = (it, px, b) => {
@@ -92,12 +92,12 @@
     /* 맞았다: 생명이 있으면 하나 쓰고 잠깐 안 맞는다. 없으면 끝 */
     lose(it) { if (this.t < this.safe) return; if (this.cup > 0) { this.cup--; this.safe = this.t + SAFE; const f = Math.min(FINE, Math.floor(this.tenths / 10)); this.cut += f; this.events.push({ k: "save", fine: f, x: this.px, y: GROUND - 72, left: this.cup, by: it.kind }); } else { this.over = true; this.hit = it; } }
     /* want: 가고 싶은 자리(마우스, 손가락). dir: 방향키(-1, 0, 1). 방향키를 누르고 있으면 그쪽이 먼저다 */
-    step(want, dir = 0) {
+    step(want, dir = 0, at = NaN) { /* at: 관전할 때 그 사람이 있던 자리 */
       if (this.over) return; const g = this; g.t = ++g.n / 120; const a = g.alarm, on = a && a.type === "aroma" ? Math.min(1, (g.t - a.from) / .9) : 0;
       /* 커피 향기: 방향키나 손을 뗀 때는 한쪽으로 흘러가고, 마우스·손가락은 가리키는 곳이 그쪽으로 어긋난다 */
       g.off += ((on ? a.side * (40 + 15 * a.lv) : 0) - g.off) * Math.min(1, DT * 2.4);
       let mv = 0; if (dir) { g.speed = g.dir === dir ? Math.min(KEY[2], g.speed + KEY[1] * DT) : KEY[0]; mv = dir * g.speed * DT; } else if (Number.isFinite(want)) { const m = SPEED * DT; mv = Math.max(-m, Math.min(m, want + g.off - g.px)); } if (on && (dir || !Number.isFinite(want))) mv += a.side * (30 + 14 * a.lv) * on * DT; g.dir = dir;
-      const to = Math.max(EDGE, Math.min(g.W - EDGE, g.px + mv)); g.vx = (to - g.px) / DT; g.px = to;
+      const to = Math.max(EDGE, Math.min(g.W - EDGE, Number.isFinite(at) ? at : g.px + mv)); g.vx = (to - g.px) / DT; g.px = to; if (g.log && g.n % LOG === 0 && g.log.length < 400) g.log.push(Math.round(to * 10) / 10);
       if (PACE[g.gear] && g.t >= PACE[g.gear]) g.events.push({ k: "pace", at: PACE[g.gear++] });
       if (g.at + 1 < STAGE.length && g.t >= STAGE[g.at + 1].t) { g.at++; g.events.push({ k: "stage", at: g.at }); }
       if (a && g.t >= a.till) g.calm(); else if (!a && g.t >= g.ring) g.warn();
@@ -123,7 +123,37 @@
     /* 실제로 흐른 시간(초)만큼. 화면이 잠깐 멎어도 한꺼번에 0.1초까지만 */
     run(sec, want, dir) { this.acc += Math.min(.1, Math.max(0, sec)); while (this.acc >= DT && !this.over) { this.step(want, dir); this.acc -= DT; } }
   }
+  /* 관전: 하는 사람이 판의 모습(pack)과 그사이 지나온 자리(log)를 숫자로 보내면, 구경하는 쪽이 같은 규칙으로 이어 달려서 똑같이 그린다. 그림을 보내는 것보다 가볍고 매끄럽다 */
+  const LOG = 3 /* 자리를 적는 사이(1초를 120으로 나눈 칸) */, NUMS = ["W", "n", "px", "vx", "cup", "safe", "cut", "near", "snack", "next", "brew", "id", "at", "ring", "boost", "off", "long", "red", "gear", "cars"], IT = ["id", "x", "y", "v", "sway", "mid", "at", "rot", "spin", "skin", "hold", "best"], AL = ["lv", "from", "till", "side", "who", "dial"], has = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k), cutn = v => Math.round((v || 0) * 1e3) / 1e3, sure = (v, a = -1e6, b = 1e6) => { if (typeof v !== "number" || !(v >= a && v <= b)) throw 0; return v; };
+  const pack = g => ({ g: NUMS.map(k => cutn(g[k])), r: g.rnd.at(), d: Object.keys(g.did), p: g.prev, b: g.bag.map(s => WORDS.indexOf(s)), a: g.alarm ? [g.alarm.type, ...AL.map(k => cutn(g.alarm[k]))] : 0, o: g.over ? [g.hit.kind, g.hit.text || ""] : 0, i: g.items.map(i => [i.kind, i.text, (i.long ? 1 : 0) + (i.red ? 2 : 0) + (i.done ? 4 : 0) + (i.sway ? 8 : 0), ...IT.map(k => cutn(i[k]))]) });
+  /* 남이 보낸 것이니 하나하나 확인한다. 이상하면 없던 일로 */
+  const open = o => {
+    try {
+      const g = new Game(sure(o.r, 0, 4294967295), sure(o.g[0], 300, 700)); NUMS.forEach((k, i) => { g[k] = sure(o.g[i]); }); if (!STAGE[g.at] || !Number.isInteger(g.n) || g.n < 0 || !Number.isInteger(g.cup) || g.cup < 0) return null; g.t = g.n / 120; g.prev = String(o.p).slice(0, 9); o.d.slice(0, 9).forEach(k => { if (has(LAST, k)) g.did[k] = true; }); g.bag = o.b.slice(0, 80).map(i => WORDS[i]).filter(Boolean);
+      if (o.a) { if (!has(LAST, o.a[0])) return null; g.alarm = { type: o.a[0] }; AL.forEach((k, i) => { g.alarm[k] = sure(o.a[i + 1]); }); if (!LV[g.alarm.lv]) return null; }
+      g.items = o.i.slice(0, 60).map(a => { if (!has(KIND, a[0])) throw 0; const k = KIND[a[0]], f = sure(a[2], 0, 15), s = String(a[1] || "").slice(0, 40), i = { kind: a[0], text: s, good: a[0] === "drink" || a[0] === "bread", long: !!(f & 1), red: !!(f & 2), done: !!(f & 4), r: k.r || 0, w: s ? wideOf(s) : 0, h: s ? k.h : 0 }; IT.forEach((q, n) => { i[q] = sure(a[n + 3]); }); if (!(f & 8)) delete i.sway; return i; });
+      if (o.o) { g.over = true; g.hit = { kind: String(o.o[0]), text: String(o.o[1]).slice(0, 40) }; } return g;
+    } catch { return null; }
+  };
+  class Ghost {
+    constructor() { this.game = null; this.q = []; this.acc = 0; this.hold = 0; this.end = -1; }
+    /* m: { g: 지금 모습, x: 지난번 뒤로 지나온 자리, f: 지난번이 몇 번째 칸이었는지 } */
+    take(m) {
+      const g = m && open(m.g); if (!g) return false; const x = Array.isArray(m.x) && m.x.length <= 400 && m.x.every(v => typeof v === "number" && v >= 0 && v <= 700) ? m.x : null;
+      if (!this.game || !x || m.f !== this.end || g.n < this.end || this.q.length > 6) { const e = this.game ? this.game.events : []; this.game = this.tame(g); g.events = e; this.q = []; this.hold = .15; } /* 처음이거나 하나 빠졌으면 바로 그 모습으로 */ else { if (!this.q.length && this.dry) this.hold = .12; this.q.push({ g, x }); } this.dry = false; this.end = g.n; return true;
+    }
+    /* 되살린 판에서는 끝나지 않는다. 끝은 그 사람이 알려 줄 때만 */
+    tame(g) { const real = g.lose; g.lose = it => { if (g.cup > 0) real.call(g, it); }; return g; }
+    run(sec) {
+      const dt = Math.min(.1, Math.max(0, sec)); if (!this.game) return; if (this.hold > 0) { this.hold -= dt; return; } if (!this.q.length) { this.dry = true; this.acc = 0; return; } this.acc += dt * (this.q.length > 2 ? 1.25 : this.q.length > 1 ? 1.06 : 1); /* 밀렸으면 살짝 빨리 따라간다 */
+      while (this.acc >= DT && this.q.length) {
+        const s = this.q[0], g = this.game; if (g.n >= s.g.n) { const n = this.tame(s.g); n.events = g.events; n.dir = g.dir; if (n.cup < g.cup) n.events.push({ k: "save", fine: Math.max(0, n.cut - g.cut), x: n.px, y: GROUND - 72, left: n.cup, by: "" }); this.game = n; this.q.shift(); s.x = null; continue; }
+        if (s.n0 === undefined) { s.n0 = g.n; s.p0 = g.px; s.k0 = Math.floor(g.n / LOG) + 1; } const n = g.n + 1, k = Math.ceil(n / LOG), at = k * LOG, ok = at <= s.g.n && s.x[k - s.k0] !== undefined, a = Math.max(s.n0, at - LOG), b = ok ? at : s.g.n, pa = a === s.n0 ? s.p0 : s.x[k - 1 - s.k0], pb = ok ? s.x[k - s.k0] : s.g.px; g.step(NaN, 0, pa + (pb - pa) * Math.min(1, (n - a) / Math.max(1, b - a))); this.acc -= DT;
+      }
+    }
+  }
   /* 화면에 맞는 폭: 휴대폰은 400, 넓은 화면은 640까지 */
   const wide = (w, h) => Math.round(Math.max(400, Math.min(640, w / h * H * (w > h * 1.2 ? .8 : 1))));
-  root.DODGE = { H, DT, FINE, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS: [TALK, MUST, LONG, [RED], ...Object.values(MORE), ...Object.values(PLACE).map(s => s.talk || [])].flat(), way, when, fall, gapOf, rest, wide, wideOf, gapTo, Game };
+  const WORDS = [TALK, MUST, LONG, [RED], ...Object.values(MORE), ...Object.values(PLACE).map(s => s.talk || [])].flat();
+  root.DODGE = { H, DT, FINE, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS, way, when, fall, gapOf, rest, wide, wideOf, gapTo, Game, pack, Ghost };
 })(typeof window !== "undefined" ? window : globalThis);

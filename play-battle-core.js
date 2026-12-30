@@ -8,7 +8,7 @@
   const MAX = 8, GRACE = 6000, QUIET = 20000, READ = 4500, WAIT = 11000, COUNT = 2400;
   /* MAX: 한 방에 많아야. GRACE: 끊겨도 이만큼은 기다려 준다. QUIET: 이만큼 소식이 없으면 나간 것으로 본다. READ: 설명 읽을 시간. WAIT: 늦게 켜지는 사람을 이만큼까지 기다린다. COUNT: 3, 2, 1 */
   /* 한 판이 길어도 이만큼(초). 지나면 그때 점수로 끝낸다 */
-  const LONG = { box: 63, docs: 104, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 61, bung: 66, bus: 76, kart: 135 }, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
+  const LONG = { box: 63, docs: 104, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 61, bung: 66, bus: 76, kart: 135 }, MAPS = 4 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
   const long = (g, lv) => (typeof LONG[g] === "number" ? LONG[g] : LONG[g][lv]) * 1000;
   const every = n => n <= 4 ? 1000 : 1500; /* 사람이 많으면 점수를 띄엄띄엄 알린다 */
   const id = () => [...crypto.getRandomValues(new Uint8Array(10))].map(v => "abcdefghijklmnopqrstuvwxyz0123456789"[v % 36]).join(""), num = (v, a, b) => Math.max(a, Math.min(b, typeof v === "number" ? Math.floor(v) || 0 : 0)), str = v => typeof v === "string" ? v : "";
@@ -69,13 +69,13 @@
   */
   class Room {
     constructor({ code, me, make, on, tidy = m => m, wire = (t, i, o) => new Wire(t, i, o), now = () => Date.now(), key = id() }) {
-      Object.assign(this, { code, make, on, tidy, now, id: key, me: { nick: me.nick, kid: me.kid, face: me.face, win: 0, n: 0 }, pick: ["docs", "normal", 0], cup: null, tm: new Map(), talks: new Map(), phase: "join", all: new Map(), left: new Map(), round: null, old: new Set(), byes: new Set(), net: false, back: 0, q: 0, told: "", core: "", soon: 0, fresh: null, seen: now(), last: null, retold: 0, born: now() });
+      Object.assign(this, { code, make, on, tidy, now, id: key, me: { nick: me.nick, kid: me.kid, face: me.face, win: 0, n: 0 }, pick: ["docs", "normal", 0, 0], cup: null, tm: new Map(), talks: new Map(), phase: "join", all: new Map(), left: new Map(), round: null, old: new Set(), byes: new Set(), net: false, back: 0, q: 0, told: "", core: "", soon: 0, fresh: null, seen: now(), last: null, retold: 0, born: now() });
       this.wire = wire("battle-" + code, key, { up: () => { this.net = true; this.upat = this.now(); this.say("net", true); }, down: () => { this.back = this.back || this.now(); this.net = false; this.say("net", false); }, people: m => this.people(m), cast: (e, p) => this.hear(e, p), fail: () => {} });
       this.timer = setInterval(() => this.tick(), 250);
     }
     say(k, ...a) { if (!this.shut && this.on[k]) this.on[k](...a); }
     /* 남이 보낸 것은 모두 살펴보고 쓴다 */
-    clean(m) { const p = this.tidy({ nick: str(m.nick).slice(0, 12), kid: str(m.kid), face: str(m.face) }); return { ...p, n: num(m.n, 1, 1e6), q: num(m.q, 0, 1e6), win: num(m.win, 0, 999), pick: Array.isArray(m.pick) && GAMES.includes(m.pick[0]) && LEVELS.includes(m.pick[1]) ? [m.pick[0], m.pick[1], sides(m.pick[2])] : null, tm: Array.isArray(m.tm) ? m.tm.slice(0, MAX + 10).filter(a => Array.isArray(a) && typeof a[0] === "string" && [0, 1, 2, 3].includes(a[1])) : null, cup: cup0(m.cup), on: m.on && typeof m.on === "object" ? m.on : null }; }
+    clean(m) { const p = this.tidy({ nick: str(m.nick).slice(0, 12), kid: str(m.kid), face: str(m.face) }); return { ...p, n: num(m.n, 1, 1e6), q: num(m.q, 0, 1e6), win: num(m.win, 0, 999), pick: Array.isArray(m.pick) && GAMES.includes(m.pick[0]) && LEVELS.includes(m.pick[1]) ? [m.pick[0], m.pick[1], sides(m.pick[2]), num(m.pick[3], 0, MAPS)] : null, tm: Array.isArray(m.tm) ? m.tm.slice(0, MAX + 10).filter(a => Array.isArray(a) && typeof a[0] === "string" && [0, 1, 2, 3].includes(a[1])) : null, cup: cup0(m.cup), on: m.on && typeof m.on === "object" ? m.on : null }; }
     people(map) {
       const t = this.now(), had = this.all; map.delete(this.id); this.byes.forEach(k => map.delete(k)); /* 나간다고 한 사람은 늦게 온 소식으로 되살아나지 않는다 */ const all = new Map([...map].filter(([, m]) => m && Number.isInteger(m.n) && m.n > 0).slice(0, MAX + 10).map(([k, m]) => [k, this.clean(m)])); this.newer(all);
       if (this.phase === "join") {
@@ -126,11 +126,13 @@
     get free() { return this.host && !(this.round && this.round.st !== "end"); }
     shuffle() { if (!this.free || !this.pick[2] || this.mid) return; this.split(true); this.push(); this.say("change"); }
     swap(k) { if (!this.free || !this.pick[2] || !this.tm.has(k)) return; this.tm.set(k, (this.tm.get(k) + 1) % this.pick[2]); this.push(); this.say("change"); }
-    set(g, lv, T = this.pick[2]) { if (!this.host || this.mid || this.round && this.round.st !== "end" || !GAMES.includes(g) || !LEVELS.includes(lv)) return; const was = this.pick[2]; this.pick = [g, lv, sides(T)]; if (this.pick[2] !== was) this.split(true); this.push(); this.say("change"); }
+    set(g, lv, T = this.pick[2], map = this.pick[3]) { if (!this.host || this.mid || this.round && this.round.st !== "end" || !GAMES.includes(g) || !LEVELS.includes(lv)) return; const was = this.pick[2]; this.pick = [g, lv, sides(T), num(map, 0, MAPS)]; /* 넷째는 카트의 맵: 0 아무거나, 1부터 맵 차례 */ if (this.pick[2] !== was) this.split(true); this.push(); this.say("change"); }
     look2(me) { Object.assign(this.me, me); clearTimeout(this.dress); this.dress = setTimeout(() => { if (!this.shut) this.push(); }, 500); /* 얼굴을 여러 번 눌러도 한 번만 */ this.say("change"); }
 
     /* 한 판: 방장이 부르면 모두 게임을 켜고, 다 켜지면 같이 시작한다 */
-    start() { if (!this.host || this.round && this.round.st !== "end") return false; const L = this.list.filter(p => !p.off).slice(0, MAX); if (L.length < 2) return false; const T = this.pick[2]; if (T) { this.split(); if (new Set(L.map(p => this.tm.get(p.id))).size < T) return false; } if (this.cup && this.cup.P.length > 2) this.cup = deal(this.cup.gs, L.length); const C = this.cup, o = { r: id(), g: C ? C.gs[C.P.length] : this.pick[0], c: C ? [C.id, C.P.length] : 0, cup: C || 0, lv: this.pick[1], seed: crypto.getRandomValues(new Uint32Array(1))[0], who: L.map(p => p.id), tm: T ? L.map(p => this.tm.get(p.id)) : 0 }; this.wire.cast("load", o); this.begin(o); this.push(); return true; }
+    /* 문제 번호. 카트는 맵 수로 나눈 나머지가 맵이다(play-kart-core.js 의 tune). 세 판 컵은 늘 아무 맵 */
+    course(cup) { const s = crypto.getRandomValues(new Uint32Array(1))[0], m = this.pick[3]; return !cup && this.pick[0] === "kart" && m ? s - s % MAPS + m - 1 : s; }
+    start() { if (!this.host || this.round && this.round.st !== "end") return false; const L = this.list.filter(p => !p.off).slice(0, MAX); if (L.length < 2) return false; const T = this.pick[2]; if (T) { this.split(); if (new Set(L.map(p => this.tm.get(p.id))).size < T) return false; } if (this.cup && this.cup.P.length > 2) this.cup = deal(this.cup.gs, L.length); const C = this.cup, o = { r: id(), g: C ? C.gs[C.P.length] : this.pick[0], c: C ? [C.id, C.P.length] : 0, cup: C || 0, lv: this.pick[1], seed: this.course(C), who: L.map(p => p.id), tm: T ? L.map(p => this.tm.get(p.id)) : 0 }; this.wire.cast("load", o); this.begin(o); this.push(); return true; }
     begin(o, late = false) {
       if (!o || typeof o.r !== "string" || !GAMES.includes(o.g) || !LEVELS.includes(o.lv) || !Array.isArray(o.who) || this.old.has(o.r) || this.round && this.round.r === o.r) return;
       if (this.round && this.round.st === "play" && this.round.mine) return; /* 하던 판을 끊지 않는다 */
@@ -145,13 +147,18 @@
     score(v, done = false) { const r = this.round; if (!r || !r.mine || r.st !== "play") return; const s = r.S.get(this.id); if (s.d) return; const old = s.v; s.v = num(v, 0, 9999999); s.at = this.now(); if (done) { s.d = true; s.t = s.at; this.send(); } else if (s.v !== old) this.say("board", this.board()); }
     send() { const r = this.round, s = r.S.get(this.id); r.sent = this.now(); r.told = s.v; const pic = !s.d && this.peek && r.g !== "kart" && (r.who.length < 5 || this.watched || !r.pic || (r.turn = !r.turn)) /* 다섯 명부터는 두 번에 한 번만. 첫 그림은 되는 대로 바로 */ ? this.on.shot && this.on.shot(this.watched) : "", m = { r: r.r, i: this.id, v: s.v, d: s.d ? 1 : 0 }; if (s.d && r.eye) m.w = r.eye; if (pic && PIC.test(pic)) { m.p = pic; r.pic = true; } const f = this.co && this.on.finds && this.on.finds(); if (f) m.f = f; /* 팀 틀린그림: 내가 찾은 곳을 늘 같이 보내서, 소식이 빠지거나 늦게 켜져도 다음 번에 맞춰진다 */ this.wire.cast("s", m); this.say("board", this.board()); }
     /* 내 화면도 보낼까: 순위 앞쪽 사람만(모두 보내면 사람 수의 제곱으로 무거워진다) */
-    get peek() { const r = this.round; if (!r || !r.mine || r.st !== "play") return false; if (r.who.length <= PEEK || this.watched) return true; const L = this.board(), i = L.findIndex(p => p.me); if (i < 0) return false; if (i < PEEK) return true; /* 남들은 자기 말고(팀전은 상대 팀에서) 앞쪽 셋까지만 본다(play-rival.js) */ return !!r.tm && [...new Set(r.tm.values())].some(t => t !== L[i].team && L.slice(0, i).filter(p => p.team !== t).length < 3); }
+    get peek() { const r = this.round; if (!r || !r.mine || r.st !== "play") return false; if (r.g === "dodge" && !this.alive.length) return false; /* 퇴근길 구경은 그림 대신 숫자로 보낸다(view) */ if (r.who.length <= PEEK || this.watched && r.g !== "dodge") return true; const L = this.board(), i = L.findIndex(p => p.me); if (i < 0) return false; if (i < PEEK) return true; /* 남들은 자기 말고(팀전은 상대 팀에서) 앞쪽 셋까지만 본다(play-rival.js) */ return !!r.tm && [...new Set(r.tm.values())].some(t => t !== L[i].team && L.slice(0, i).filter(p => p.team !== t).length < 3); }
     /* 구경: 먼저 끝난 사람이 하고 있는 사람 하나를 골라 본다. 점수 소식에 실어 보내고, 뽑힌 사람만 그림을 조금 크게 보낸다(나머지는 그대로라 무거워지지 않는다) */
     look(k) { const r = this.round; if (!r || !r.mine || r.st !== "play" || !r.S.get(this.id).d || r.eye === k || !r.S.has(k)) return; r.eye = k; this.send(); }
+    get alive() { const r = this.round; return r.who.filter(k => k !== this.id && !r.S.get(k).d && !this.gone(k)); } /* 나 말고 아직 하는 사람 */
+    /* 퇴근길 구경: 하는 사람이 판의 모습을 숫자로 보내면, 구경하는 쪽이 이어 달리며 똑같이 그린다(play-dodge-core.js 의 Ghost) */
+    view(o) { const r = this.round; if (r && r.mine && r.st === "play" && !r.S.get(this.id).d) this.wire.cast("v", { r: r.r, i: this.id, o }); }
     get watched() { const r = this.round; return !!r && [...r.S].some(([k, s]) => s.w === this.id && this.here(k)); }
     gone(k) { const r = this.round, s = r.S.get(k); return k !== this.id && (!this.here(k) || r.st === "play" && !s.d && this.now() - s.at > QUIET); }
     /* 지금 순위: 점수가 같으면 같은 등수. 하다가 나간 사람(out)은 점수가 높아도 맨 아래, 등수 없음(0). 제 판을 다 끝내고 나간 사람은 그대로 둔다. 다시 들어와 이어지면 순위에도 돌아온다 */
-    left0(k, s) { return !s.d && this.gone(k); }
+    left0(k, s) { return !s.d && this.gone(k) && !this.lead(k); }
+    /* 퇴근길에서 혼자 남아 이미 1등 기록인 사람. 더 달리다가 인터넷이 끊겨도 이긴 것은 그대로다(스스로 나가면 빠진다) */
+    lead(k) { const r = this.round; return r.g === "dodge" && !this.byes.has(k) && r.S.size > 1 && [...r.S].every(([q, s]) => q === k || (s.d || this.gone(q)) && s.v < r.S.get(k).v); }
     board() { const r = this.round; if (!r) return []; let rank = 0, last = null; return [...r.S].map(([k, s]) => ({ id: k, nick: s.nick, kid: s.kid, face: s.face, s: s.v, d: s.d, p: s.p, team: r.tm ? r.tm.get(k) : undefined, out: r.st === "end" ? s.o : this.left0(k, s), me: k === this.id })).sort((a, b) => a.out - b.out || b.s - a.s).map((p, i) => { if (p.out) return { ...p, rank: 0 }; if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; }); }
     /* 팀 순위. 팀 점수는 팀원 점수의 합. 팀마다 사람 수가 다르면 평균으로 겨룬다. 나간 사람이 그때까지 딴 점수는 남는다(남은 팀원이 억울하지 않게) */
     teams() {
@@ -184,6 +191,7 @@
       else if (e === "m") { const o = p.o, whole = (v, b) => Number.isInteger(v) && v >= 0 && v <= b; if (this.co && r.st === "play" && k !== this.id && r.tm.has(k) && r.tm.get(k) === r.tm.get(this.id) && o && ["hit", "cut", "go"].includes(o.k) && whole(o.n, 9) && whole(o.i, 30) && whole(o.f, 2 ** 31) && whole(o.c, 5000)) this.say("mate", { k: o.k, n: o.n, i: o.i, f: o.f, c: o.c, nick: r.S.get(k).nick, first: k < this.id }); }
       else if (e === "go") this.go();
       else if (e === "s" && k !== this.id && r.S.has(k)) { const s = r.S.get(k); s.at = this.now(); const saw = s.w; s.w = typeof p.w === "string" ? p.w : ""; if (s.w === this.id && saw !== s.w && this.peek && this.on.shot) this.on.shot(true); /* 구경꾼이 막 왔다: 미리 크게 한 장 찍어 둔다 */ if (!s.d) { s.v = num(p.v, 0, 9999999); s.d = !!p.d; if (typeof p.p === "string" && PIC.test(p.p)) s.p = p.p; } if (r.st === "load") this.go(); if (this.co && r.tm.get(k) === r.tm.get(this.id) && Array.isArray(p.f) && p.f.length <= 5 && p.f.every(v => Number.isInteger(v) && v >= 0 && v <= 2 ** 31)) this.say("mate", { k: "all", f: p.f, nick: s.nick, first: k < this.id }); this.say("board", this.board()); }
+      else if (e === "v" && r.g === "dodge" && r.mine && r.st === "play" && k === r.eye && r.S.has(k) && r.S.get(this.id).d) this.say("view", { id: k, o: p.o });
       else if (e === "k" && r.g === "kart" && k !== this.id && r.S.has(k) && r.st === "play") { const s = r.S.get(k); s.at = this.now(); if (!s.d) s.v = num(p.v, 0, 9999999); this.say("pos", { id: k, a: p.a, e: p.e }); if ((!r.mine || r.S.get(this.id).d) && s.at - (r.kb || 0) > 700) { r.kb = s.at; this.say("board", this.board()); } /* 구경만 하는 사람의 순위도 움직이게 */ }
       else if (e === "end" && r.st === "play" && this.fix(p.l)) { r.sure = true; this.finish(); }
     }
@@ -201,18 +209,18 @@
         const all = r.who.every(k => r.ready.has(k) || !this.here(k)); if (this.host && (all && t - r.at > READ || t - r.at > WAIT)) { const o = { r: r.r }; this.wire.cast("go", o); [350, 1000].forEach(ms => setTimeout(() => { if (!this.shut) this.wire.cast("go", o); }, ms)); this.go(); }
         else if (t - r.at > WAIT + 9000) this.finish(); /* 방장도 소식도 없으면 대기실로 */ return;
       }
-      const small = r.mine && !own.d && this.on.shot && this.peek && r.g !== "kart", gap = r.g === "kart" ? 4000 : small && r.who.length < 4 ? 500 : r.g === "dodge" && !small && r.who.length > 4 ? 3000 /* 퇴근길은 점수가 버틴 시간이라 늘 바뀐다 */ : every(r.who.length), end = r.t0 + COUNT + long(r.g, r.lv), rest = r.who.filter(k => k !== this.id);
+      const small = r.mine && !own.d && this.on.shot && this.peek && r.g !== "kart", gap = r.g === "kart" ? 4000 : small && (r.who.length < 4 || this.watched && !this.alive.length /* 혼자 남아 모두가 구경 중 */) ? 500 : r.g === "dodge" && !small && r.who.length > 4 ? 3000 /* 퇴근길은 점수가 버틴 시간이라 늘 바뀐다 */ : every(r.who.length), end = r.t0 + COUNT + long(r.g, r.lv), rest = r.who.filter(k => k !== this.id);
       if (r.mine) {
         if ((small || own.v !== r.told) && t - r.sent >= gap || t - r.sent >= Math.max(4000, gap * 2)) this.send();
-        /* 퇴근길: 다 끝나고 내가 가장 오래 버텼으면 거기서 우승. 나간 사람의 기록은 넘지 않아도 된다 */
-        if (!own.d && !r.cut && r.g === "dodge" && rest.length && rest.every(k => r.S.get(k).d || this.gone(k)) && (r.tm ? this.ahead() : own.v > Math.max(0, ...rest.filter(k => !this.left0(k, r.S.get(k))).map(k => r.S.get(k).v)))) { r.cut = true; this.say("halt", "끝까지 살아남았다!"); }
+        /* 퇴근길: 남들이 다 끝나도 남은 사람은 끝까지 달리고, 끝난 사람은 구경한다(용인님). 모두 방을 나가 볼 사람이 없으면 거기서 끝 */
+        if (!own.d && !r.cut && r.g === "dodge" && rest.length && rest.every(k => this.gone(k)) && (r.tm ? this.ahead() : own.v > Math.max(0, ...rest.filter(k => !this.left0(k, r.S.get(k))).map(k => r.S.get(k).v)))) { r.cut = true; this.say("halt", "끝까지 살아남았다!"); }
         if (!own.d && !r.cut && t > end) { r.cut = true; this.say("halt", "시간 끝!"); }
       }
       if ([...r.S].every(([k, s]) => s.d || this.gone(k) || k === this.id && !r.mine) && t - r.t0 > COUNT || t > end + 4000) { if (this.host) { this.finish(); return; } if (!r.over) r.over = t; else if (t - r.over > 1600) this.finish(); /* 방장이 알려 주는 결과를 잠깐 기다린다 */ } else r.over = 0;
     }
     ahead() { const L = this.teams(), a = L.find(p => p.me); return L.every(p => p === a || p.out || a.s > p.s); }
     finish() {
-      const r = this.round; if (!r || r.st === "end") return; const was = r.st; const lost = this.back && this.now() - this.back > GRACE; if (!r.sure) r.S.forEach((s, k) => { s.o = this.left0(k, s) || k === this.id && !!lost && !(s.d && s.t < this.back); }); /* lost: 내가 오래 끊겨 있다. 남들 화면에서는 내가 나간 것이므로 내 화면도 그렇게 */ /* 누가 나갔는지는 끝나는 순간에 정한다(방장이 알려 준 것이 있으면 그대로) */ const l = [...r.S].map(([k, s]) => [k, s.v, s.d ? 1 : 0, s.o ? 1 : 0]);
+      const r = this.round; if (!r || r.st === "end") return; const was = r.st; const lost = this.back && this.now() - this.back > GRACE; if (!r.sure) r.S.forEach((s, k) => { s.o = this.left0(k, s) || k === this.id && !!lost && !(s.d && s.t < this.back) && !this.lead(k); }); /* lost: 내가 오래 끊겨 있다. 남들 화면에서는 내가 나간 것이므로 내 화면도 그렇게 */ /* 누가 나갔는지는 끝나는 순간에 정한다(방장이 알려 준 것이 있으면 그대로) */ const l = [...r.S].map(([k, s]) => [k, s.v, s.d ? 1 : 0, s.o ? 1 : 0]);
       if (this.host && was === "play" && !r.sure && !lost) { const o = { r: r.r, l }; r.sure = true; [0, 500, 1400].forEach(ms => setTimeout(() => { if (!this.shut) this.wire.cast("end", o); }, ms)); }
       r.st = "end"; this.phase = was === "play" ? "result" : "lobby"; if (was === "play") { this.last = { r: r.r, l }; this.settle(); } else this.push(); this.say("result", r.result || null); this.say("change"); if (!this.host) this.follow(); /* 그사이 다음 판이 시작됐으면 바로 들어간다 */
     }

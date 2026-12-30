@@ -10,9 +10,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=12">
+<link rel="stylesheet" href="play.css?v=13">
 <link rel="stylesheet" href="play-crowd.css?v=4">
-<style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}</style>
+<style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}
+/* 관전: 끝 화면을 걷어 내고 하는 사람의 화면을 통째로 보여 준다 */
+.cover.thru{background:none;pointer-events:none;overflow:hidden;align-items:end;align-content:end;padding:0 10px max(7px,env(safe-area-inset-bottom,0px))}.cover.thru::before,.cover.thru::after{display:none}.cover.thru .in{max-width:900px!important;display:flex!important;justify-content:center;align-items:center;gap:8px}.cover.thru .in>:not(.rvg,.acts,.spy){display:none!important}.cover.thru .rvg{width:auto;min-width:0;display:block}.cover.thru .rvg nav:not([hidden]){flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:none;align-items:center}.cover.thru .rvg nav button{flex:none}.cover.thru .in:has(nav:not([hidden])) .spy span{padding:0;background:none;border:0}.cover.thru .in:has(nav:not([hidden])) .spy b{display:none}.cover.thru .rvg .rv{display:none}.cover.thru .acts{margin:0;display:flex;flex:none;order:12!important}.cover.thru .acts .btn{white-space:nowrap}.cover.thru :is(button,.rvg nav){pointer-events:auto}.cover.thru .acts .btn{min-height:46px;padding:4px 18px}
+.spy{flex:none;margin:0}.cover .spy{font-size:1.125rem;line-height:1.3}.spy span{display:inline-block;padding:7px 18px;background:#ffe14d;border:3px solid var(--ln);border-radius:16px;color:var(--ink)}.spy b{font-weight:400;color:var(--hot)}body.spying .mas>*{visibility:hidden}@media (max-width:900px){body.spying .gh .sc{margin-right:80px}body.spying .gh .vsme{display:none}}@media (max-width:600px){body.spying .gh .sc{margin-right:70px}body.spying .gh .time{transform:translateX(-34px)}}body.spying .stage>:is(.rv,.veil),body.spying #quit{visibility:hidden}</style>
 </head>
 <body class="game g-dodge">
 <header class="gh"><div><button id="quit" type="button">그만하기</button><b class="time" id="time" role="timer">0.0초</b><div class="sc"><strong id="score">생명 1</strong><span id="sub">2층 사무실</span></div></div></header>
@@ -24,7 +27,7 @@
 <script src="play-rank.js?v=15"></script>
 <script src="play-art.js?v=9"></script>
 <script src="play-crowd.js?v=8"></script>
-<script src="play-dodge-core.js?v=9"></script>
+<script src="play-dodge-core.js?v=10"></script>
 <script src="play-dodge-scene.js?v=7"></script>
 <script>
 (() => {
@@ -43,7 +46,7 @@
   const YELL = [[2, "어디 가~?"], [9, "벌써 6시야?"], [16, "이것도 받아!"], [21, "계단은 천천히!"], [29, "잠깐만!!", 1], [37, "커피는 마시고 가~"], [47, "같이 가~!"], [55, "아직 1층이야!", 1], [62, "벌써 나갔어?!", 1], [69, "내일 보자~"], [77, "저녁 뭐 먹어?"], [85, "나도 데려가!!", 1], [92, "떡볶이 냄새다~!"], [97, "호떡은 못 참지!!", 1], [103, "나도 놀이공원!!", 1], [111, "용이 쳐다본다!"], [125, "다리에서 뛰어?!", 1], [135, "닭갈비는 못 참지!!", 1], [141, "볶음밥까지 먹자~"], [148, "막차 타지 마!!", 1], [155, "서울까지 갈 거야?"], [162, "오리배 타고 갈까?"], [169, "케이블카도 타?!", 1], [176, "별 떴다, 별!"], [186, "그만 좀 피해!!", 1], [191, "집 지나쳤어!!", 1], [200, "또 방송길이야?"], [208, "해 뜬다, 해!"], [216, "아직도 안 잡혀?!", 1], [226, "이대로 출근해!"], [236, "진짜 대단하다!!", 1]],
     LATE = [["아직도 뛰어?"], ["나도 데려가!!", 1], ["춘천을 다 도네!"], ["이러다 출근해!!", 1], ["운동화 바꿔 줄까?"], ["진짜 잘 피한다!!", 1]]; /* 4분부터는 11초마다 돌아가며 */
   let who = PLAY.duel ? PLAY.duel.kid : Object.keys(WHO).includes(PLAY.read("who")) ? PLAY.read("who") : "dia", W = 400, scale = 1, dpr = 1, ox = 0, oy = 0, view = { x0: 0, x1: W, y0: 0, y1: D.H }, game = null, raf = 0, last = 0, want = NaN, keys = [], tip = "", fx = [], shook = 0, over = 0, stride = 0, boss = { x: W / 2, face: "버럭" }; PLAY.kid = who;
-  const fingers = new Map(); /* 대고 있는 손가락 → 마지막 가로 자리 */
+  let spy = null; /* 관전 중이면 { id, kid, G } */ const fingers = new Map(); /* 대고 있는 손가락 → 마지막 가로 자리 */
 
   /* 그림은 판을 꽉 채우고, 달리는 길은 가운데 아래에 둔다. 길의 폭은 화면에 맞춰 정하고 한 판 동안 바꾸지 않는다 */
   const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (!game || flow && flow.state !== "play" && flow.state !== "pause" && !game.n) { W = D.wide(w, h); if (game) { game.W = W; game.px = W / 2; } } scale = Math.max(.2, Math.min(w / W, h / D.H, 2.6)); dpr = Math.min(2, window.devicePixelRatio || 1); ox = (w - W * scale) / 2; oy = h - D.H * scale; view = { x0: -ox / scale, x1: (w - ox) / scale, y0: -oy / scale, y1: D.H }; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; hint(); draw(performance.now()); PLAY.foot = (D.H - D.GROUND) * scale; PLAY.roof = oy + D.TOP * scale; if (PLAY.replace) PLAY.replace(); };
@@ -55,7 +58,7 @@
   const text = (s, x, y, size, c, font = FONT) => { g.font = `${size}px ${font}`; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = size * .34; g.strokeStyle = "#fff"; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
   /* 캐릭터: 발이 땅에 붙게. 부딪히는 자리(머리 -43, 몸통 -18)에 맞춘 크기다. 커피가 있으면 둘레에 초록 막이 돈다 */
   const TALL = 76, hero = t => {
-    const p = game.px, run = flow.state === "play" && !over, scared = game.wail || game.items.some(i => !i.good && !i.done && i.y > D.GROUND - 150 && Math.abs(i.x - p) < 46), f = (run ? Math.floor(stride / 13) % 4 : 1) + (scared || over ? 4 : 0), im = C.runner(who, f), lean = Math.max(-.16, Math.min(.16, game.vx / 3200)), HEAD = 46;
+    const p = game.px, run = (flow.state === "play" || spy) && !over, scared = game.wail || game.items.some(i => !i.good && !i.done && i.y > D.GROUND - 150 && Math.abs(i.x - p) < 46), f = (run ? Math.floor(stride / 13) % 4 : 1) + (scared || over ? 4 : 0), im = C.runner(who, f), lean = Math.max(-.16, Math.min(.16, game.vx / 3200)), HEAD = 46;
     g.fillStyle = "rgba(58,28,60,.3)"; g.beginPath(); g.ellipse(p - HEAD * Math.sin(lean), D.GROUND + 2, 20, 4.5, 0, 0, 7); g.fill(); if (!im) { g.fillStyle = "#75b453"; g.beginPath(); g.arc(p, D.GROUND - 43, 15, 0, 7); g.roundRect(p - 11, D.GROUND - 30, 22, 30, 7); g.fill(); return; }
     g.save(); const w = TALL * im.width / im.height, breath = run ? 1 : 1 + Math.sin(t / 230) * .012;
     if (over && game.hit) { const q = Math.min(1, (t - over) / 260); g.translate(p, D.GROUND + 1 - Math.sin(q * Math.PI) * 26); g.rotate(q * 1.45 * (p > W / 2 ? -1 : 1)); g.drawImage(im, -w / 2, -TALL + 3, w, TALL); g.restore(); return; }
@@ -83,7 +86,7 @@
   const FLOOR = { office: "2층", stairs: "계단", cafe: "1층", lobby: "1층", front: "바깥", street: "상가", market: "시장", lego: "레고랜드", soyang: "소양2교", dak: "닭갈비", station: "춘천역", river: "공지천", cable: "케이블카", far: "동네", alley: "집 앞" };
   const hud = () => {
     const v = game ? game.tenths : 0, st = game ? game.stage : D.STAGE[0], next = D.STAGE[(game ? game.at : 0) + 1] || { t: st.t + 9 }; put(TM, v < 600 ? secs(v) + "초" : `${Math.floor(v / 600)}:${String(Math.floor(v % 600 / 10)).padStart(2, "0")}.${v % 10}`);
-    put(SC, `생명 ${game ? game.cup : 1}`); put(SB, W < 480 ? FLOOR[st.id] : st.name); BR.style.transform = `scaleX(${Math.min(1, ((game ? game.t : 0) - st.t) / (next.t - st.t))})`; if (flow && flow.state === "play" && !over) PLAY.tell("clock", { s: "지금 여기는", t: FLOOR[st.id], hot: game.wail });
+    put(SC, `생명 ${game ? game.cup : 1}`); put(SB, W < 480 ? FLOOR[st.id] : st.name); BR.style.transform = `scaleX(${Math.min(1, ((game ? game.t : 0) - st.t) / (next.t - st.t))})`; if (flow && (flow.state === "play" || spy) && !over) PLAY.tell("clock", { s: "지금 여기는", t: FLOOR[st.id], hot: game.wail });
   };
   /* 큰 알림은 한 번에 하나. 앞의 것이 떠 있으면 끝난 뒤에 */
   const big = (t, f) => fx.push({ ...f, big: true, t: Math.max(t, ...fx.filter(b => b.big).map(b => b.t + b.ms)) });
@@ -91,6 +94,31 @@
   const party = t => { for (let i = 0; i < 46; i++) fx.push({ t, ms: 1500 + i * 14, bit: true, x: W / 2, y: 210, vx: Math.cos(i * 2.4) * (60 + i * 4), vy: -90 - (i * 37) % 190, r: i, c: ["#ffd23f", "#e3301b", "#35b48c", "#5a9df0", "#ff8fb0"][i % 5] }); };
   const NEWS = { stairs: ["계단 돌입!", "1층까지 내려가자!"], cafe: ["1층 카페 방송길86!", "커피 향기 조심!"], lobby: ["퇴근문이 보인다!", "문까지 전력 질주!"], front: ["건물 탈출 성공!", "1분 돌파, 속도 UP!"], street: ["상가거리 도착!", "전화는 못 들은 걸로…"], market: ["풍물시장 골목!", "떡볶이 냄새 조심!"], lego: ["레고랜드 앞이다!", "폐장했으니 달려!"], soyang: ["소양2교 건넌다!", "야경은 달리면서 보자!"], dak: ["닭갈비 골목!", "냄새에 지면 안 된다!"], station: ["춘천역 통과!", "막차는 그냥 보내!"], river: ["공지천 다리!", "강바람 타고 달려!"], cable: ["의암호 케이블카!", "호수 구경은 1초만!"], far: ["우리 동네 도착!", "이제 다 왔다…?"], alley: ["집 앞 골목!", "어? 다리가 안 멈춘다!"] },
     LAP = n => n === 2 ? ["집을 지나쳤다!!", "춘천 한 바퀴 더!"] : [`춘천 ${n}바퀴째!`, "이러다 마라톤 나간다!"], PACE = { 10: ["몸풀기 끝!", "이제부터 쏟아진다!"], 120: ["2분 돌파!", "여기서 더 빨라진다!"], 180: ["3분 돌파!!", "초고속이다! 다 피해!"] };
+  /* 판에서 일어난 일을 말과 소리와 그림으로 */
+  const hear = t => game.events.splice(0).forEach(e => {
+    if (e.k === "near") { pop(t, e.x, e.y, PLAY.any(["아슬아슬!", "휴~", "살았다!"]), "#c02a52", PLAY.any(["턱빠짐", "메롱", "썩소"])); PLAY.sound("near"); PLAY.hit(); PLAY.mood(PLAY.any(["턱빠짐", "썩소"]), 700); }
+    else if (e.k === "eat") { pop(t, e.x, e.y, e.what === "bread" ? "옥수수빵! 생명 +1" : "방송길86 음료! 생명 +1", "#1f7a45", e.what === "bread" ? "냠냠" : "별눈"); PLAY.sound("coffee"); PLAY.hit(); PLAY.mood("별눈", 1000); hint(`냠! 생명 ${game.cup}개!`); }
+    else if (e.k === "save") { pop(t, e.x, e.y, (e.by === "aroma" ? "향기에 홀렸다!" : "아야!") + (e.fine ? ` -${e.fine}초` : ""), "#c02a52", "눈물폭포"); shook = t; PLAY.sound("guard"); PLAY.ouch(); PLAY.tell("miss"); PLAY.mood("영혼가출", 1600); hint(e.left ? `생명 ${e.left}개 남았다!` : "생명 0! 다음엔 진짜 끝!"); }
+    else if (e.k === "alarm") { warned = WARN[e.type](e); const wait = fx.filter(f => f.big && t - f.t < 500); fx = fx.filter(f => !f.big); /* 급한 것이 먼저, 막 뜬 장면 소식은 그 뒤에 */ big(t, { ms: e.lv === 5 ? 2000 : 1700, x: W / 2, y: 206, s: warned[0], sub: warned[1], c: e.type === "call" ? "#b3166c" : e.type === "aroma" ? "#8a4b1c" : e.type === "car" ? "#1f5fa8" : "#d6341f", size: W < 480 ? 33 : 40, lv: e.lv }); wait.forEach(f => big(t, f)); if (e.lv === 5) { shook = t; PLAY.mood("턱빠짐", 1600); } document.body.classList.add("panic"); PLAY.sound(e.type === "call" ? "ring" : "boss"); hint(warned[2]); }
+    else if (e.k === "calm") { document.body.classList.remove("panic"); if (!over && warned && !e.caught) { pop(t, game.px, D.GROUND - 96, warned[3], "#1f7a45"); hint(PLAY.cheer(18)); } }
+    else if (e.k === "pace") { const n = PACE[e.at]; big(t, { ms: 1700, x: W / 2, y: 168, s: n[0], sub: n[1], c: "#d6341f", size: W < 480 ? 31 : 38 }); shook = t; PLAY.sound(e.at > 10 ? "boss" : "rule"); PLAY.mood(e.at > 10 ? "턱빠짐" : "의기양양", 1400); hint(n[1]); if (e.at > 10) { party(t); PLAY.tell("win", n[0]); } }
+    else if (e.k === "stage") { const s = D.STAGE[e.at], n = s.lap > 1 && s.id === "street" ? LAP(s.lap) : NEWS[s.id]; big(t, { ms: game.t > 180 ? 1500 : 2300, x: W / 2, y: 168, s: n[0], sub: n[1], c: "#c02a52", size: W < 480 ? 29 : 34 }); PLAY.sound("door"); hint(n[1]); if (s.id === "front") { party(t); PLAY.tell("win", "밖이다!!"); } else PLAY.hit(); PLAY.calm = e.at > 3 ? "웃음" : "미소"; }
+  });
+  /* ── 배틀 관전 ── 하는 사람: 누가 나를 보고 있으면 0.45초마다 판의 모습을 숫자로 보낸다. 다 끝나고 나만 남으면 한 번 알려 준다 */
+  let shown = -1, sentAt = 0, alone = 0, gap = 450;
+  const show = () => { if (!PLAY.duel || !PLAY.duel.eyes) return; if (!PLAY.duel.eyes()) { game.log = null; shown = -1; return; } const now = performance.now(); if (!game.over && now - sentAt < (shown < 0 ? 0 : gap)) return; sentAt = now; PLAY.duel.view({ g: D.pack(game), x: shown < 0 ? 0 : game.log, f: shown }); shown = game.n; game.log = []; };
+  const lone = t => { if (!PLAY.duel || alone < 0 || game.t < alone) return; alone = game.t + .5; const L = PLAY.duel.all().filter(p => !p.me); if (!L.length || !L.every(p => p.d || p.out)) return; alone = -1; big(t, { ms: 2200, x: W / 2, y: 168, s: "혼자 남았다!!", sub: "다들 구경 중! 끝까지 달려!", c: "#c02a52", size: W < 480 ? 31 : 38 }); PLAY.sound("win"); };
+  /* 끝난 사람: 보고 있는 사람의 판을 이어 달리며 그린다. 첫 소식이 오면 끝 화면을 걷고 그 사람 화면으로 바뀐다 */
+  const spyOn = t => {
+    if (!spy || flow.state !== "end") { spyOff(); return; } const sec = (t - last) / 1000; last = t; const G = spy.G, was = game.t; G.run(sec); game = G.game; stride += (90 + Math.abs(game.vx) * .7) * Math.min(.1, sec);
+    if (!over) { const top = game.items.filter(i => !i.good).pop(); if (top) boss.to = Math.max(34, Math.min(W - 34, top.x)); boss.x += ((boss.to || W / 2) - boss.x) * Math.min(1, sec * 7); const y = yell(game.t); if (y && y[2] && yell(was) !== y) boss.face = PLAY.any(["버럭", "버럭눈"]); hear(t); if (game.over) { over = shook = t; fx = fx.filter(f => !f.big); document.body.classList.remove("panic"); PLAY.sound("hurt"); } } hud(); draw(t); raf = requestAnimationFrame(spyOn);
+  };
+  const spyOff = () => { if (!spy) return; spy = null; cancelAnimationFrame(raf); document.body.classList.remove("spying", "panic"); const c = document.querySelector(".cover.thru"); if (c) { c.classList.remove("thru"); const e = c.querySelector(".spy"); if (e) e.remove(); } };
+  if (PLAY.duel) PLAY.view = m => {
+    const c = document.querySelector(".cover"); if (!m || !flow || flow.state !== "end" || !c || !c.querySelector(".rvg")) return; const p = PLAY.duel.all().find(q => q.id === m.id), fresh = !spy || spy.id !== m.id; if (!p || !spy && performance.now() - over0 < 1600) return; /* 내 결과를 먼저 잠깐 본다 */ const G = fresh ? new D.Ghost() : spy.G; if (!G.take(m.o)) return; if (!fresh) return;
+    cancelAnimationFrame(raf); spy = { id: m.id, G }; game = G.game; game.events = []; W = game.W; who = p.kid; over = shook = stride = 0; fx = []; warned = null; boss = { x: W / 2, face: "버럭" }; document.body.classList.toggle("panic", game.wail); document.body.classList.add("spying"); c.classList.add("thru");
+    let e = c.querySelector(".spy"); if (!e) { e = document.createElement("p"); e.className = "spy"; e.setAttribute("role", "status"); c.querySelector(".in").prepend(e); } e.innerHTML = "<span><b></b> 관전 중!</span>"; e.querySelector("b").textContent = p.nick; fit(); last = performance.now(); raf = requestAnimationFrame(spyOn);
+  };
   const loop = t => {
     if (flow.state !== "play") return; const sec = (t - last) / 1000; last = t;
     if (!over) {
@@ -98,24 +126,17 @@
       const y = yell(game.t); if (y && y[2] && yell(was) !== y) { boss.face = PLAY.any(["버럭", "버럭눈"]); PLAY.sound("boss"); }
       if (window.SND) SND.heat(game.wail ? Math.max(.8, Math.min(1, game.t / 90)) : Math.min(1, game.t / 110), game.wail);
       const car = !!game.car; if (car && !rode) PLAY.sound("horn"); rode = car;
-      game.events.splice(0).forEach(e => {
-        if (e.k === "near") { pop(t, e.x, e.y, PLAY.any(["아슬아슬!", "휴~", "살았다!"]), "#c02a52", PLAY.any(["턱빠짐", "메롱", "썩소"])); PLAY.sound("near"); PLAY.hit(); PLAY.mood(PLAY.any(["턱빠짐", "썩소"]), 700); }
-        else if (e.k === "eat") { pop(t, e.x, e.y, e.what === "bread" ? "옥수수빵! 생명 +1" : "방송길86 음료! 생명 +1", "#1f7a45", e.what === "bread" ? "냠냠" : "별눈"); PLAY.sound("coffee"); PLAY.hit(); PLAY.mood("별눈", 1000); hint(`냠! 생명 ${game.cup}개!`); }
-        else if (e.k === "save") { pop(t, e.x, e.y, (e.by === "aroma" ? "향기에 홀렸다!" : "아야!") + (e.fine ? ` -${e.fine}초` : ""), "#c02a52", "눈물폭포"); shook = t; PLAY.sound("guard"); PLAY.ouch(); PLAY.tell("miss"); PLAY.mood("영혼가출", 1600); hint(e.left ? `생명 ${e.left}개 남았다!` : "생명 0! 다음엔 진짜 끝!"); }
-        else if (e.k === "alarm") { warned = WARN[e.type](e); const wait = fx.filter(f => f.big && t - f.t < 500); fx = fx.filter(f => !f.big); /* 급한 것이 먼저, 막 뜬 장면 소식은 그 뒤에 */ big(t, { ms: e.lv === 5 ? 2000 : 1700, x: W / 2, y: 206, s: warned[0], sub: warned[1], c: e.type === "call" ? "#b3166c" : e.type === "aroma" ? "#8a4b1c" : e.type === "car" ? "#1f5fa8" : "#d6341f", size: W < 480 ? 33 : 40, lv: e.lv }); wait.forEach(f => big(t, f)); if (e.lv === 5) { shook = t; PLAY.mood("턱빠짐", 1600); } document.body.classList.add("panic"); PLAY.sound(e.type === "call" ? "ring" : "boss"); hint(warned[2]); }
-        else if (e.k === "calm") { document.body.classList.remove("panic"); if (!over && warned && !e.caught) { pop(t, game.px, D.GROUND - 96, warned[3], "#1f7a45"); hint(PLAY.cheer(18)); } }
-        else if (e.k === "pace") { const n = PACE[e.at]; big(t, { ms: 1700, x: W / 2, y: 168, s: n[0], sub: n[1], c: "#d6341f", size: W < 480 ? 31 : 38 }); shook = t; PLAY.sound(e.at > 10 ? "boss" : "rule"); PLAY.mood(e.at > 10 ? "턱빠짐" : "의기양양", 1400); hint(n[1]); if (e.at > 10) { party(t); PLAY.tell("win", n[0]); } }
-        else if (e.k === "stage") { const s = D.STAGE[e.at], n = s.lap > 1 && s.id === "street" ? LAP(s.lap) : NEWS[s.id]; big(t, { ms: game.t > 180 ? 1500 : 2300, x: W / 2, y: 168, s: n[0], sub: n[1], c: "#c02a52", size: W < 480 ? 29 : 34 }); PLAY.sound("door"); hint(n[1]); if (s.id === "front") { party(t); PLAY.tell("win", "밖이다!!"); } else PLAY.hit(); PLAY.calm = e.at > 3 ? "웃음" : "미소"; }
-      });
+      hear(t); lone(t);
       if (!passed && best !== null && game.tenths > best) { passed = true; big(t, { ms: 1900, x: W / 2, y: 206, s: "내 최고 기록 넘었다!", c: "#1f7a45", size: 28 }); PLAY.sound("find", 3); PLAY.tell("win", "신기록이야!!"); }
       if (game.hit) { over = shook = t; document.body.classList.remove("panic"); if (window.SND) SND.stop(); PLAY.sound("hurt"); PLAY.mood("영혼가출", 3000); }
+      show();
     }
     hud(); draw(t); if (over && t - over > 1250) { finish(); return; } raf = requestAnimationFrame(loop);
   };
   const NAME = { paper: "결재판", stack: "서류 더미", phone: "전화", clock: "마감 시계", urgent: "긴급 서류", call: "과장님 호출 전화", msg: "알림 폭탄", meet: "회의 소집", aroma: "커피 향기" };
   /* 어디까지 갔는지에 따라 끝 화면의 제목과 말이 달라진다 */
   const DONE = { office: ["사무실 탈출 실패!", ["괜찮아, 다시 나가자!", "커피 한 잔 하고 한 판 더!"]], cafe: ["카페에서 붙잡혔다!", ["커피 향이 문제였어…", "다음엔 문까지 가자!"]], stairs: ["계단에서 붙잡혔다!", ["한 층만 더 내려가면 됐는데!", "아깝다! 다시 뛰자!"]], lobby: ["문 앞에서 붙잡혔다!", ["문이 바로 앞이었어!", "거의 다 왔었는데, 아깝다!"]], front: ["건물은 나왔는데…", ["그래도 밖에는 나왔다!", "다음엔 상가까지!"]], street: ["상가거리까지 돌파!", ["이 정도면 퇴근이지!", "저녁 뭐 먹을까?"]], market: ["시장까지 돌파!", ["떡볶이 냄새가 범인이다!", "호떡만 아니었어도…"]], lego: ["레고랜드까지 돌파!", ["용이랑 눈이 마주쳤어!", "솜사탕에 한눈팔았다!"]], soyang: ["소양2교까지 돌파!", ["야경 보다가 걸렸다!", "건너면 닭갈비인데!"]], dak: ["닭갈비 골목까지 돌파!", ["이 냄새는 반칙이지!", "볶음밥이 발목을 잡았다!"]], station: ["춘천역까지 돌파!", ["막차라도 탈걸!", "서울까지 뛸 뻔했다!"]], river: ["공지천까지 돌파!", ["오리배라도 탈걸!", "강바람이 너무 셌다!"]], cable: ["케이블카까지 돌파!", ["호수 보다가 걸렸다!", "그냥 타고 갈걸!"]], far: ["우리 동네까지 돌파!", ["집이 바로 저긴데!", "이쯤이면 퇴근 달인!"]], alley: ["집 앞까지 돌파!", ["현관문이 눈앞이었어!", "초인종이라도 누를걸!"]] };
-  const finish = () => {
+  let over0 = 0; const finish = () => { over0 = performance.now();
     const h = game.hit, st = game.stage, far = st.lap > 1, d = far ? [`춘천 ${st.lap}바퀴째 돌파!`, ["집은 언제 가…?", "이러다 출근하겠어!", "춘천 마라톤 접수하자!"]] : DONE[st.id], lines = [`${["office", "stairs", "cafe", "lobby"].includes(st.id) ? "" : `${st.name}까지 돌파! `}아슬아슬 ${game.near}번, 간식 ${game.snack}개`, `범인: ${h.text ? `“${h.text}”` : NAME[h.kind]}`]; if (window.SND) SND.stop();
     flow.end({ score: game.tenths, title: d[0], bad: game.at < 3, mood: game.at < 3 ? PLAY.any(["눈물폭포", "영혼가출"]) : PLAY.any(["별눈", "웃음", "의기양양"]), say: PLAY.any(d[1]), lines, copy: `${PLAY.show("dodge", game.tenths)} 버텼다! (${far ? `춘천 ${st.lap}바퀴째 ` : ""}${st.name})` });
   };
@@ -138,7 +159,7 @@
   let flow = null; flow = PLAY.flow({
     id: "dodge", title: "퇴근길을 사수하라!", cast: ["영혼가출", "턱빠짐", "눈물폭포"], get kids() { const o = PLAY.KID.filter(k => k !== who); return [o[0], who, o[1]]; },
     how: () => ["<b>10초 뒤부터 와르르!</b> 2분, 3분에 <b>더 빨라진다!</b>", "레고랜드, 소양2교 지나 <b>끝없이 달린다!</b>", "부딪히면 <b>생명 -1, 기록 -3초!</b> 간식은 생명 +1", coarse() ? "화면을 좌우로 끌어서 움직인다!" : "마우스를 따라온다! 방향키도 된다!"],
-    prepare() { game = null; fit(); game = new D.Game(PLAY.seed(), W); best = PLAY.duel ? null : PLAY.best("dodge", "normal"); passed = rode = false; warned = null; fx = []; over = shook = stride = 0; want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해!" : "마우스나 방향키로 피해!"); fit(); hud(); },
+    prepare() { game = null; fit(); game = new D.Game(PLAY.seed(), W); best = PLAY.duel ? null : PLAY.best("dodge", "normal"); passed = rode = false; warned = null; fx = []; over = shook = stride = 0; shown = -1; alone = 0; gap = PLAY.duel && PLAY.duel.all().length > 4 ? 700 : 450; /* 여럿이면 소식이 몰리지 않게 조금 드물게 */ want = NaN; boss = { x: W / 2, face: "버럭" }; PLAY.calm = "미소"; hint(coarse() ? "좌우로 끌어서 피해!" : "마우스나 방향키로 피해!"); fit(); hud(); },
     start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); document.body.classList.remove("panic"); game = null; fit(); draw(0); hud(); }
   });
   /* 시작 화면에서 캐릭터 고르기: 고른 캐릭터가 가운데 크게 나온다 */
