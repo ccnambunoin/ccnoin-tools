@@ -18,7 +18,7 @@ window.RANK = (() => {
   /* 게임 1등(고르는 화면의 금빛 이름표): 난이도마다 점수가 나오는 폭이 달라서, 배율을 곱해 견주고 가장 높은 사람을 뽑는다. 보통이 1배. 같은 솜씨면 쉬움 < 보통 < 어려움이 되게 만점(FULL)과 기준 점수(PAR)로 정했다 */
   R.RATE = { box: [.6, 1, 1.6], spot: [.9, 1, 1.1], doze: [.8, 1, 1.1], pass: [.4, 1, 1.8], lunch: [.6, 1, 2.7], bung: [.8, 1, 1.3], bus: [.8, 1, 1.3] };
   R.rate = (game, lv) => R.RATE[game] ? R.RATE[game][["easy", "normal", "hard"].indexOf(lv)] : 1;
-  /* d: 받아 온 순위의 한 묶음(이번 주). 없으면 null. 곱한 점수가 같으면 더 어려운 쪽 */
+  /* d: 받아 온 순위의 한 묶음(이번 달). 없으면 null. 곱한 점수가 같으면 더 어려운 쪽 */
   R.champ = (d, game) => { let best = null; for (const lv of P.levels(game)) { const t = d && d[`${game}.${lv}`], a = t && t.top && t.top[0]; if (!a) continue; const s = Number(a[1]) || 0, v = s * R.rate(game, lv); if (!best || v >= best.v) best = { lv, nick: String(a[0]), s, v }; } return best; };
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
@@ -36,7 +36,7 @@ window.RANK = (() => {
   /* 별명 살피기(받는 쪽과 같은 규칙). 돌려주는 글이 있으면 고칠 점 */
   R.tidy = s => String(s).normalize("NFC").replace(/\s+/g, " ").trim();
   R.check = s => !s ? "별명을 적어 주세요." : s.length > R.max ? `별명은 ${R.max}글자까지예요.` : /^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9 ]+$/.test(s) ? "" : "한글, 영어, 숫자만 쓸 수 있어요.";
-  const WHY = { nick: "그 별명은 쓸 수 없어요. 다른 별명으로 해 주세요.", taken: "이번 주에 다른 기기에서 쓰는 별명이에요. 조금만 바꿔 볼까요?", busy: "지금 순위판이 붐벼요. 잠시 뒤 다시 눌러 주세요.", closed: "순위판이 잠시 쉬고 있어요.", net: "인터넷이 느리거나 끊겼어요. 다시 눌러 주세요.", bad: "이 점수는 못 올렸어요.", old: "게임이 새로 바뀌었어요. 화면을 새로 고치고 한 판 더 해 주세요.", error: "순위판에 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요." };
+  const WHY = { nick: "그 별명은 쓸 수 없어요. 다른 별명으로 해 주세요.", taken: "이번 달에 다른 기기에서 쓰는 별명이에요. 조금만 바꿔 볼까요?", busy: "지금 순위판이 붐벼요. 잠시 뒤 다시 눌러 주세요.", closed: "순위판이 잠시 쉬고 있어요.", net: "인터넷이 느리거나 끊겼어요. 다시 눌러 주세요.", bad: "이 점수는 못 올렸어요.", old: "게임이 새로 바뀌었어요. 화면을 새로 고치고 한 판 더 해 주세요.", error: "순위판에 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요." };
   R.why = c => WHY[c] || WHY.error;
 
   const call = async (url, opt = {}) => {
@@ -47,7 +47,7 @@ window.RANK = (() => {
   R.send = async (game, lv, score, nick) => {
     again(nick);
     const r = await post({ kind: "score", game, lv, score: Math.min(score, { dodge: 9000, lunch: 6000 }[game] || score) /* 받는 쪽이 받아 주는 끝 점수 */, nick, rule: RULE });
-    if (r && r.ok) { trust(nick); const m = me(), sent = m.sent && m.week === r.week && m.rule === RULE ? m.sent : {}; sent[`${game}.${lv}`] = r.best; keep({ nick, week: r.week, rule: RULE, sent }); }
+    if (r && r.ok) { trust(nick); const m = me(), sent = m.sent && m.month === r.month && m.rule === RULE ? m.sent : {}; sent[`${game}.${lv}`] = r.best; keep({ nick, month: r.month, rule: RULE, sent }); }
     return r || { ok: false, code: "error" };
   };
   const post = o => call(WHERE, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...o, key: key() }) });
@@ -56,27 +56,27 @@ window.RANK = (() => {
   const again = nick => { const m = me(); if (!m.nick && m.olds && Object.prototype.hasOwnProperty.call(m.olds, nick)) keep({ key: m.olds[nick] }); };
   R.rename = async nick => { again(nick); const r = R.nick() ? await post({ kind: "nick", nick }) : { ok: true }; if (r && r.ok) { keep({ nick }); trust(nick); } return r || { ok: false, code: "error" }; };
   R.leave = async () => { const r = await post({ kind: "leave" }); if (r && r.ok) R.forget(true); return r || { ok: false, code: "error" }; };
-  /* 이번 주(월요일 시작, 한국 시각)에 이미 더 높은 점수를 올렸으면 그 점수 */
-  const week = () => { const k = new Date(Date.now() + 9 * 36e5), d = (k.getUTCDay() + 6) % 7; return new Date(k.getTime() - d * 864e5).toISOString().slice(0, 10); };
-  R.sent = (game, lv) => { const m = me(); return m.week === week() && m.rule === RULE && m.sent && m.sent[`${game}.${lv}`] || 0; };
+  /* 이번 달(1일 시작, 한국 시각)에 이미 더 높은 점수를 올렸으면 그 점수 */
+  const month = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 7) + "-01";
+  R.sent = (game, lv) => { const m = me(); return m.month === month() && m.rule === RULE && m.sent && m.sent[`${game}.${lv}`] || 0; };
 
   /* 1~5등. 같은 점수는 같은 등수, 사람이 없는 자리는 n 이 없다 */
-  R.five = (top = [], max = 5, mine = true) => { let rank = 0, last = null; const me = mine ? R.nick() : ""; /* mine: 내 줄을 칠한다. 별명은 이번 주 안에서만 하나뿐이라 지난 기록에서는 칠하지 않는다 */ return Array.from({ length: Math.max(5, Math.min(max, top.length)) }, (_, i) => { if (!top[i]) return { rank: i + 1 }; const [n, s] = top[i]; if (s !== last) { rank = i + 1; last = s; } return { rank, n: String(n), s: Number(s) || 0, me: !!me && String(n) === me }; }); };
+  R.five = (top = [], max = 5, mine = true) => { let rank = 0, last = null; const me = mine ? R.nick() : ""; /* mine: 내 줄을 칠한다. 별명은 이번 달 안에서만 하나뿐이라 지난 기록에서는 칠하지 않는다 */ return Array.from({ length: Math.max(5, Math.min(max, top.length)) }, (_, i) => { if (!top[i]) return { rank: i + 1 }; const [n, s] = top[i]; if (s !== last) { rank = i + 1; last = s; } return { rank, n: String(n), s: Number(s) || 0, me: !!me && String(n) === me }; }); };
   R.CROWN = `<svg viewBox="0 0 60 48" aria-hidden="true"><path d="M7 41 3 14l15 11L30 5l12 20 15-11-4 27z" fill="#ffb02e" stroke="#4a2c17" stroke-width="5" stroke-linejoin="round"/><path d="M9 34h42" stroke="#4a2c17" stroke-width="4"/><g fill="#e3301b" stroke="#4a2c17" stroke-width="3"><circle cx="30" cy="7" r="5"/><circle cx="5" cy="15" r="4"/><circle cx="55" cy="15" r="4"/></g></svg>`;
   const EMPTY = `<b><span class="sr">빈자리</span></b>`;
 
-  /* ── 순위 칸 ── 이번 주 1~5등을 언제나 보여 준다. 사람이 없는 자리는 빈칸.
+  /* ── 순위 칸 ── 이번 달 1~5등을 언제나 보여 준다. 사람이 없는 자리는 빈칸.
      게임 중: 왼쪽 위 빈 곳(자리는 play-crowd.js 가 P.aside 로 알려 준다). 옆이 좁은 화면은 위쪽 띠 밑에 한 줄(휴대폰은 3등까지).
      시작 화면: 제목 오른쪽 아래에 1등 이름표(P.king), 그리고 다섯 줄. 끝 화면: 다섯 줄. 무엇을 보여 줄지는 play.js 가 알려 준다(P.ranks) */
   const stage = document.querySelector(".stage"), id = (document.body.className.match(/\bg-(\w+)/) || [])[1];
   if (stage && R.GAMES.some(g => g[0] === id)) {
-    let data = null, at = 0, room = null, lv = "normal", shown = false, now = "", flips = 0, size = ""; const one = P.TIMED.includes(id), aside = cls => { const e = document.createElement("aside"); e.className = cls; e.setAttribute("aria-label", duel ? "지금 순위" : "이번 주 순위"); return e; }, box = aside("side-rk"), strip = aside("rkl"); const chip = document.createElement("b"); chip.className = "vsme"; chip.hidden = true; if (duel) { box.classList.add("duel"); strip.classList.add("duel"); document.querySelector(".gh>div").append(chip); } /* chip: 낮은 화면(휴대폰 가로)에서는 내 등수만 */ box.hidden = strip.hidden = true; stage.append(box); document.querySelector(".gh").append(strip);
+    let data = null, at = 0, room = null, lv = "normal", shown = false, now = "", flips = 0, size = ""; const one = P.TIMED.includes(id), aside = cls => { const e = document.createElement("aside"); e.className = cls; e.setAttribute("aria-label", duel ? "지금 순위" : "이번 달 순위"); return e; }, box = aside("side-rk"), strip = aside("rkl"); const chip = document.createElement("b"); chip.className = "vsme"; chip.hidden = true; if (duel) { box.classList.add("duel"); strip.classList.add("duel"); document.querySelector(".gh>div").append(chip); } /* chip: 낮은 화면(휴대폰 가로)에서는 내 등수만 */ box.hidden = strip.hidden = true; stage.append(box); document.querySelector(".gh").append(strip);
     const five = k => R.five(data && data.ok && data.now[`${id}.${k}`] ? data.now[`${id}.${k}`].top.slice(0, 5) : []), note = () => duel ? "" : !R.on ? "순위판은 곧 열려요!" : !data ? "순위 가져오는 중" : data.ok ? "" : "순위를 못 불러왔어요";
-    /* 배틀: 이번 주 순위 대신 지금 같이 하는 사람들의 순위. 내가 밖으로 밀리면 마지막 줄에 나를 */
+    /* 배틀: 이번 달 순위 대신 지금 같이 하는 사람들의 순위. 내가 밖으로 밀리면 마지막 줄에 나를 */
     let live = duel ? duel.board() : [], N0 = 5; const cut = n => { const L = live.slice(0, n), i = live.findIndex(p => p.me); return i >= n ? [...L.slice(0, n - 1), live[i]] : L; }, face = p => P.face(p.kid, p.face).replace(/i(?= class)|i(?=>$)/g, "span"); /* 등수 동그라미(i)와 헷갈리지 않게 */
     const fight = (e, n = 5) => /* n: 몇 줄. 다섯 명부터는 왼쪽이 비어 있어 여덟 명까지 다 보여 준다 */ { const html = `<h2>지금 순위<small>${live.length}${live[0] && live[0].L ? "팀" : "명"}</small></h2><ol>${cut(n).map(p => `<li class="${p.me ? "me" : ""}${p.out ? " out" : ""}"><i>${p.rank || "-"}</i>${face(p)}<b${p.nick.length > 6 ? ' class="lg"' : ""}>${esc(p.nick)}</b><strong>${p.out ? "나감" : P.show(id, p.s)}</strong></li>`).join("")}</ol>`; if (e.was !== html) { e.was = html; e.innerHTML = html; } };
     if (duel) P.versus = L => { const a = live.find(p => p.me), b = L.find(p => p.me); live = L; draw(); if (a && b && b.rank < a.rank && b.s > 0 && !matchMedia("(prefers-reduced-motion:reduce)").matches) [box, strip].forEach(e => { if (!e.hidden) e.animate([{ scale: 1.07 }, { scale: 1 }], { duration: 320, easing: "ease-out" }); }); };
-    const fill = (e, my = true) => { if (duel) { fight(e, e === box ? N0 : 5); return; } const best = P.best(id, lv), say = note(); e.innerHTML = `<h2>이번 주 순위${one ? "" : `<small>${P.LEVELS[lv]}</small>`}</h2><ol>${five(lv).map(r => `<li class="${r.me ? "me" : r.n ? "" : "emp"}"><i>${r.rank}</i>${r.n ? `<b>${esc(r.n)}</b><strong>${P.show(id, r.s)}</strong>` : EMPTY}</li>`).join("")}</ol>${say ? `<p class="nt">${say}</p>` : ""}${my && best !== null ? `<p class="my">내 최고 <strong>${P.show(id, best)}</strong></p>` : ""}`; };
+    const fill = (e, my = true) => { if (duel) { fight(e, e === box ? N0 : 5); return; } const best = P.best(id, lv), say = note(); e.innerHTML = `<h2>이번 달 순위${one ? "" : `<small>${P.LEVELS[lv]}</small>`}</h2><ol>${five(lv).map(r => `<li class="${r.me ? "me" : r.n ? "" : "emp"}"><i>${r.rank}</i>${r.n ? `<b>${esc(r.n)}</b><strong>${P.show(id, r.s)}</strong>` : EMPTY}</li>`).join("")}</ol>${say ? `<p class="nt">${say}</p>` : ""}${my && best !== null ? `<p class="my">내 최고 <strong>${P.show(id, best)}</strong></p>` : ""}`; };
     const slim = () => room.width < (one ? 250 : 226); /* 좁으면 점수를 빼고 별명을 다 보여 준다 */
     /* 옆자리에 다섯 줄이 들어가는지. 낮은 화면은 줄 사이를 좁히고 '내 최고'를 뺀다. 그래도 안 되면 null */
     const fit = () => { if (duel && live.length > 5) { N0 = Math.min(8, live.length); const f = fit1(); if (f) return f; } N0 = 5; return fit1(); }, fit1 = () => { if (!room || room.width < 126) return null; const top = (room.top || 0) + (slim() ? 10 : 18), h = room.height + (room.top || 0) - top, use = 62 + (note() ? 26 : 0), my = duel || P.best(id, lv) === null ? 0 : 45; if (duel && slim()) { const r = Math.min(42, Math.floor((h - use) / Math.max(2, Math.min(N0, live.length)))); if (r >= 35) return { top, row: r, my: true, two: true }; } /* 배틀은 점수가 중요하니 좁아도 두 줄로 보여 준다 */ const row = Math.min(31, Math.floor((h - use - my) / N0)); if (row >= 25) return { top, row, my: true }; const low = Math.min(31, Math.floor((h - use) / N0)); return low >= 23 ? { top, row: low, my: false } : null; };
@@ -102,19 +102,19 @@ window.RANK = (() => {
     if (!box || !(score > 0)) return; box.className = "extra rk"; const go = `play-rank.html?game=${id}&lv=${lv}`;
     const see = `<a href="${go}">명예의 전당 보기</a>`, live = html => { if (box.isConnected) box.innerHTML = html; };
     const ask = (say = "", value = R.nick()) => {
-      live(`<form novalidate><label for="nick">별명 적고 순위 도전!</label><div><input id="nick" type="text" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="예: 커피요정" value="${esc(value)}"><button class="btn" type="submit">올리기</button></div><p class="why" role="alert">${esc(say)}</p><p>실명은 쓰지 마세요. 별명, 점수, 기기 번호가 저장되고 8주 뒤에 지워져요.</p></form>`);
+      live(`<form novalidate><label for="nick">별명 적고 순위 도전!</label><div><input id="nick" type="text" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="예: 커피요정" value="${esc(value)}"><button class="btn" type="submit">올리기</button></div><p class="why" role="alert">${esc(say)}</p><p>실명은 쓰지 마세요. 별명, 점수, 기기 번호가 저장되고 다다음 달 초에 지워져요.</p></form>`);
       const f = box.querySelector("form"); if (!f) return; f.addEventListener("submit", e => { e.preventDefault(); const v = R.tidy(f.nick.value), no = R.check(v); if (no) { f.querySelector(".why").textContent = no; f.nick.focus(); return; } up(v); });
     };
     const up = async nick => {
       live(`<p role="status">순위에 올리는 중</p>`); const r = await R.send(id, lv, score, nick);
-      if (r.ok) { if (R.reload) R.reload(); live(`<p role="status"><b class="rank">${r.rank}등</b>이번 주 ${P.TIMED.includes(id) ? "" : level + " "}${r.total}명 중 <span>${esc(nick)}</span></p>${r.sum ? `<p>종합 <b>${r.sum.rank}등</b> ${P.n(r.sum.point)}점</p>` : ""}<p>${see}</p>`); if (r.rank === 1 && r.total > 1 && box.isConnected) { P.sound("win"); P.mood("별눈", 4000); } return; }
+      if (r.ok) { if (R.reload) R.reload(); live(`<p role="status"><b class="rank">${r.rank}등</b>이번 달 ${P.TIMED.includes(id) ? "" : level + " "}${r.total}명 중 <span>${esc(nick)}</span></p>${r.sum ? `<p>종합 <b>${r.sum.rank}등</b> ${P.n(r.sum.point)}점</p>` : ""}<p>${see}</p>`); if (r.rank === 1 && r.total > 1 && box.isConnected) { P.sound("win"); P.mood("별눈", 4000); } return; }
       if (r.code === "bad" && R.NEW.includes(id)) { live(`<p>이 게임 순위는 곧 열려요! 점수는 이 기기에 남았어요.</p><p>${see}</p>`); return; } /* 받는 쪽(Code.gs)이 새 게임을 아직 모를 때 */
       if (r.code === "nick" || r.code === "taken") { ask(R.why(r.code), nick); return; }
       live(`<p role="alert">${R.why(r.code)}</p><p>${r.code === "old" ? "" : `<button type="button">다시 올리기</button>`}${see}</p>`); const b = box.querySelector("button"); if (b) b.addEventListener("click", () => up(nick));
     };
     const top = R.sent(id, lv), nick = R.nick();
     const other = sure === nick ? "" : `<button type="button" data-other>내 별명 아니에요</button>`;
-    if (!nick) ask(); else if (score <= top) live(`<p>${other ? `${esc(nick)}, ` : ""}${score === top ? "이번 주 최고랑 동점!" : `이번 주에 올린 ${P.unit(id, top)}${P.TIMED.includes(id) ? "가" : "이"} 더 ${P.TIMED.includes(id) ? "길어" : "높아"}요`}</p><p>${see}${other}</p>`);
+    if (!nick) ask(); else if (score <= top) live(`<p>${other ? `${esc(nick)}, ` : ""}${score === top ? "이번 달 최고랑 동점!" : `이번 달에 올린 ${P.unit(id, top)}${P.TIMED.includes(id) ? "가" : "이"} 더 ${P.TIMED.includes(id) ? "길어" : "높아"}요`}</p><p>${see}${other}</p>`);
     else if (other) live(`<p>순위에 올릴까요?</p><p><button class="btn" type="button" data-me>${esc(nick)} 이름으로 올리기</button></p><p>${other}</p>`); else up(nick);
     box.onclick = e => { const b = e.target.closest("button"); if (!b) return; if ("me" in b.dataset) up(nick); else if ("other" in b.dataset) { R.forget(); ask("", ""); } };
   };

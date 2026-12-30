@@ -54,7 +54,7 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
   <nav aria-label="다른 화면"><a class="btn" href="play.html">게임 고르기로</a></nav>
   <h1 class="pt">명예의 전당</h1>
   <p class="gift"><i class="fc" id="giver" aria-hidden="true"></i><span id="gift"></span></p>
-  <div class="wk" id="wk" role="group" aria-label="언제" hidden><button type="button" data-wk="now">이번 주</button><button type="button" data-wk="last">지난주</button><button type="button" data-wk="all">최고 기록</button></div>
+  <div class="wk" id="wk" role="group" aria-label="언제" hidden><button type="button" data-wk="now">이번 달</button><button type="button" data-wk="last">지난달</button><button type="button" data-wk="all">최고 기록</button></div>
   <section class="all" aria-label="종합 순위"><h2>종합 순위</h2><div id="sum" aria-live="polite"></div><div class="my" id="my"></div></section>
 </div></header>
 <main>
@@ -64,7 +64,7 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
   <ul class="rule"><li>종합 점수는 게임마다 제일 잘한 난이도 하나씩, 모든 게임을 더해요.</li><li>한 게임 만점은 쉬움 600점, 보통 800점, 어려움 1,000점이에요. 퇴근길은 난이도가 없어서 1,000점이고요.</li><li>점수는 1등과 견줘서 매겨요. 1등 점수가 낮을 때는 정해 둔 기준 점수와 견줘요.</li><li>게임 고르는 화면의 1등은 점수에 난이도 옆의 배율(×)을 곱해서 제일 높은 사람이에요.</li><li id="how" hidden></li></ul>
 </main>
 <script src="play.js?v=19"></script>
-<script src="play-rank.js?v=20"></script>
+<script src="play-rank.js?v=21"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s), P = PLAY, R = RANK, q = new URLSearchParams(location.search), WHO = { dodge: ["koni", "버럭"], spot: ["ru", "별눈"], doze: ["dia", "영혼가출"], pass: ["koni", "궁금"], lunch: ["ru", "냠냠"], bung: ["koni", "냠냠"], bus: ["ru", "신남"], box: ["koni", "신남"] }, SHORT = { dodge: "퇴근길", spot: "틀린그림", doze: "졸지 마", pass: "반려", lunch: "도시락", bung: "붕어빵", bus: "송영차", box: "택배" };
@@ -78,7 +78,7 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
     if (!R.on) $("#sum").innerHTML = none("ru", "반가움", "순위판이 곧 열려요<br>미리 연습하면 1등 가능!");
     else if (!data) $("#sum").innerHTML = none("dia", "콧노래", "순위 가져오는 중");
     else if (!data.ok) $("#sum").innerHTML = none("koni", "눈물폭포", R.why(data.code), `<button class="btn primary" type="button" data-again>다시 불러오기</button>`);
-    else if (!d || !d.top.length) $("#sum").innerHTML = wk === "last" ? none("koni", "콧노래", "지난주에는 올린 점수가 없어요") : none("ru", "의기양양", "아직 아무도 없어요<br>지금 올리면 바로 1등!");
+    else if (!d || !d.top.length) $("#sum").innerHTML = wk === "last" ? none("koni", "콧노래", "지난달에는 올린 점수가 없어요") : none("ru", "의기양양", "아직 아무도 없어요<br>지금 올리면 바로 1등!");
     else { const L = rows(d).filter(r => r.n); $("#sum").innerHTML = `<ol class="pod">${L.slice(0, 3).map((r, i) => `<li class="${r.me ? "me" : ""}">${P.face(...FACES[i])}<div><em>${r.rank}등</em><b>${R.esc(r.n)}</b><strong>${pt(r.s)}</strong></div></li>`).join("")}</ol>${L.length > 3 ? `<ol class="rest" start="4">${L.slice(3, open.total ? 20 : 8).map(r => line(r, pt)).join("")}</ol>` : ""}<p class="sum">${P.n(d.n)}명이 겨루는 중${L.length > 8 && !open.total ? ` <button class="btn" type="button" data-more="total">더 보기</button>` : ""}</p>`; }
     const [mine, by] = R.mine(box()); $("#my").innerHTML = `<p><span>내 종합 점수 <small>이 기기 기록으로</small></span><strong>${pt(mine)}</strong></p><ul class="six">${R.GAMES.map(([g, t]) => `<li><a class="g-${g}" href="#g-${g}" aria-label="${t} ${by[g] ? by[g][0] : 0}점">${SHORT[g]}<i style="--v:${by[g] ? by[g][0] / 10 : 0}"></i><b>${by[g] ? P.n(by[g][0]) : "-"}</b></a></li>`).join("")}</ul>`;
   };
@@ -86,13 +86,13 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
     const e = $(`#g-${g} .body`), lv = LV[g], one = P.TIMED.includes(g), d = box() && box()[`${g}.${lv}`], best = P.best(g, lv), show = v => P.show(g, v), L = d ? rows(d) : R.five(), wait = R.on && (!data || !data.ok);
     e.innerHTML = `${one ? "" : `<div class="lvs" role="group" aria-label="난이도">${P.levels(g).map(k => `<button type="button" data-game="${g}" data-lv="${k}" aria-pressed="${k === lv}">${P.LEVELS[k]} <small>×${R.rate(g, k)}</small></button>`).join("")}</div>`}<div class="in">${wait ? `<p>${!data ? "가져오는 중" : "순위를 못 가져왔어요"}</p>` : `<ol class="rest">${L.slice(0, open[g] ? 20 : 5).map(r => line(r, show)).join("")}</ol>`}<p class="best"><span>내 최고</span><strong>${best === null ? "-" : P.unit(g, best)}</strong></p><div class="ft">${L.length > 5 && !open[g] ? `<button type="button" data-more="${g}">더 보기</button>` : ""}<a href="play-${g}.html${one ? "" : `?lv=${lv}`}">하러 가기</a></div></div>`;
   };
-  const all = () => { document.querySelectorAll("[data-wk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.wk === wk)); $("#wk").hidden = !R.on; $("#how").hidden = !R.on; $("#how").textContent = "순위는 월요일마다 새로 시작하고, 최고 기록은 여덟 주 동안 남아요."; sum(); R.GAMES.forEach(([g]) => card(g)); };
+  const all = () => { document.querySelectorAll("[data-wk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.wk === wk)); $("#wk").hidden = !R.on; $("#how").hidden = !R.on; $("#how").textContent = "순위는 매달 1일에 새로 시작해요. 최고 기록은 지난달과 이번 달 점수에서 골라요."; sum(); R.GAMES.forEach(([g]) => card(g)); };
   const load = async () => { if (!R.on || busy) return; busy = true; const d = await R.load(); busy = false; if (d.ok || !data || !data.ok) data = d; all(); };
   const who = (edit = false, say = "") => {
     const n = R.nick(), m = $("#mine"); m.hidden = !R.on; if (!R.on) return;
     if (edit) { m.innerHTML = `<form novalidate><input id="nick" type="text" aria-label="새 별명" maxlength="${R.max + 4}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 커피요정" value="${R.esc(n)}"><button type="submit">정하기</button><p class="say" role="alert">${say}</p></form><p class="memo">실명은 쓰지 마세요. 전에 올린 점수도 새 별명으로 바뀌어요.</p>`; const f = m.querySelector("form"); f.nick.focus(); f.addEventListener("submit", async e => { e.preventDefault(); const say = f.querySelector(".say"), b = f.querySelector("button"), v = R.tidy(f.nick.value), no = R.check(v); if (no) { say.textContent = no; return; } if (v === n) { who(); return; } b.disabled = true; say.textContent = "바꾸는 중이에요"; const r = await R.rename(v); if (!r.ok) { b.disabled = false; say.textContent = R.why(r.code); return; } who(); all(); load(); }); return; }
     if (edit === null) { m.innerHTML = `<p>올린 점수도 지울까요?</p><button type="button" data-wipe>점수도 지우기</button><button type="button" data-leave>점수는 남기기</button><button type="button" data-keep>취소</button><p class="memo" role="alert">${say || "이제부터 점수는 안 올라가요."}</p>`; return; }
-    m.innerHTML = n ? `<p>내 별명 <b>${R.esc(n)}</b></p><button type="button" data-edit>바꾸기</button><button type="button" data-stop>그만 올리기</button><p class="memo">별명, 점수, 기기 번호가 저장되고 8주 뒤에 지워져요.</p>` : `<p>아직 별명이 없어요</p><button type="button" data-edit>별명 정하기</button><p class="memo">별명을 정해야 순위에 올라가요.</p>`;
+    m.innerHTML = n ? `<p>내 별명 <b>${R.esc(n)}</b></p><button type="button" data-edit>바꾸기</button><button type="button" data-stop>그만 올리기</button><p class="memo">별명, 점수, 기기 번호가 저장되고 다다음 달 초에 지워져요.</p>` : `<p>아직 별명이 없어요</p><button type="button" data-edit>별명 정하기</button><p class="memo">별명을 정해야 순위에 올라가요.</p>`;
   };
   $("#yell").innerHTML = P.face(P.any(P.KID), P.any(["하트보내기", "사랑", "반가움", "윙크"])) + `<span>${P.cheer()}</span>`; $("#giver").outerHTML = P.face("koni", "축하나팔"); $("#gift").textContent = R.GIFT;
   $("#games").innerHTML = R.GAMES.map(([g, t]) => `<li class="cd g-${g}" id="g-${g}"><header>${P.face(...WHO[g])}<h2>${t}</h2></header><div class="body"></div></li>`).join("");
