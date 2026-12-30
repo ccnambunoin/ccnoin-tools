@@ -7,14 +7,19 @@ window.RANK = (() => {
   const WHERE = "https://script.google.com/macros/s/AKfycby3kVINwg3q22CuVR9IFWhVewNCjj4P1d-WrOaKmixEH1HdYOQI181vi12LT0ea7y8n/exec"; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
   const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 }, RULE = 2; /* RULE: 점수 셈이 바뀐 횟수. 받는 쪽(Code.gs 의 RANK.RULE)과 같아야 한다. 올리면 옛 규칙으로 올린 점수는 이 기기에서도 없던 것으로 친다 */
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
-  R.GAMES = [["box", "택배 뜯어라!"], ["docs", "결재해주세요!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"]];
+  R.GAMES = [["box", "택배 뜯어라!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"]];
   /* 고르는 화면과 배틀에 나오는 모두. 카트는 아직 순위와 종합 점수에 안 들어간다(받는 쪽 Code.gs 에 kart 를 넣은 뒤 GAMES 로 옮긴다) */
   R.ALL = [["kart", "달려라 춘천 카트!"], ...R.GAMES]; R.ranked = id => R.GAMES.some(g => g[0] === id);
-  /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이라 아홉 게임이면 9000점.
+  /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이고 모든 게임을 더한다.
      그 난이도의 1등 점수(1등이 PAR 보다 낮으면 PAR)와 견준다. PAR 은 꽤 잘한 점수이고, 고치면 직원의견함/Code.gs 의 PAR 도 같이 고친다 */
   R.FULL = { easy: 600, normal: 800, hard: 1000 };
-  R.PAR = { docs: [1200, 950, 550], dodge: [0, 1200, 0], spot: [1800, 2200, 2400], doze: [1250, 1350, 1500], pass: [1700, 850, 600], lunch: [1000, 1200, 550], bung: [1000, 1000, 1000], bus: [1000, 1000, 1000], box: [1500, 1200, 950] };
+  R.PAR = { dodge: [0, 1200, 0], spot: [1800, 2200, 2400], doze: [1250, 1350, 1500], pass: [1700, 850, 600], lunch: [1000, 1200, 550], bung: [1000, 1000, 1000], bus: [1000, 1000, 1000], box: [1500, 1200, 950] };
   R.point = (game, lv, score, top = 0) => { const i = ["easy", "normal", "hard"].indexOf(lv), full = P.TIMED.includes(game) ? 1000 : R.FULL[lv]; return Math.round(full * Math.min(1, score / Math.max(1, R.PAR[game][i], top))); };
+  /* 게임 1등(고르는 화면의 금빛 이름표): 난이도마다 점수가 나오는 폭이 달라서, 배율을 곱해 견주고 가장 높은 사람을 뽑는다. 보통이 1배. 같은 솜씨면 쉬움 < 보통 < 어려움이 되게 만점(FULL)과 기준 점수(PAR)로 정했다 */
+  R.RATE = { box: [.6, 1, 1.6], spot: [.9, 1, 1.1], doze: [.8, 1, 1.1], pass: [.4, 1, 1.8], lunch: [.6, 1, 2.7], bung: [.8, 1, 1.3], bus: [.8, 1, 1.3] };
+  R.rate = (game, lv) => R.RATE[game] ? R.RATE[game][["easy", "normal", "hard"].indexOf(lv)] : 1;
+  /* d: 받아 온 순위의 한 묶음(이번 주). 없으면 null. 곱한 점수가 같으면 더 어려운 쪽 */
+  R.champ = (d, game) => { let best = null; for (const lv of P.levels(game)) { const t = d && d[`${game}.${lv}`], a = t && t.top && t.top[0]; if (!a) continue; const s = Number(a[1]) || 0, v = s * R.rate(game, lv); if (!best || v >= best.v) best = { lv, nick: String(a[0]), s, v }; } return best; };
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
   R.NEW = ["kart"]; /* 고르는 화면에 새 게임 딱지 */
@@ -41,7 +46,7 @@ window.RANK = (() => {
   R.load = async () => { const d = await call(WHERE + "?rank=1"); return d && d.ok && d.now && d.last && d.all ? d : { ok: false, code: d && d.code || "error" }; };
   R.send = async (game, lv, score, nick) => {
     again(nick);
-    const r = await post({ kind: "score", game, lv, score: game === "dodge" ? Math.min(score, 9000) : score, nick, rule: RULE });
+    const r = await post({ kind: "score", game, lv, score: Math.min(score, { dodge: 9000, lunch: 6000 }[game] || score) /* 받는 쪽이 받아 주는 끝 점수 */, nick, rule: RULE });
     if (r && r.ok) { trust(nick); const m = me(), sent = m.sent && m.week === r.week && m.rule === RULE ? m.sent : {}; sent[`${game}.${lv}`] = r.best; keep({ nick, week: r.week, rule: RULE, sent }); }
     return r || { ok: false, code: "error" };
   };

@@ -35,12 +35,12 @@ main .gift{width:fit-content;margin:26px auto 0}
 .rest .emp b{align-self:end;height:0;margin-bottom:12px;border-bottom:2.5px dotted var(--edge);opacity:.7}.all .rest{max-width:520px}.sum{margin:10px 0 0;text-align:center;color:var(--soft);text-wrap:balance}
 .none{display:grid;justify-items:center;gap:6px;padding:8px 0 4px;text-align:center;font-size:1.1875rem}.none .fc{--s:128px}.none p{margin:0}.none .btn{min-width:200px;margin-top:6px}
 .my{display:grid;gap:9px;margin:14px auto 0;padding:12px 0 0;max-width:520px;border-top:3px solid var(--rule)}.my>p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font-size:1.125rem}.my>p strong{font:400 1.75rem/1 var(--title);color:var(--hot);font-variant-numeric:tabular-nums;white-space:nowrap}.my>p small{font-size:1.0625rem;color:var(--soft)}
-.six{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 8px;margin:0;padding:0;list-style:none}.six a{display:grid;gap:4px;color:var(--ink);text-decoration:none;text-align:center;font-size:1rem;line-height:1.2;border-radius:10px}.six i{display:block;height:14px;border:2.5px solid var(--ln);border-radius:8px;background:#fff;overflow:hidden}.six i::before{content:"";display:block;height:100%;width:calc(var(--v)*1%);background:var(--sky)}.six b{font:400 1.125rem/1 var(--title)}
+.six{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin:0;padding:0;list-style:none}.six a{display:grid;gap:4px;color:var(--ink);text-decoration:none;text-align:center;font-size:1rem;line-height:1.2;border-radius:10px}.six i{display:block;height:14px;border:2.5px solid var(--ln);border-radius:8px;background:#fff;overflow:hidden}.six i::before{content:"";display:block;height:100%;width:calc(var(--v)*1%);background:var(--sky)}.six b{font:400 1.125rem/1 var(--title)}
 main{max-width:1000px;margin:auto;padding:26px 16px 48px}
 .games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px}
 .cd{display:flex;flex-direction:column;background:var(--page);border:4px solid var(--ln);border-radius:24px;overflow:hidden;scroll-margin-top:12px}
 .cd header{display:flex;align-items:center;gap:4px;padding:6px 14px 6px 8px;background:var(--sky);border-bottom:4px solid var(--ln)}.cd header .fc{--s:62px}.cd h2{margin:0;font:400 1.375rem/1.15 var(--title);text-wrap:balance}
-.cd .lvs{display:flex;border-bottom:3px solid var(--ln)}.cd .lvs button{flex:1;min-height:44px;border:0;border-left:3px solid var(--ln);background:#fff;color:var(--ink);font-size:1.0625rem}.cd .lvs button:first-child{border-left:0}.cd .lvs [aria-pressed=true]{background:var(--ln);color:#fff}.cd .lvs button:focus-visible{outline-offset:-5px}
+.cd .lvs{display:flex;border-bottom:3px solid var(--ln)}.cd .lvs button{flex:1;min-height:44px;border:0;border-left:3px solid var(--ln);background:#fff;color:var(--ink);font-size:1.0625rem}.cd .lvs button:first-child{border-left:0}.cd .lvs small{font-size:.875rem;opacity:.75}.cd .lvs [aria-pressed=true]{background:var(--ln);color:#fff}.cd .lvs button:focus-visible{outline-offset:-5px}
 .cd .body{flex:1;display:flex;flex-direction:column}.cd .rest{width:100%}.cd .in{flex:1;padding:8px 10px 12px;min-height:196px;display:flex;flex-direction:column}.cd .in>p{margin:auto;text-align:center;font-size:1.0625rem;line-height:1.4}.cd .best{margin:auto 0 0!important;padding:8px 10px 0;display:flex;justify-content:space-between;gap:10px;border-top:3px solid var(--rule)}.cd .best strong{font:400 1.1875rem/1.2 var(--title)}
 .cd .ft{display:flex;gap:8px;margin-top:10px}.cd .ft>*{flex:1;min-height:46px;display:grid;place-items:center;padding:3px 8px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink);font-size:1.0625rem;text-decoration:none}.cd .ft a{background:var(--hot);color:#fff}
 .mine{margin:26px 0 0;background:var(--page);border:3px solid var(--ln);border-radius:22px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.mine[hidden]{display:none}.mine p{margin:0}.mine>p:first-child{flex:1 1 200px;font-size:1.125rem}.mine button{min-height:46px;padding:4px 16px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink)}.mine input{flex:1 1 150px;min-width:0;height:46px;padding:0 12px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:var(--ink);font-size:1.125rem}.mine form{display:contents}.mine .memo{flex-basis:100%;color:var(--soft)}.mine .say{flex-basis:100%;color:var(--warn)}.mine .say:empty{display:none}
@@ -49,7 +49,7 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
 @media (max-width:620px){.games{grid-template-columns:1fr;gap:16px}.cd .in{min-height:0}.cd .in>p{padding:14px 0}.gift{font-size:1.0625rem;padding-right:14px}.gift .fc{--s:58px}.pod .fc{--s:76px}.pod li:first-child .fc{--s:104px}.all{padding:12px 10px 14px}.six{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.six a{font-size:clamp(.8125rem,3.7vw,1rem)}}
 </style>
 </head>
-<body class="look g-docs">
+<body class="look">
 <header class="hall"><div class="in">
   <nav aria-label="다른 화면"><a class="btn" href="play.html">게임 고르기로</a></nav>
   <h1 class="pt">명예의 전당</h1>
@@ -61,13 +61,13 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
   <ul class="games" id="games" aria-label="게임별 순위"></ul>
   <section class="mine" id="mine" aria-label="내 별명" hidden></section>
   <p class="gift" id="yell"></p>
-  <ul class="rule"><li>종합 점수는 게임마다 제일 잘한 난이도 하나씩, 아홉 게임을 더해요.</li><li>한 게임 만점은 쉬움 600점, 보통 800점, 어려움 1,000점이에요. 퇴근길은 난이도가 없어서 1,000점이고요.</li><li>점수는 1등과 견줘서 매겨요. 1등 점수가 낮을 때는 정해 둔 기준 점수와 견줘요.</li><li id="how" hidden></li></ul>
+  <ul class="rule"><li>종합 점수는 게임마다 제일 잘한 난이도 하나씩, 모든 게임을 더해요.</li><li>한 게임 만점은 쉬움 600점, 보통 800점, 어려움 1,000점이에요. 퇴근길은 난이도가 없어서 1,000점이고요.</li><li>점수는 1등과 견줘서 매겨요. 1등 점수가 낮을 때는 정해 둔 기준 점수와 견줘요.</li><li>게임 고르는 화면의 1등은 점수에 난이도 옆의 배율(×)을 곱해서 제일 높은 사람이에요.</li><li id="how" hidden></li></ul>
 </main>
-<script src="play.js?v=15"></script>
-<script src="play-rank.js?v=15"></script>
+<script src="play.js?v=16"></script>
+<script src="play-rank.js?v=17"></script>
 <script>
 (() => {
-  const $ = s => document.querySelector(s), P = PLAY, R = RANK, q = new URLSearchParams(location.search), WHO = { docs: ["dia", "의기양양"], dodge: ["koni", "버럭"], spot: ["ru", "별눈"], doze: ["dia", "영혼가출"], pass: ["koni", "궁금"], lunch: ["ru", "냠냠"], bung: ["koni", "냠냠"], bus: ["ru", "신남"], box: ["koni", "신남"] }, SHORT = { docs: "결재", dodge: "퇴근길", spot: "틀린그림", doze: "졸지 마", pass: "반려", lunch: "도시락", bung: "붕어빵", bus: "송영차", box: "택배" };
+  const $ = s => document.querySelector(s), P = PLAY, R = RANK, q = new URLSearchParams(location.search), WHO = { dodge: ["koni", "버럭"], spot: ["ru", "별눈"], doze: ["dia", "영혼가출"], pass: ["koni", "궁금"], lunch: ["ru", "냠냠"], bung: ["koni", "냠냠"], bus: ["ru", "신남"], box: ["koni", "신남"] }, SHORT = { dodge: "퇴근길", spot: "틀린그림", doze: "졸지 마", pass: "반려", lunch: "도시락", bung: "붕어빵", bus: "송영차", box: "택배" };
   const LV = {}, open = {}; let wk = "now", data = null, busy = false; for (const [g] of R.GAMES) LV[g] = P.levels(g).includes("normal") ? "normal" : P.levels(g)[0]; if (LV[q.get("game")] && P.levels(q.get("game")).includes(q.get("lv"))) LV[q.get("game")] = q.get("lv");
   const FACES = [["dia", "별눈"], ["koni", "의기양양"], ["ru", "신남"]], none = (kid, face, text, btn = "") => `<div class="none">${P.face(kid, face)}<p>${text}</p>${btn}</div>`;
   const rows = (d, max = 50) => R.five(d.top, max, wk === "now");
@@ -84,7 +84,7 @@ main{max-width:1000px;margin:auto;padding:26px 16px 48px}
   };
   const card = g => {
     const e = $(`#g-${g} .body`), lv = LV[g], one = P.TIMED.includes(g), d = box() && box()[`${g}.${lv}`], best = P.best(g, lv), show = v => P.show(g, v), L = d ? rows(d) : R.five(), wait = R.on && (!data || !data.ok);
-    e.innerHTML = `${one ? "" : `<div class="lvs" role="group" aria-label="난이도">${P.levels(g).map(k => `<button type="button" data-game="${g}" data-lv="${k}" aria-pressed="${k === lv}">${P.LEVELS[k]}</button>`).join("")}</div>`}<div class="in">${wait ? `<p>${!data ? "가져오는 중" : "순위를 못 가져왔어요"}</p>` : `<ol class="rest">${L.slice(0, open[g] ? 20 : 5).map(r => line(r, show)).join("")}</ol>`}<p class="best"><span>내 최고</span><strong>${best === null ? "-" : P.unit(g, best)}</strong></p><div class="ft">${L.length > 5 && !open[g] ? `<button type="button" data-more="${g}">더 보기</button>` : ""}<a href="play-${g}.html${one ? "" : `?lv=${lv}`}">하러 가기</a></div></div>`;
+    e.innerHTML = `${one ? "" : `<div class="lvs" role="group" aria-label="난이도">${P.levels(g).map(k => `<button type="button" data-game="${g}" data-lv="${k}" aria-pressed="${k === lv}">${P.LEVELS[k]} <small>×${R.rate(g, k)}</small></button>`).join("")}</div>`}<div class="in">${wait ? `<p>${!data ? "가져오는 중" : "순위를 못 가져왔어요"}</p>` : `<ol class="rest">${L.slice(0, open[g] ? 20 : 5).map(r => line(r, show)).join("")}</ol>`}<p class="best"><span>내 최고</span><strong>${best === null ? "-" : P.unit(g, best)}</strong></p><div class="ft">${L.length > 5 && !open[g] ? `<button type="button" data-more="${g}">더 보기</button>` : ""}<a href="play-${g}.html${one ? "" : `?lv=${lv}`}">하러 가기</a></div></div>`;
   };
   const all = () => { document.querySelectorAll("[data-wk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.wk === wk)); $("#wk").hidden = !R.on; $("#how").hidden = !R.on; $("#how").textContent = "순위는 월요일마다 새로 시작하고, 최고 기록은 여덟 주 동안 남아요."; sum(); R.GAMES.forEach(([g]) => card(g)); };
   const load = async () => { if (!R.on || busy) return; busy = true; const d = await R.load(); busy = false; if (d.ok || !data || !data.ok) data = d; all(); };
