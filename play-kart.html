@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=13">
+<link rel="stylesheet" href="play.css?v=14">
 <style>
 .gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.rv canvas{position:absolute;inset:0;width:100%;height:100%}.rvg{--r:1.15}.gh .time{min-width:3.6em}
 #use{position:absolute;z-index:3;right:max(16px,calc(50% - 470px));bottom:18px;width:108px;height:108px;padding:0;border:4px solid var(--ln);border-radius:50%;background:#fffdf6;color:var(--ink);font:400 1.0625rem/1 var(--font);box-shadow:0 6px 0 var(--ln);display:grid;place-items:center;touch-action:none}
@@ -29,10 +29,10 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="카트를 뒤에서 보며 달리는 화면. 왼쪽, 오른쪽 방향키로 움직이고 스페이스로 아이템을 씁니다."></canvas><div id="go2" class="off" aria-hidden="true"><i></i><i></i></div><button id="use" type="button" data-on="0" aria-label="아이템 쓰기" hidden><canvas width="148" height="148"></canvas><span></span></button></main>
 <div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로만 움직이면 돼!</p></div>
-<script src="play-sound.js?v=9"></script>
-<script src="play.js?v=16"></script>
-<script src="play-rank.js?v=17"></script>
-<script src="play-art.js?v=10"></script>
+<script src="play-sound.js?v=10"></script>
+<script src="play.js?v=17"></script>
+<script src="play-rank.js?v=18"></script>
+<script src="play-art.js?v=11"></script>
 <script src="play-kart-core.js?v=3"></script>
 <script src="play-kart-scene.js?v=2"></script>
 <script src="play-kart-scene2.js?v=1"></script>
@@ -89,7 +89,7 @@
   const party = t => { if (still.matches) return; const m = game.me; for (let i = 0; i < 40; i++) { const vx = Math.cos(i * 2.4) * (3 + i % 7), vy = 7 + i % 6, c = ["#ffd23f", "#e3301b", "#35b48c", "#5a9df0", "#ff8fb0"][i % 5]; fx.push({ t, ms: 1900, z: m.z + 6, get zz() { return 0; }, draw: (q, at, now) => { const s = (now - t) / 1000, a = at(m.z + 2, m.x + vx * s, Math.max(0, 2 + vy * s - 6 * s * s)); q.save(); q.translate(a[0], a[1]); q.rotate(i + s * 7); q.fillStyle = c; q.fillRect(-6, -4, 12, 8); q.restore(); } }); } fx.forEach(f => { Object.defineProperty(f, "z", { get: () => m.z + 4 }); }); };
 
   /* 배틀: 내 자리와 방금 한 일을 숫자 몇 개로 알린다. 사람이 많을수록 띄엄띄엄 */
-  const GAP = [0, 1000, 200, 250, 400, 600, 850, 1100, 1450]; let sent = 0; const post = t => { if (!duel || !duel.pos || !game.net) return; const n = Math.min(8, game.P.filter(p => !p.out && !p.rail).length); if (t - sent < (game.hurry ? 150 : GAP[n])) return; sent = t; game.hurry = false; duel.score(total()); duel.pos(game.pack(), game.told); };
+  const GAP = [0, 1000, 200, 250, 400, 600, 850, 1100, 1450]; let sent = 0; const post = t => { if (!duel || !duel.pos || !game.net) return; const n = Math.min(8, game.P.filter(p => !p.out && !p.rail).length); if (t - sent < (game.hurry ? 150 : GAP[n]) * duel.slow()) return; /* slow: 여러 방이 같이 할 때는 모두 조금 띄엄띄엄 */ sent = t; game.hurry = false; duel.score(total()); duel.pos(game.pack(), game.told); };
   PLAY.pos = o => { if (!game || !o) return; game.hear(o.id, o.a); game.hark(o.id, o.e); };
   /* 내가 먼저 들어오면 아직 달리는 사람을 따라가며 본다. 그림을 받지 않고 여기서 그대로 그린다 */
   let eye = "", tv = null, tvAt = 0; const racing = () => game ? game.P.filter(p => p !== game.me && !p.rail && !p.fin && !p.out) : [], names = () => { const R = racing(); if (!tv) return; tv.hidden = !R.length; if (!R.length) return; if (!R.some(p => p.id === eye)) eye = R.sort((a, b) => b.z - a.z)[0].id; const key = R.map(p => p.id).sort().join() + eye, nav = tv.lastChild; if (tv.key !== key) { tv.key = key; const on = nav.contains(document.activeElement); nav.replaceChildren(...[...R].sort((a, b) => a.id < b.id ? -1 : 1).map(p => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.nick; b.dataset.id = p.id; b.setAttribute("aria-pressed", p.id === eye); if (p.team !== undefined) b.dataset.t = p.team; return b; })); nav.hidden = R.length < 2; if (on && nav.querySelector("[aria-pressed=true]")) nav.querySelector("[aria-pressed=true]").focus(); } const p = game.P.find(q => q.id === eye), f = tv.firstChild; put(f.querySelector("i"), String(p.rank)); put(f.querySelector("b"), p.nick); put(f.querySelector("strong"), `${Math.round(Math.min(1, p.z / game.len) * 100)}%`); };
@@ -133,7 +133,7 @@
     how: lv => [coarse() ? "화면 <b>왼쪽, 오른쪽</b>을 꾹 누르면 된다!" : "<b>← →</b> 로 달리고 <b>스페이스</b>로 아이템!", "굽은 길에서 <b>꺾은 채 버티면 불꽃!</b> 떼면 <b>부스터!</b>", "물음표 상자는 <b>아이템</b>, 무지개 길은 <b>가속</b>, 별은 <b>무적!</b>", [lv === "hard" ? "봄에서 겨울까지! 더 빠르고 더 꼬불꼬불!" : "봄, 여름, 가을, 겨울을 지나 밤까지 달린다!", "카트가 장난감만 해졌다! <b>책상 밑이 지름길!</b>", "제일 빠른 맵! 끊긴 길은 <b>훌쩍 뛰어넘는다!</b>", "길이 미끄럽다! <b>노란 동그라미엔 번개!</b>"][map] || "어느 맵일까? 눌러 봐야 안다!"],
     rec: () => { const m = game ? D.MAPS.indexOf(game.M) : map; return duel || !m ? "kart" : "kart-" + (m < 0 ? "any" : D.MAPS[m].id); }, /* 맵마다 내 최고 기록을 따로 */
     prepare(lv) { const s = PLAY.seed(); C.flash = flash = 0; game = new D.Race(duel || map < 0 ? s : D.tune(s, map), lv, lineup(lv)); C.far = 62; C.warm(game); dress(D.MAPS.indexOf(game.M)); over = 0; snapAt = 0; fx = []; pops = []; big = { t: performance.now() - 700, ms: 4800, s: game.M.name, k: .92, c: "#ffe14d" }; /* 어느 맵인지 먼저 알려 준다 */ lastZone = ""; held = "?"; press = false; slow = 0; shook = 0; fingers.clear(); keys = []; seenAt = {}; US.hidden = false; $("#go2").classList.toggle("off", !coarse()); PLAY.calm = "미소"; tip(coarse() ? "출발! 뜨면 동그라미를 콕!" : "출발! 뜨면 바로 스페이스!"); fit(); hud(); hand(0); },
-    start: run, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); C.flash = flash = 0; game = null; US.hidden = true; $("#go2").classList.add("off"); fit(); hud(); }
+    start() { if (window.SND && game.M.id !== "four") SND.music("kart-" + game.M.id); /* 맵마다 다른 노래 */ run(); }, pause() { cancelAnimationFrame(raf); }, resume: run, stop() { cancelAnimationFrame(raf); C.flash = flash = 0; game = null; US.hidden = true; $("#go2").classList.add("off"); fit(); hud(); }
   });
   /* 고른 맵에만 나오는 글자를 그때 받아 둔다: 간판, 문, 말풍선 */
   const FT = [null, ["강걷계과귤근금긴끝나냠는늘당대됐들뛰람랑로록료류말물뭐밑바반밥빨살상세속신싹쓱언업었연옥완요우울원익일작저정제준증찬책철청최축취층켰탱토퇴표품함했행회획휴", "강긴날냠당대라로무밑비사상식실아업연옥올원정책층긴서류쿵"], ["감거건것게긴김꼭꽉꿀끊끝나날넌는대덕둥든들등때람랑렁려로망물밤백버보브블빨살삼선섯손숫숲심쌓악억언옥으있작잡조죠쥐최케콸토통튐포폭프흔", "기꼭나날내다대덕둥들등라랑렁리막무블살삼새선수숫숲아악억언올카케콸포폭흔철퍼쿵"], ["강거겼골굴끄끈끝나는당대두따락랑럽로머먹목물미바밥벙빈뽀상세속쉬심쏙앉역옆온옹요우움웅위으일조찻책챙첨치칙퀴킨통편폭프피합", "강개거골기날내는라리먹목물비상식아안역옆오올우자찻춘칙폭하첨벙벼락찌릿"]], worn = new Set();

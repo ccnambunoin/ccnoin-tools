@@ -8,8 +8,8 @@ window.RANK = (() => {
   const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 }, RULE = 2; /* RULE: 점수 셈이 바뀐 횟수. 받는 쪽(Code.gs 의 RANK.RULE)과 같아야 한다. 올리면 옛 규칙으로 올린 점수는 이 기기에서도 없던 것으로 친다 */
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
   R.GAMES = [["box", "택배 뜯어라!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"]];
-  /* 고르는 화면과 배틀에 나오는 모두. 카트는 아직 순위와 종합 점수에 안 들어간다(받는 쪽 Code.gs 에 kart 를 넣은 뒤 GAMES 로 옮긴다) */
-  R.ALL = [["kart", "달려라 춘천 카트!"], ...R.GAMES]; R.ranked = id => R.GAMES.some(g => g[0] === id);
+  /* 고르는 화면과 배틀에 나오는 모두. 카트와 폭탄은 아직 순위와 종합 점수에 안 들어간다(받는 쪽 Code.gs 에 넣은 뒤 GAMES 로 옮긴다). MANY: 여럿이 배틀로만 하는 게임 */
+  R.ALL = [["kart", "달려라 춘천 카트!"], ["bomb", "폭탄 받아라!"], ["liar", "라이어를 찾아라!"], ["draw", "그림 맞히기!"], ...R.GAMES]; R.MANY = ["liar", "draw"]; R.ranked = id => R.GAMES.some(g => g[0] === id);
   /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이고 모든 게임을 더한다.
      그 난이도의 1등 점수(1등이 PAR 보다 낮으면 PAR)와 견준다. PAR 은 꽤 잘한 점수이고, 고치면 직원의견함/Code.gs 의 PAR 도 같이 고친다 */
   R.FULL = { easy: 600, normal: 800, hard: 1000 };
@@ -22,7 +22,7 @@ window.RANK = (() => {
   R.champ = (d, game) => { let best = null; for (const lv of P.levels(game)) { const t = d && d[`${game}.${lv}`], a = t && t.top && t.top[0]; if (!a) continue; const s = Number(a[1]) || 0, v = s * R.rate(game, lv); if (!best || v >= best.v) best = { lv, nick: String(a[0]), s, v }; } return best; };
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
-  R.NEW = ["kart"]; /* 고르는 화면에 새 게임 딱지 */
+  R.NEW = ["bomb", "liar", "draw"]; /* 고르는 화면에 새 게임 딱지 */
   R.GIFT = "종합점수 1등하면 개발자가 쏜다!";
 
   const me = () => { const m = P.read("rank"); return m && typeof m === "object" ? m : {}; }, keep = o => P.write("rank", { ...me(), ...o });
