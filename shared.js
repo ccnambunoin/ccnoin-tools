@@ -44,6 +44,11 @@ Object.assign(ICONS, {
 
 /* 도구 그림 (280×186). o 흰 종이 / k 회갈색 / g 연두 / d 진초록 / w 주황(도구가 해 준 일) / fine: 작을 때 숨김 / mv: 손을 올리면 움직임 */
 const ART = {
+  "char": `
+    <rect class="k" x="70" y="24" width="180" height="136" rx="3" transform="rotate(6 160 92)"/>
+    <g transform="rotate(-3 131 94)"><rect class="o" x="30" y="18" width="202" height="150" rx="3"/><rect class="g" x="40" y="28" width="182" height="126"/>
+    <image class="mv" href="img/char-card.webp" x="66" y="42" width="131" height="112"/></g>`,
+
   "meal-queue": `
     <path class="k" d="M112 146h36l7 21h-50z"/><path class="l" d="M88 167h84"/>
     <rect class="k" x="30" y="16" width="200" height="132" rx="9"/><rect class="o" x="39" y="25" width="182" height="106" rx="3"/>
@@ -190,7 +195,7 @@ function artOf(t) { const n = "ph" + ++artNo; return (has(ART, t.art) ? ART[t.ar
 /* 꾸미기 화면의 그림 고르기에 나오는 이름 */
 const ART_NAMES = { "meal-queue":"번호 안내판", "photo-stamp":"날짜 찍힌 사진", "pdf-tool":"PDF", "eval-bot":"묻고 답하기", "roster-clean":"명부 정리",
   photo:"사진 묶음", sheet:"사진 모음", shrink:"용량 줄이기", jpg:"사진 바꾸기", list:"명단", same:"겹친 것 찾기", differ:"달라진 것", mask:"가리기", doc:"문서 쓰기", polish:"말 다듬기", easy:"쉬운 말", cert:"상장", tag:"이름표", qr:"QR코드",
-  calc:"계산기", age:"나이", won:"금액", days:"남은 날", heads:"사람 수", timer:"타이머", words:"큰 글씨", today:"오늘 일정", lots:"추첨", bet:"사다리 타기", book:"예약 달력", horn:"알리기", home:"여러 도구" };
+  calc:"계산기", age:"나이", won:"금액", days:"남은 날", heads:"사람 수", timer:"타이머", words:"큰 글씨", today:"오늘 일정", lots:"추첨", bet:"사다리 타기", char:"캐릭터", book:"예약 달력", horn:"알리기", home:"여러 도구" };
 const ICON_NAMES = { calendar:"달력", clock:"시계", users:"사람들", heart:"하트", book:"책", check:"점검표", calc:"계산기", pen:"연필", mail:"편지", horn:"확성기", gift:"선물", truck:"배달차", pin:"장소", music:"음악", utensils:"식사", camera:"사진기", files:"서류", table:"표", chat:"말풍선", bot:"로봇", monitor:"모니터", link:"연결" };
 const COLORS = { lime:"연두", leaf:"잎색", mint:"민트", pale:"연한 풀색", moss:"이끼색", stone:"모래색", blush:"살구색", wheat:"밀색" };
 const STATUS = { on:"보임", soon:"준비 중", hidden:"숨김" };
