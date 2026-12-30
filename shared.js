@@ -4,7 +4,7 @@
 */
 (() => {
 "use strict";
-/* 선 아이콘 (Lucide 모양) */
+/* 선 아이콘: Lucide, ISC License, Copyright (c) Lucide Icons and Contributors. 전문은 licenses.txt */
 const ICONS = {
   utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
   camera:   '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
@@ -164,7 +164,7 @@ Object.assign(ART, {
   differ: clip(`<path class="wl" style="stroke-width:calc(var(--sw)*1.500)" d="M173 64h20M183 54v20M173 98h20M173 132h20M183 122v20"/>`),
   age: calcOf("만 78세", 25), won: calcOf("백만 원", 26), days: calcOf("D-12"), letters: calcOf("320자"), left: calcOf("68%"), heads: calcOf("152명"),
   jpg: photoOf("JPG로"), rename: photoOf("01·02·03"),
-  polish: talkOf("이 말 어색해?", "안내드립니다", "공문 말투로"), promo: talkOf("홍보 글 써 줘", "봄 나들이!", "초안 3개"), easy: talkOf("쉽게 바꿔 줘", "2시에 오세요", "쉬운 말로"), talk: talkOf("(녹음 32분)", "회의 요약", "할 일 4가지"),
+  polish: talkOf("이 말 어색해?", "안내드립니다", "공문 말투로"), promo: talkOf("홍보 글 써 줘", "봄 나들이!", "초안 3개"), easy: talkOf("쉽게 바꿔 줘", "2시에 오세요", "쉬운 말로"), talk: talkOf("(녹음 32분)", "회의 요약", "할 일 4가지"), rules: talkOf("연차 며칠이야?", "15일", "법 제60조"),
   book: `<rect class="k" x="58" y="34" width="166" height="136" rx="8"/><rect class="o" x="50" y="26" width="166" height="136" rx="8"/><path class="g" d="M58 26h150a8 8 0 0 1 8 8v22H50V34a8 8 0 0 1 8-8z"/><path class="l" d="M84 16v20M182 16v20M50 91h166M50 126h166M91 56v106M133 56v106M174 56v106"/><g class="mv m-press"><rect class="w" x="133" y="91" width="41" height="35"/><path d="m145 108 6 7 12-13" fill="none" stroke="#fff"/></g>`,
   dots: `<rect class="o" x="42" y="46" width="196" height="94" rx="14"/><circle class="v" cx="88" cy="93" r="15"/><circle class="g" cx="140" cy="93" r="15"/><circle class="w" cx="192" cy="93" r="15"/>`
 });
@@ -193,7 +193,7 @@ let artNo = 0;
 function artOf(t) { const n = "ph" + ++artNo; return (has(ART, t.art) ? ART[t.art] : basicArt(t)).replace('id="ph"', `id="${n}"`).replace("url(#ph)", `url(#${n})`); }
 
 /* 꾸미기 화면의 그림 고르기에 나오는 이름 */
-const ART_NAMES = { "meal-queue":"번호 안내판", "photo-stamp":"날짜 찍힌 사진", "pdf-tool":"PDF", "eval-bot":"묻고 답하기", "roster-clean":"명부 정리",
+const ART_NAMES = { "meal-queue":"번호 안내판", "photo-stamp":"날짜 찍힌 사진", "pdf-tool":"PDF", "eval-bot":"묻고 답하기", rules:"규정 찾기", "roster-clean":"명부 정리",
   photo:"사진 묶음", sheet:"사진 모음", shrink:"용량 줄이기", jpg:"사진 바꾸기", list:"명단", same:"겹친 것 찾기", differ:"달라진 것", mask:"가리기", doc:"문서 쓰기", polish:"말 다듬기", easy:"쉬운 말", cert:"상장", tag:"이름표", qr:"QR코드",
   calc:"계산기", age:"나이", won:"금액", days:"남은 날", heads:"사람 수", timer:"타이머", words:"큰 글씨", today:"오늘 일정", lots:"추첨", bet:"사다리 타기", char:"캐릭터", book:"예약 달력", horn:"알리기", home:"여러 도구" };
 const ICON_NAMES = { calendar:"달력", clock:"시계", users:"사람들", heart:"하트", book:"책", check:"점검표", calc:"계산기", pen:"연필", mail:"편지", horn:"확성기", gift:"선물", truck:"배달차", pin:"장소", music:"음악", utensils:"식사", camera:"사진기", files:"서류", table:"표", chat:"말풍선", bot:"로봇", monitor:"모니터", link:"연결" };

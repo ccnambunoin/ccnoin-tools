@@ -21,10 +21,10 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="좌우로 움직이는 도시락을 맞춰 쌓는 화면. 스페이스나 누르기로 떨어뜨립니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">누르면 도시락이 떨어져요</p></div>
-<script src="play-sound.js?v=11"></script>
-<script src="play.js?v=18"></script>
-<script src="play-rank.js?v=19"></script>
-<script src="play-art.js?v=12"></script>
+<script src="play-sound.js?v=12"></script>
+<script src="play.js?v=19"></script>
+<script src="play-rank.js?v=20"></script>
+<script src="play-art.js?v=13"></script>
 <script src="play-crowd.js?v=9"></script>
 <script src="play-lunch-core.js?v=8"></script>
 <script>
@@ -171,8 +171,8 @@
       /* 화성 가는 로켓 */ const X = 366 + sway(170, 1.6), y = F + 36 + p * .6 + sway(900, 6); if (!still) for (let i = 0; i < 5; i++) { const q = (now / 900 + i / 5) % 1; g.globalAlpha = (1 - q) * .8; oval(X + Math.sin(i * 2.3) * 12, y + 62 + q * 74, 7 + q * 13, 7 + q * 11, "#dfe9fb"); } g.globalAlpha = 1;
       for (const [k, c] of [[1, "#ff9d5c"], [.6, "#ffd98a"], [.3, "#fff"]]) { const L = 52 * k * (still ? 1 : 1 + .18 * Math.sin(now / 40 + k * 5)); g.beginPath(); g.moveTo(X - 15 * k, y + 36); g.quadraticCurveTo(X - 13 * k, y + 36 + L * .6, X, y + 36 + L); g.quadraticCurveTo(X + 13 * k, y + 36 + L * .6, X + 15 * k, y + 36); g.fillStyle = c; g.fill(); }
       [-1, 1].forEach(m => { poly([[X + m * 21, y - 12], [X + m * 42, y + 18], [X + m * 42, y + 38], [X + m * 21, y + 34]], "#a9b8dc", 2.4, I); poly([[X + m * 18, y - 88], [X + m * 32, y - 72], [X + m * 32, y - 60], [X + m * 20, y - 64]], "#a9b8dc", 2.4, I); });
-      g.beginPath(); g.moveTo(X - 24, y + 38); g.lineTo(X - 24, y - 74); g.bezierCurveTo(X - 23, y - 104, X - 10, y - 124, X, y - 134); g.bezierCurveTo(X + 10, y - 124, X + 23, y - 104, X + 24, y - 74); g.lineTo(X + 24, y + 38); g.closePath(); g.fillStyle = "#f4f7fd"; g.fill(); g.lineWidth = 2.6; g.strokeStyle = I; g.stroke(); oval(X, y - 82, 12.5, 12.5, "#cfe6fb", 2.4, I); g.save(); g.beginPath(); g.arc(X, y - 82, 11.5, 0, TAU); g.clip(); head(X, y - 77, 10, 3, "happy"); g.restore(); "스페이스X".split("").forEach((c, i) => word(c, X, y - 54 + i * 18, 16.5, { fill: "#4a5da0", font: T }));
-      talk(["일론 형, 저도 태워 줘요!", "화성 갈 사람~?", "도시락 하나 싣고 가자!"][turn(3, 3200)], X, y - 138, U);
+      g.beginPath(); g.moveTo(X - 24, y + 38); g.lineTo(X - 24, y - 74); g.bezierCurveTo(X - 23, y - 104, X - 10, y - 124, X, y - 134); g.bezierCurveTo(X + 10, y - 124, X + 23, y - 104, X + 24, y - 74); g.lineTo(X + 24, y + 38); g.closePath(); g.fillStyle = "#f4f7fd"; g.fill(); g.lineWidth = 2.6; g.strokeStyle = I; g.stroke(); oval(X, y - 82, 12.5, 12.5, "#cfe6fb", 2.4, I); g.save(); g.beginPath(); g.arc(X, y - 82, 11.5, 0, TAU); g.clip(); head(X, y - 77, 10, 3, "happy"); g.restore(); "누리호".split("").forEach((c, i) => word(c, X, y - 46 + i * 22, 19, { fill: "#4a5da0", font: T }));
+      talk(["일론마스크 님, 저도 태워 줘요!", "화성 갈 사람~?", "도시락 하나 싣고 가자!"][turn(3, 3200)], X, y - 138, U);
       /* 별똥별 타고 온 고양이 */ const a = F - 4 + p * .5 + sway(1000, 7), L2 = "#8a6450"; g.save(); g.translate(2, a); g.rotate(-.12 + sway(1300, .05)); [["#ffd6e0", -9], ["#fff3b0", 0], ["#c9e8ff", 9]].forEach(([c, d]) => { g.lineWidth = 8; g.strokeStyle = c; g.lineCap = "round"; g.beginPath(); g.moveTo(-26, 22 + d); g.quadraticCurveTo(-60, 30 + d, -96, 22 + d); g.stroke(); }); star(2, 22, 31, "#ffe07a", "#c99a3a", 2.6); poly([[-15, -14], [-14, -33], [-3, -23]], "#ffd9a0", 2.2, L2); poly([[15, -14], [14, -33], [3, -23]], "#ffd9a0", 2.2, L2); oval(0, -9, 18, 15.5, "#ffe3b5", 2.2, L2); [-7, 7].forEach(x => { oval(x, -11, 3.6, 4.4, "#fff", 1.6, L2); oval(x, -10, 1.9, 2.9, "#5b3b2c"); }); poly([[-2.4, -5], [2.4, -5], [0, -2.6]], "#ff9a94", 0); g.restore(); talk(["참치 도시락 있어?", "나도 데려가냥!"][turn(2, 3900)], 2, a - 38, U);
     },
     /* 달 */
@@ -357,7 +357,7 @@
   });
   PLAY.kid = "koni"; PLAY.redraw = () => { for (const k in glass) delete glass[k]; }; addEventListener("resize", fit); new ResizeObserver(fit).observe(stage); fit(); hud(); TRAY.addEventListener("load", () => draw());
   /* 캔버스에 쓰는 글자를 미리 받아 둔다 */
-  if (document.fonts) { const all = [MENU, FIT, NOTE, PLACE, TEN, GO, GAG.map(k => k[0])].flat(3).join("") + "스페이스X일론형저도태워줘요화성갈사람도시락하나싣고가자참치있어나데려냥날개로배달할게천국에지점내주세식기전착사단체석후광때문눈부셔밥은먹고다니느냐오늘수했참잘쌓았맛게라빰밤여가꼭대예만" + "오늘의메뉴어제그맛있음제육인듯아닌비밀입니다먹어보면앎계란말이빨리오는순거더구내식당밥줄까물탱크상추주인한입만구저떨어진다기배달돼요국도있어하나던져줘내식말고좌석벨트매드세장님배찰떡가쿵덕왔수달에비신호잡힘삐빅발견자리떠다닌젓락디갔지사무실이안여소문난집맞죠지카되포대번황금왕찰랑층까지최연속으로딱타임콕끝버틴덤완료착바람이겼방울흘렸냠와르돌파째신록중"; Promise.all([document.fonts.load(`16px "Jua"`, all), document.fonts.load(`34px "Bagel Fat One"`, all + "0123456789Zz+!")]).then(() => draw(), () => {}); }
+  if (document.fonts) { const all = [MENU, FIT, NOTE, PLACE, TEN, GO, GAG.map(k => k[0])].flat(3).join("") + "누리호일론마스크님저도태워줘요화성갈사람도시락하나싣고가자참치있어나데려냥날개로배달할게천국에지점내주세식기전착사단체석후광때문눈부셔밥은먹고다니느냐오늘수했참잘쌓았맛게라빰밤여가꼭대예만" + "오늘의메뉴어제그맛있음제육인듯아닌비밀입니다먹어보면앎계란말이빨리오는순거더구내식당밥줄까물탱크상추주인한입만구저떨어진다기배달돼요국도있어하나던져줘내식말고좌석벨트매드세장님배찰떡가쿵덕왔수달에비신호잡힘삐빅발견자리떠다닌젓락디갔지사무실이안여소문난집맞죠지카되포대번황금왕찰랑층까지최연속으로딱타임콕끝버틴덤완료착바람이겼방울흘렸냠와르돌파째신록중"; Promise.all([document.fonts.load(`16px "Jua"`, all), document.fonts.load(`34px "Bagel Fat One"`, all + "0123456789Zz+!")]).then(() => draw(), () => {}); }
   window.GAME = { get game() { return game; }, flow, core: D, get now() { return now; }, get scene() { return scene.i; }, get over() { return over; }, get bits() { return bits.length; } };
 })();
 </script>

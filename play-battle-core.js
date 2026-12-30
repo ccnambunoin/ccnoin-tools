@@ -9,7 +9,7 @@
   /* MAX: 한 방에 많아야. GRACE: 끊겨도 이만큼은 기다려 준다. QUIET: 이만큼 소식이 없으면 나간 것으로 본다. READ: 설명 읽을 시간. WAIT: 늦게 켜지는 사람을 이만큼까지 기다린다. COUNT: 3, 2, 1 */
   /* 한 판이 길어도 이만큼(초). 지나면 그때 점수로 끝낸다 */
   const LONG = { box: 63, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 300 /* 떨어뜨릴 때까지. 길어도 5분 */, bung: 66, bus: 76, kart: 135, liar: 330, draw: 400 }, MAPS = 4 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
-  /* LIVE: 다 같이 한 판을 하는 게임(라이어, 캐치마인드). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다 */
+  /* LIVE: 다 같이 한 판을 하는 게임(라이어, 기린 그림). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다 */
   const LIVE = ["liar", "draw"], PLAIN = ["kart", ...LIVE], NEED = { liar: 3, draw: 3 }, ALONE = ["liar", "draw"];
   /* 방 하나가 1초에 서버에 지우는 짐(보낸 것 + 받는 사람마다 하나). 무료 서버는 모든 방을 더해 1초에 100까지다. FAIR: 이만큼이 넘으면 모든 방이 같은 비율로 띄엄띄엄 보낸다 */
   const FAIR = 72, weigh = (g, n) => Math.round(g === "kart" ? n < 3 ? 20 : 43 : g === "draw" ? 3 * n : LIVE.includes(g) ? 1.6 * n : n < 4 ? 2 * n * n : n < 5 ? 16 : .68 * n * n);
@@ -18,7 +18,7 @@
   const id = () => [...crypto.getRandomValues(new Uint8Array(10))].map(v => "abcdefghijklmnopqrstuvwxyz0123456789"[v % 36]).join(""), num = (v, a, b) => Math.max(a, Math.min(b, typeof v === "number" ? Math.floor(v) || 0 : 0)), str = v => typeof v === "string" ? v : "";
 
   /* 채팅: 한 줄로, SAY 글자까지. 눈에 안 보이는 글자와 겹겹이 쌓은 부호는 뺀다. 전화번호, 주민번호처럼 생긴 것은 보내지 않는다 */
-  const SAY = 60, line = s => [...String(s).normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u115f\u1160\u2800\u3164\uffa0\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, " ").replace(/(\p{M})\p{M}+/gu, "$1").replace(/\s+/g, " ").trim()].slice(0, SAY).join("").trim(), secret = s => /(^|\D)(0\d{1,2}|82[^\p{L}\d]{0,3}\d{1,2})[^\p{L}\d]{0,3}\d{3,4}[^\p{L}\d]{0,3}\d{4}(\D|$)|(^|\D)\d{6}[^\p{L}\d]{0,3}[1-8]\d{6}(\D|$)/u.test(String(s).normalize("NFKC"));
+  const EMOS = 10, SAY = 60, line = s => [...String(s).normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u115f\u1160\u2800\u3164\uffa0\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, " ").replace(/(\p{M})\p{M}+/gu, "$1").replace(/\s+/g, " ").trim()].slice(0, SAY).join("").trim(), secret = s => /(^|\D)(0\d{1,2}|82[^\p{L}\d]{0,3}\d{1,2})[^\p{L}\d]{0,3}\d{3,4}[^\p{L}\d]{0,3}\d{4}(\D|$)|(^|\D)\d{6}[^\p{L}\d]{0,3}[1-8]\d{6}(\D|$)/u.test(String(s).normalize("NFKC"));
   /* 팀전: 2~4팀. PEEK: 이만큼 모이면 모두 화면을 보내고, 더 많으면 순위 앞쪽만 보낸다(받는 쪽은 둘만 보여 준다). PIC: 받아 주는 그림의 모양과 크기 */
   const TEAMS = ["빨강", "파랑", "노랑", "초록"], PEEK = 4, PIC = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,40000}$/, sides = v => [2, 3, 4].includes(v) ? v : 0;
 
@@ -186,12 +186,15 @@
       const t = this.now(), s = line(text); if (!s || this.phase === "join" || this.shut) return "none"; if (secret(s)) return "secret"; if (this.flood(this.id, t, 5)) return "fast"; if (!this.wire.cast("talk", { i: this.id, t: s })) return "net";
       this.talks.get(this.id).push(t); this.say("talk", { id: this.id, nick: this.me.nick, kid: this.me.kid, face: this.me.face, t: s, me: true }); return "";
     }
+    /* 게임 중 이모티콘: 번호만 보낸다 */
+    emo(n) { const t = this.now(), k = "e" + this.id; if (!Number.isInteger(n) || n < 0 || n >= EMOS || this.phase === "join" || this.shut) return "none"; if (this.flood(k, t, 4)) return "fast"; if (!this.wire.cast("emo", { i: this.id, n })) return "net"; this.talks.get(k).push(t); this.say("emo", { id: this.id, nick: this.me.nick, kid: this.me.kid, n, me: true }); return ""; }
     flood(k, t, n) { const L = (this.talks.get(k) || []).filter(a => t - a < 6000); this.talks.set(k, L); return L.length >= n; }
     hear(e, p) {
       const r = this.round, k = str(p.i);
       if (e === "knock") { if (this.phase !== "join" && this.list.slice(0, 2).some(q => q.me)) this.wire.cast("yes", { i: this.id }); return; } if (this.phase === "join") this.heard = true; if (e === "yes") return;
       if (e === "bye") { this.byes.add(k); if (!this.all.has(k) && !this.left.has(k)) return; const q = this.all.get(k) || this.left.get(k).p; this.all.delete(k); this.left.delete(k); this.say("bye", q); this.follow(); this.say("change"); return; }
       if (e === "talk") { const q = this.all.get(k) || this.left.get(k) && this.left.get(k).p, s = line(str(p.t)), t = this.now(); if (this.phase === "join" || !q || !s || this.flood(k, t, 8)) return; this.talks.get(k).push(t); this.say("talk", { id: k, nick: q.nick, kid: q.kid, face: q.face, t: s, me: false }); return; }
+      if (e === "emo") { const q = this.all.get(k), t = this.now(); if (this.phase === "join" || !q || q.me || k === this.id || !Number.isInteger(p.n) || p.n < 0 || p.n >= EMOS || this.flood("e" + k, t, 6)) return; this.talks.get("e" + k).push(t); this.say("emo", { id: k, nick: q.nick, kid: q.kid, n: p.n, me: false }); return; }
       if (e === "pick") { const m = this.clean({ ...p, on: null }); if (!m.pick || this.fresh && this.fresh.k === k && this.fresh.q > m.q) return; this.fresh = { k, q: m.q, pick: m.pick, tm: m.tm, cup: m.cup }; if (this.phase === "join" || !this.all.has(k)) return; this.newer(this.all); if (this.list[0].id === k) { this.follow(); this.say("change"); } return; }
       if (e === "load") { if (this.phase !== "join") this.begin(p); return; }
       /* 끝난 판의 점수를 아직도 보내는 사람: 끊긴 사이에 끝난 것을 모른다. 방장이 결과를 다시 알려 준다 */

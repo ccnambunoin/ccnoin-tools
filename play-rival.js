@@ -10,7 +10,7 @@
   const set = (e, k, v) => { if (e[k] !== v) e[k] = v; };
   const fill = (e, p) => {
     const [im, wt, em] = e.firstChild.children, [i, b, s] = e.lastChild.children; if (p.p && im.getAttribute("src") !== p.p) im.src = p.p; set(im, "hidden", !p.p); set(wt, "hidden", !!p.p); set(em, "hidden", !p.d && !p.out); set(em, "textContent", p.out ? "나감" : "끝!");
-    set(i, "textContent", p.rank || "-"); set(b, "textContent", p.nick); set(s, "textContent", p.out ? "" : P.show(id, p.s)); e.dataset.t = p.team === undefined ? "" : p.team; e.setAttribute("aria-label", `${p.nick} 화면`);
+    set(i, "textContent", p.rank || "-"); set(b, "textContent", p.nick); set(s, "textContent", p.out ? "" : P.show(id, p.s)); e.dataset.t = p.team === undefined ? "" : p.team; if (e.dataset.who !== p.id) { e.dataset.who = p.id; const o = e.querySelector(".eo"); if (o) o.remove(); } e.setAttribute("aria-label", `${p.nick} 화면`);
   };
   /* 누구를 보여 줄까: 순위 앞쪽 넷(다섯 명부터는 둘). 자꾸 바뀌면 어지러우니, 보던 사람은 한 칸 밀려도 그대로 둔다 */
   const choose = () => { const me = live.find(p => p.me), R = live.filter(p => !p.me); if (me && me.team !== undefined) R.sort((a, b) => (a.team === me.team) - (b.team === me.team)); /* 팀전은 상대 팀부터 */ const ok = R.slice(0, top0 + 1).map(p => p.id); ids = ids.filter(k => ok.includes(k)); for (const k of ok) if (ids.length < top0 && !ids.includes(k)) ids.push(k); return ids.map(k => R.find(p => p.id === k)); };

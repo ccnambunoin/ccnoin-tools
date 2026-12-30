@@ -1,0 +1,25 @@
+업무도구함에 쓴 다른 곳의 글꼴, 그림, 프로그램 (Third-party notices)
+
+아이콘 모양: Lucide (https://lucide.dev), ISC License
+  Copyright (c) Lucide Icons and Contributors
+  Permission to use, copy, modify, and/or distribute this software for any
+  purpose with or without fee is hereby granted, provided that the above
+  copyright notice and this permission notice appear in all copies.
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+화면을 열 때 원래 배포하는 곳에서 고치지 않고 바로 불러 쓰는 것
+  heic-to 1.6.7           LGPL-3.0       https://github.com/hoppergee/heic-to
+  JSZip 3.10.1            MIT            https://github.com/Stuk/jszip
+  pdf-lib 1.17.1          MIT            https://github.com/Hopding/pdf-lib
+  PDF.js 4.10.38          Apache-2.0     https://github.com/mozilla/pdf.js
+  ONNX Runtime Web 1.31.1 MIT            https://github.com/microsoft/onnxruntime
+  SheetJS CE 0.20.3       Apache-2.0     https://docs.sheetjs.com
+  YuNet 얼굴 찾기         MIT            https://huggingface.co/opencv/face_detection_yunet
+  LINE Seed Sans KR       OFL-1.1        https://github.com/fontsource/font-files
+  Bagel Fat One           OFL-1.1        https://github.com/fontsource/font-files
