@@ -15,6 +15,8 @@
     MORE = { late: ["야근 콜?", "저녁 먹고 하자!", "불 켜 놔~", "막차 언제야?", "컵라면 물 끓는다~"], call: ["잠깐 와 볼래?", "3분이면 돼!", "지금 통화돼?", "회의실로!", "전화 왜 안 받아~?", "자료 어디 있어?"], chief: ["관장실로!", "들어와!", "얼른!", "지금 당장!", "거기 서!"], aroma: ["한 잔만~", "시럽 넣을까?", "쿠폰 다 찼어!", "신메뉴 나왔대~", "사이즈 업?"], car: ["빵빵!!", "타~ 태워 줄게!", "어디까지 가?", "벌써 퇴근해?", "같은 방향이지?"], chat: ["ㅋㅋㅋㅋㅋㅋ", "넵!", "넵넵!", "모두 확인!", "읽었으면 답 좀!", "사진 24장", "투표 올렸어~"] };
   /* 빨간 말풍선: 다른 말풍선보다 훨씬 빠르다. 12초부터 띄엄띄엄 하나씩 */
   const RED = "자기는 왜 그래?", DASH = t => 1.7 - .35 * step(t, 60, 60); /* 뒤로 갈수록 다른 것도 빨라지니 앞지르는 만큼은 줄인다(보고 피할 틈) */
+  /* 주황 말풍선: 긴 말풍선 자리에 다섯 번에 두 번은 이것 */
+  const TICKET = "결재하려면 번호표 뽑아 뽑아, 안오면 다음 ~";
   /* 말풍선 폭: 글자 크기 15에 맞춘 어림값(한글 14.6, 숫자·영문 9, 띄어쓰기·부호 5.5) */
   const wideOf = s => Math.min(300, Math.round(24 + [...s].reduce((n, c) => n + (/[가-힣ㅋ]/.test(c) ? 14.6 : /[0-9A-Za-z_~…]/.test(c) ? 9 : 5.5), 0)));
   /* 경보. 속도 1~5단계: v는 떨어지는 빠르기, g는 나오는 사이. 3단계가 예전 야근 경보다. 5단계는 관장님 호통과 과장님 호출에서만 */
@@ -105,7 +107,7 @@
       const L = g.alarm ? LV[g.alarm.lv] : null; g.boost += ((L ? L.v > 1 ? 1 + (L.v - 1) * ease(g.t, SOFT.alarm) : L.v : 1) - g.boost) * Math.min(1, DT * 4);
       if (g.t >= g.next) {
         const M = g.alarm && MIX[g.alarm.type] || g.stage.bad, tight = L && g.alarm.lv > 3; let k = M[Math.floor(g.rnd() * M.length)]; if (g.t > 9 && g.rnd() < Math.min(.13, .05 + g.t * .0007)) k = "urgent"; let wait = 1;
-        if (g.t >= g.long && !tight && g.edge === 0 && !g.items.some(i => i.long)) { g.spawn("say", LONG[Math.floor(g.rnd() * LONG.length)]); g.long = g.t + Math.max(11, 19 - g.t * .05) * (.85 + g.rnd() * .3); wait = 1.7; } else if (g.t >= g.red && !tight) { g.spawn("say", RED); g.red = g.t + 10 + g.rnd() * 5; } else g.spawn(k);
+        if (g.t >= g.long && !tight && g.edge === 0 && !g.items.some(i => i.long)) { g.spawn("say", g.rnd() < .4 ? TICKET : LONG[Math.floor(g.rnd() * LONG.length)]); g.long = g.t + Math.max(11, 19 - g.t * .05) * (.85 + g.rnd() * .3); wait = 1.7; } else if (g.t >= g.red && !tight) { g.spawn("say", RED); g.red = g.t + 10 + g.rnd() * 5; } else g.spawn(k);
         g.next = g.t + gapOf(g.t) * (360 / g.W) * (.8 + g.rnd() * .4) * (L ? (1 - (1 - L.g) * ease(g.t, SOFT.gap)) * (g.alarm.type === "aroma" ? 1.3 : 1) : 1) * wait;
       }
       if (a && a === g.alarm && a.type === "call" && g.t >= a.dial && g.t < a.till - .4) { g.spawn("call"); a.dial += DIAL / ease(g.t, SOFT.dial); }
@@ -154,6 +156,6 @@
   }
   /* 화면에 맞는 폭: 휴대폰은 400, 넓은 화면은 640까지 */
   const wide = (w, h) => Math.round(Math.max(400, Math.min(640, w / h * H * (w > h * 1.2 ? .8 : 1))));
-  const WORDS = [TALK, MUST, LONG, [RED], ...Object.values(MORE), ...Object.values(PLACE).map(s => s.talk || [])].flat();
+  const WORDS = [TALK, MUST, LONG, [RED], ...Object.values(MORE), ...Object.values(PLACE).map(s => s.talk || []), TICKET].flat();
   root.DODGE = { H, DT, FINE, SPEED, GROUND, EDGE, BODY, KIND, KEY, STAGE, SAFE, SUCK, TOP, LV, HOLD, WORDS, way, when, fall, gapOf, rest, wide, wideOf, gapTo, Game, pack, Ghost };
 })(typeof window !== "undefined" ? window : globalThis);

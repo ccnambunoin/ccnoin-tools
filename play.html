@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=15">
+<link rel="stylesheet" href="play.css?v=16">
 <style>
 /* 게임 고르는 화면. 카드마다 그 게임의 색과 그 게임에 실제로 나오는 장면을 씁니다 */
 body.look{background:var(--mat)}
@@ -64,16 +64,16 @@ main.wrap{padding-top:28px!important;padding-bottom:44px}
   <ul class="games" id="games"></ul>
   <p class="memo" id="memo">점수는 이 기기에 저장돼요.</p>
 </main>
-<script src="play.js?v=19"></script>
-<script src="play-rank.js?v=21"></script>
-<script src="play-art.js?v=13"></script>
+<script src="play.js?v=20"></script>
+<script src="play-rank.js?v=22"></script>
+<script src="play-art.js?v=14"></script>
 <script>
 (() => {
   const G = ART, $ = s => document.querySelector(s);
   $("#cast").innerHTML = PLAY.KID.map((k, i) => [k, PLAY.any(["메롱", "배꼽웃음", "의기양양", "윙크", "신남", "사랑", "반가움", "하트보내기", "축하나팔", "별눈"]), i === 1 ? "mid" : ""]).map(a => PLAY.face(...a)).join("");
   $("#tip").textContent = PLAY.cheer(); $("#cup").outerHTML = PLAY.face("koni", "축하나팔"); $("#vs").outerHTML = PLAY.face("dia", "결심"); $("#gift").textContent = RANK.GIFT;
   const sum = d => { const [n, by] = RANK.mine(d), left = RANK.GAMES.filter(([g]) => !by[g]).length; $("#sum").textContent = n ? `내 종합 점수 ${PLAY.n(n)}점${left ? `, 아직 안 해 본 게임 ${left}개` : ""}` : "모든 게임 점수를 더해요"; }; sum();
-  $("#games").innerHTML = RANK.ALL.map(([id, t]) => { const one = PLAY.TIMED.includes(id), b = PLAY.levels(id).map(k => [one ? "" : PLAY.LEVELS[k], PLAY.best(id, k)]).filter(a => a[1] !== null); return `<li><a class="g-${id}" href="${RANK.MANY.includes(id) ? `play-battle.html?g=${id}` : `play-${id}.html`}"><svg viewBox="0 0 340 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${G[id][1]}</svg><div><h2>${t}${RANK.NEW.includes(id) ? `<i class="new">새 게임</i>` : ""}</h2><p>${G[id][0]}</p><span class="ft"><span class="me">${RANK.MANY.includes(id) ? "3명부터 8명까지 다 같이!" : b.length ? "내 최고 " + b.map(a => `<span>${a[0]}<strong>${PLAY.show(id, a[1])}</strong></span>`).join("") : "도전!"}</span>${RANK.ranked(id) ? `<span class="no1 free" data-no1="${id}">${RANK.on ? "1등은 누구?" : "1등 자리 비었다!"}</span>` : ""}</span></div></a></li>`; }).join("");
+  $("#games").innerHTML = RANK.ALL.map(([id, t]) => { const one = PLAY.TIMED.includes(id), b = PLAY.levels(id).map(k => [one ? "" : PLAY.LEVELS[k], PLAY.best(id, k)]).filter(a => a[1] !== null); return `<li><a class="g-${id}" href="${RANK.MANY.includes(id) ? `play-battle.html?g=${id}` : `play-${id}.html`}"><svg viewBox="0 0 340 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${G[id][1]}</svg><div><h2>${t}${RANK.NEW.includes(id) ? `<i class="new">새 게임</i>` : ""}</h2><p>${G[id][0]}</p><span class="ft"><span class="me">${RANK.MANY.includes(id) ? id === "volley" ? "2명부터 8명까지 팀 대결!" : "3명부터 8명까지 다 같이!" : b.length ? "내 최고 " + b.map(a => `<span>${a[0]}<strong>${PLAY.show(id, a[1])}</strong></span>`).join("") : "도전!"}</span>${RANK.ranked(id) ? `<span class="no1 free" data-no1="${id}">${RANK.on ? "1등은 누구?" : "1등 자리 비었다!"}</span>` : ""}</span></div></a></li>`; }).join("");
   /* 게임마다 이번 달 1등(난이도 배율을 곱해서 가장 높은 사람: play-rank.js 의 champ) */
   if (RANK.on) {
     $("#memo").textContent = "순위에 올리면 별명, 점수, 기기 번호가 저장되고 다다음 달 초에 지워져요. 실명은 쓰지 마세요.";

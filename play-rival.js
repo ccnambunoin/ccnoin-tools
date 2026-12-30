@@ -4,7 +4,7 @@
   그림은 상대 기기가 그림판만 작게 줄여 0.5~4초마다 보내 준 것이고, 저장하지 않는다.
 */
 (() => {
-  const P = PLAY, stage = document.querySelector(".stage"), mas = document.querySelector(".mas"), id = (document.body.className.match(/\bg-(\w+)/) || [])[1], MAX = 4, GAP = 8, CAP = 30, LOW = 104; if (["kart", "liar", "draw"].includes(id)) return; /* 카트는 상대가 길 위에 그대로 보이고, 라이어와 그림은 모두가 한 화면에 있다 */
+  const P = PLAY, stage = document.querySelector(".stage"), mas = document.querySelector(".mas"), id = (document.body.className.match(/\bg-(\w+)/) || [])[1], MAX = 4, GAP = 8, CAP = 30, LOW = 104; if (["kart", "liar", "draw", "volley"].includes(id)) return; /* 카트는 상대가 길 위에 그대로 보이고, 라이어와 그림, 발리볼은 모두가 한 화면에 있다 */
   let live = P.duel.all(), top0 = live.length > 4 ? 2 : MAX, ids = [], room = null, grid = null;
   const card = () => { const e = document.createElement("figure"); e.className = "rv"; e.innerHTML = `<div class="sc0"><img alt="" hidden><span class="wt">준비 중</span><em hidden>끝!</em></div><figcaption><i></i><b></b><strong></strong></figcaption>`; return e; }, pool = Array.from({ length: MAX }, card), tv = card(); let eye = "";
   const set = (e, k, v) => { if (e[k] !== v) e[k] = v; };

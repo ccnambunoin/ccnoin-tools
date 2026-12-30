@@ -7,22 +7,22 @@ window.RANK = (() => {
   const WHERE = "https://script.google.com/macros/s/AKfycby3kVINwg3q22CuVR9IFWhVewNCjj4P1d-WrOaKmixEH1HdYOQI181vi12LT0ea7y8n/exec"; /* 구글 시트 웹 앱 주소(/exec 로 끝남) */
   const P = window.PLAY, duel = P.duel, R = { on: !duel && /^https:\/\/script\.google\.com\/.+\/exec$/.test(WHERE), max: 8 }, RULE = 2; /* RULE: 점수 셈이 바뀐 횟수. 받는 쪽(Code.gs 의 RANK.RULE)과 같아야 한다. 올리면 옛 규칙으로 올린 점수는 이 기기에서도 없던 것으로 친다 */
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); R.esc = esc;
-  R.GAMES = [["box", "택배 뜯어라!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"]];
-  /* 고르는 화면과 배틀에 나오는 모두. 카트는 아직 순위와 종합 점수에 안 들어간다(받는 쪽 Code.gs 에 넣은 뒤 GAMES 로 옮긴다). MANY: 여럿이 배틀로만 하는 게임. 늘 맨 뒤에 둔다 */
-  R.ALL = [["kart", "달려라 춘천 카트!"], ...R.GAMES, ["liar", "라이어를 찾아라!"], ["draw", "내가 그린 기린 그림!"]]; R.MANY = ["liar", "draw"]; R.ranked = id => R.GAMES.some(g => g[0] === id);
+  R.GAMES = [["kart", "달려라 춘천 카트!"], ["box", "택배 뜯어라!"], ["dodge", "퇴근길을 사수하라!"], ["spot", "틀린그림찾기"], ["doze", "졸지 마!"], ["pass", "도장 쾅, 반려 휙"], ["lunch", "도시락 탑 쌓기"], ["bung", "붕어빵 나왔습니다!"], ["bus", "송영차 나갑니다!"]];
+  /* 고르는 화면과 배틀에 나오는 모두. GAMES: 순위와 종합 점수에 들어가는 게임(받는 쪽 Code.gs 의 GAMES, PAR 과 짝이 맞아야 한다). MANY: 여럿이 배틀로만 하는 게임. 늘 맨 뒤에 둔다 */
+  R.ALL = [...R.GAMES, ["liar", "라이어를 찾아라!"], ["draw", "내가 그린 기린 그림!"], ["volley", "비치발리볼!"]]; R.MANY = ["liar", "draw", "volley"]; R.ranked = id => R.GAMES.some(g => g[0] === id);
   /* 종합 점수: 게임마다 가장 잘한 난이도 하나를 골라 더한다. 쉬움 600, 보통 800, 어려움 1000점 만점이고 모든 게임을 더한다.
      그 난이도의 1등 점수(1등이 PAR 보다 낮으면 PAR)와 견준다. PAR 은 꽤 잘한 점수이고, 고치면 직원의견함/Code.gs 의 PAR 도 같이 고친다 */
   R.FULL = { easy: 600, normal: 800, hard: 1000 };
-  R.PAR = { dodge: [0, 1200, 0], spot: [1800, 2200, 2400], doze: [1250, 1350, 1500], pass: [1700, 850, 600], lunch: [1000, 1200, 550], bung: [1000, 1000, 1000], bus: [1000, 1000, 1000], box: [1500, 1200, 950] };
+  R.PAR = { kart: [7000, 6600, 6200], dodge: [0, 1200, 0], spot: [1800, 2200, 2400], doze: [1250, 1350, 1500], pass: [1700, 850, 600], lunch: [2100, 1600, 750], bung: [1000, 1000, 1000], bus: [1000, 1000, 1000], box: [1500, 1200, 950] };
   R.point = (game, lv, score, top = 0) => { const i = ["easy", "normal", "hard"].indexOf(lv), full = P.TIMED.includes(game) ? 1000 : R.FULL[lv]; return Math.round(full * Math.min(1, score / Math.max(1, R.PAR[game][i], top))); };
   /* 게임 1등(고르는 화면의 금빛 이름표): 난이도마다 점수가 나오는 폭이 달라서, 배율을 곱해 견주고 가장 높은 사람을 뽑는다. 보통이 1배. 같은 솜씨면 쉬움 < 보통 < 어려움이 되게 만점(FULL)과 기준 점수(PAR)로 정했다 */
-  R.RATE = { box: [.6, 1, 1.6], spot: [.9, 1, 1.1], doze: [.8, 1, 1.1], pass: [.4, 1, 1.8], lunch: [.6, 1, 2.7], bung: [.8, 1, 1.3], bus: [.8, 1, 1.3] };
+  R.RATE = { kart: [.8, 1, 1.25], box: [.6, 1, 1.6], spot: [.9, 1, 1.1], doze: [.8, 1, 1.1], pass: [.4, 1, 1.8], lunch: [.6, 1, 2.7], bung: [.8, 1, 1.3], bus: [.8, 1, 1.3] };
   R.rate = (game, lv) => R.RATE[game] ? R.RATE[game][["easy", "normal", "hard"].indexOf(lv)] : 1;
   /* d: 받아 온 순위의 한 묶음(이번 달). 없으면 null. 곱한 점수가 같으면 더 어려운 쪽 */
   R.champ = (d, game) => { let best = null; for (const lv of P.levels(game)) { const t = d && d[`${game}.${lv}`], a = t && t.top && t.top[0]; if (!a) continue; const s = Number(a[1]) || 0, v = s * R.rate(game, lv); if (!best || v >= best.v) best = { lv, nick: String(a[0]), s, v }; } return best; };
   /* 이 기기의 기록으로 셈한 내 종합 점수: [합, 게임마다 [점수, 난이도]]. d: 받아 온 순위(있으면 1등 점수와 견준다) */
   R.mine = d => { const top = k => { const L = d && d[k] && d[k].top; return L && L.length ? Number(L[0][1]) || 0 : 0; }; let sum = 0; const by = {}; for (const [g] of R.GAMES) { let best = null; for (const lv of P.levels(g)) { const v = P.best(g, lv); if (v === null) continue; const p = R.point(g, lv, v, top(`${g}.${lv}`)); if (!best || p > best[0]) best = [p, lv]; } by[g] = best; if (best) sum += best[0]; } return [sum, by]; };
-  R.NEW = ["liar", "draw"]; /* 고르는 화면에 새 게임 딱지 */
+  R.NEW = ["volley"]; /* 고르는 화면에 새 게임 딱지 */
   R.GIFT = "종합점수 1등하면 개발자가 쏜다!";
 
   const me = () => { const m = P.read("rank"); return m && typeof m === "object" ? m : {}; }, keep = o => P.write("rank", { ...me(), ...o });
@@ -69,7 +69,7 @@ window.RANK = (() => {
      게임 중: 왼쪽 위 빈 곳(자리는 play-crowd.js 가 P.aside 로 알려 준다). 옆이 좁은 화면은 위쪽 띠 밑에 한 줄(휴대폰은 3등까지).
      시작 화면: 제목 오른쪽 아래에 1등 이름표(P.king), 그리고 다섯 줄. 끝 화면: 다섯 줄. 무엇을 보여 줄지는 play.js 가 알려 준다(P.ranks) */
   const stage = document.querySelector(".stage"), id = (document.body.className.match(/\bg-(\w+)/) || [])[1];
-  if (stage && R.GAMES.some(g => g[0] === id)) {
+  if (stage && R.ranked(id) && !(duel && id === "kart")) { /* 카트 배틀은 달리는 화면에 등수가 따로 있다 */
     let data = null, at = 0, room = null, lv = "normal", shown = false, now = "", flips = 0, size = ""; const one = P.TIMED.includes(id), aside = cls => { const e = document.createElement("aside"); e.className = cls; e.setAttribute("aria-label", duel ? "지금 순위" : "이번 달 순위"); return e; }, box = aside("side-rk"), strip = aside("rkl"); const chip = document.createElement("b"); chip.className = "vsme"; chip.hidden = true; if (duel) { box.classList.add("duel"); strip.classList.add("duel"); document.querySelector(".gh>div").append(chip); } /* chip: 낮은 화면(휴대폰 가로)에서는 내 등수만 */ box.hidden = strip.hidden = true; stage.append(box); document.querySelector(".gh").append(strip);
     const five = k => R.five(data && data.ok && data.now[`${id}.${k}`] ? data.now[`${id}.${k}`].top.slice(0, 5) : []), note = () => duel ? "" : !R.on ? "순위판은 곧 열려요!" : !data ? "순위 가져오는 중" : data.ok ? "" : "순위를 못 불러왔어요";
     /* 배틀: 이번 달 순위 대신 지금 같이 하는 사람들의 순위. 내가 밖으로 밀리면 마지막 줄에 나를 */

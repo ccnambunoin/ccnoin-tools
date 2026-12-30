@@ -57,7 +57,7 @@ window.PLAY = (() => {
   const any = L => L[Math.floor(Math.random() * L.length)], at = (kid, face) => { const i = MORE.indexOf(face); return `--c:${i < 0 ? Math.max(0, FACE.indexOf(face)) : i};--r:${Math.max(0, KID.indexOf(kid))}${i < 0 ? "" : ";--n:18;background-image:url(play/faces2.webp?v=6)"}`; };
   /* 배틀 한판(play-battle.html): 게임이 그 화면 안의 틀에서 열리면 문제 번호, 시작, 끝을 바깥이 정한다. 기록과 순위에는 남기지 않는다 */
   const duel = P.duel = (() => { try { return window.parent !== window && /[?&]battle\b/.test(location.search) && window.parent.BATTLE || null; } catch { return null; } })();
-  if (duel) { const s = document.createElement("script"); s.src = "play-rival.js?v=5"; document.head.append(s); const e = document.createElement("script"); e.src = "play-emo.js?v=1"; document.head.append(e); } /* 상대방 화면 */
+  if (duel) { const s = document.createElement("script"); s.src = "play-rival.js?v=6"; document.head.append(s); const e = document.createElement("script"); e.src = "play-emo.js?v=1"; document.head.append(e); } /* 상대방 화면 */
   /* 내 그림판만 작게 줄여 상대에게 보낼 그림으로. 판이 그림판이 아닌 게임은 PLAY.mini({w, h, draw})로 따로 그린다. 그리는 데 오래 걸리는 기기는 네 번에 한 번, 그래도 버거우면 여덟 번에 한 번만 */
   let film = null, wk = null, heavy = 0, skip = 0, last0 = "", busy0 = 0; const MIME = "image/jpeg", got = u => { last0 = u; busy0 = 0; };
   /* 그림판을 글자로 바꾸는 일은 옆 일꾼(play-shot.js)이 한다. 그래픽 칩을 기다리는 시간이 게임 화면을 붙잡지 않는다. 일꾼을 못 쓰는 기기는 전처럼 */
@@ -151,7 +151,7 @@ window.PLAY = (() => {
   /*
     한 판의 흐름: ready → count → play ⇄ pause → end
     game = { id, title, how(난이도), face, prepare(난이도), start(), pause(), resume(), stop() }
-    rec(): 기록을 따로 남길 때의 이름(한 그림만 연습하기). 이때는 순위에 올리지 않는다
+    rec(): 기록을 따로 남길 때의 이름(한 그림만 연습하기). 이때는 순위에 올리지 않는다. board 가 참이면 그래도 올린다(카트: 어느 맵이든 같은 순위)
   */
   /* 어느 화면에서든 한 번에: 게임 고르기, 업무도구함 첫 화면 */
   const LINKS = `<a class="btn" href="play.html">게임 고르기</a><a class="btn" href="index.html">홈으로</a>`, NAV = `<div class="two">${LINKS}</div>`;
@@ -193,7 +193,7 @@ window.PLAY = (() => {
     const resume = () => { if (state !== "pause") return; state = "count"; back = true; cancel = P.count(() => { state = "play"; if (SN) SN.again(); P.tell("play"); game.resume(); }); };
     /* say: 결과 화면의 말풍선, mood: 그 얼굴 */
     const end = ({ score, title, lines = [], bad = false, copy, mood, say, yell }) => {
-      if (state !== "play") return; if (duel) { over({ score, title, lines, bad, mood, say }); return; } state = "end"; P.calmDown(); const r = P.record(rec(), score, played), L = P.LEVELS[played], zero = score <= 0, best = !bad && r.up && r.before !== null; /* 첫판은 신기록으로 치지 않는다 */
+      if (state !== "play") return; if (duel) { over({ score, title, lines, bad, mood, say }); return; } state = "end"; P.calmDown(); if (game.board && rec() !== game.id) P.record(game.id, score, played); const r = P.record(rec(), score, played), L = P.LEVELS[played], zero = score <= 0, best = !bad && r.up && r.before !== null; /* 첫판은 신기록으로 치지 않는다 */
       P.sound(bad ? "end" : "win");
       const M = solo ? "내" : L, news = !score && !solo ? "몸 풀기 끝! 이제 진짜 한 판!" : r.before === null ? `${solo ? "내" : L} 첫 기록 달성!` : r.up ? `${M} 최고보다 ${solo ? N(score - r.before) + " 더 버텼다!" : P.n(score - r.before) + "점 올랐다!"}` : score === r.before ? `${M} 최고 기록이랑 동점!` : `${M} 최고까지 ${P.unit(game.id, r.before - score)} 남았다!`;
       const face = mood || (bad || zero ? any(["눈물폭포", "영혼가출", "어질어질", "머쓱"]) : best ? any(["별눈", "축하나팔", "사랑"]) : any(["의기양양", "웃음", "배꼽웃음", "윙크", "신남", "하트보내기"])), line = say || (zero ? any(["괜찮아, 다시 해 보자!", "몸 풀었으니까 이제 시작!", "한 판 더 하자, 응?"]) : bad ? any(["괜찮아, 한 번 더!", "아깝다! 또 하자!", "다음엔 될 거야!"]) : best ? any(["신기록이야!!", "우와, 최고야!!", "너무 잘했어!!"]) : r.before === null ? any(["첫판인데 잘했어!", "우와, 처음 맞아?", "좋아, 한 판 더!"]) : any(["잘했어!", "오늘도 화이팅!", "다음엔 신기록 가자!", "멋지다! 한 판 더?"]));
@@ -201,7 +201,7 @@ window.PLAY = (() => {
       P.cover(`<div class="cast one">${P.face(P.kid, face, "mid")}${P.pose(P.kid, body)}<b class="talk">${line}</b></div><h1>${title}</h1><p class="big${solo ? " sec" : ""}">${N(score)}</p><p><b>${news}</b></p>${lines.map(l => `<p>${l}</p>`).join("")}<p class="yell">${yell || P.cheer(99, bad || !score)}</p><div class="extra"></div>${row()}<div class="acts"><button class="btn primary" type="button" data-do="go">한 판 더</button><div class="three"><button class="btn" type="button" data-do="copy">결과 복사</button>${LINKS}</div></div>`,
         { go: begin, lv: level, copy: b => P.copy(`쉬는 시간 게임, ${game.title}${solo ? "" : `(${L})`}\n${copy || P.unit(game.id, score)}\n${P.link}`, b) }, bad ? "bad" : best ? "best" : "", 900);
       P.tell("end", { cover, bad: bad || zero, best }); if (P.ranks) P.ranks(played, cover);
-      if (P.after && rec() === game.id) P.after({ id: game.id, title: game.title, lv: played, level: L, score, box: cover.querySelector(".extra") }); /* 순위에 올리기(play-rank.js) */
+      if (P.after && (game.board || rec() === game.id)) P.after({ id: game.id, title: game.title, lv: played, level: L, score, box: cover.querySelector(".extra") }); /* 순위에 올리기(play-rank.js) */
     };
     /* 위쪽 띠의 소리 단추. M 자를 눌러도 된다 */
     const q = $("#quit"), spk = document.createElement("button"), pair = document.createElement("div"); pair.className = "lft"; q.before(pair); pair.append(q); if (SN) { spk.type = "button"; spk.className = "spk"; pair.append(spk); P.setSound === undefined || (spk.innerHTML = SPK(snd()), spk.setAttribute("aria-label", snd() ? "소리 끄기" : "소리 켜기")); spk.addEventListener("click", () => { P.soundToggle(); spk.blur(); }); addEventListener("keydown", e => { if ((e.code === "KeyM" || e.key === "m" || e.key === "M" || e.key === "ㅡ") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !(e.target.closest && e.target.closest("input"))) P.soundToggle(); }); }

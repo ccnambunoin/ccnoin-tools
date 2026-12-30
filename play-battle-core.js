@@ -8,11 +8,11 @@
   const MAX = 8, GRACE = 6000, QUIET = 20000, READ = 4500, WAIT = 11000, COUNT = 2400;
   /* MAX: 한 방에 많아야. GRACE: 끊겨도 이만큼은 기다려 준다. QUIET: 이만큼 소식이 없으면 나간 것으로 본다. READ: 설명 읽을 시간. WAIT: 늦게 켜지는 사람을 이만큼까지 기다린다. COUNT: 3, 2, 1 */
   /* 한 판이 길어도 이만큼(초). 지나면 그때 점수로 끝낸다 */
-  const LONG = { box: 63, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 300 /* 떨어뜨릴 때까지. 길어도 5분 */, bung: 66, bus: 76, kart: 135, liar: 330, draw: 400 }, MAPS = 4 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
-  /* LIVE: 다 같이 한 판을 하는 게임(라이어, 기린 그림). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다 */
-  const LIVE = ["liar", "draw"], PLAIN = ["kart", ...LIVE], NEED = { liar: 3, draw: 3 }, ALONE = ["liar", "draw"];
+  const LONG = { box: 63, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 300 /* 떨어뜨릴 때까지. 길어도 5분 */, bung: 66, bus: 76, kart: 135, liar: 330, draw: 400, volley: 185 }, MAPS = 8 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
+  /* LIVE: 다 같이 한 판을 하는 게임(라이어, 기린 그림, 비치발리볼). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다. DUO: 늘 빨강과 파랑 두 팀(점수는 팀이 함께 쓴다) */
+  const LIVE = ["liar", "draw", "volley"], DUO = ["volley"], PLAIN = ["kart", ...LIVE], NEED = { liar: 3, draw: 3 }, ALONE = ["liar", "draw"];
   /* 방 하나가 1초에 서버에 지우는 짐(보낸 것 + 받는 사람마다 하나). 무료 서버는 모든 방을 더해 1초에 100까지다. FAIR: 이만큼이 넘으면 모든 방이 같은 비율로 띄엄띄엄 보낸다 */
-  const FAIR = 72, weigh = (g, n) => Math.round(g === "kart" ? n < 3 ? 20 : 43 : g === "draw" ? 3 * n : LIVE.includes(g) ? 1.6 * n : n < 4 ? 2 * n * n : n < 5 ? 16 : .68 * n * n);
+  const FAIR = 72, weigh = (g, n) => Math.round(g === "kart" ? n < 3 ? 20 : 43 : g === "draw" ? 3 * n : g === "volley" ? n < 3 ? 9 : n < 5 ? 20 : .92 * n * n : LIVE.includes(g) ? 1.6 * n : n < 4 ? 2 * n * n : n < 5 ? 16 : .68 * n * n);
   const long = (g, lv) => (typeof LONG[g] === "number" ? LONG[g] : LONG[g][lv]) * 1000;
   const every = n => n <= 4 ? 1000 : 1500; /* 사람이 많으면 점수를 띄엄띄엄 알린다 */
   const id = () => [...crypto.getRandomValues(new Uint8Array(10))].map(v => "abcdefghijklmnopqrstuvwxyz0123456789"[v % 36]).join(""), num = (v, a, b) => Math.max(a, Math.min(b, typeof v === "number" ? Math.floor(v) || 0 : 0)), str = v => typeof v === "string" ? v : "";
@@ -102,29 +102,31 @@
     /* 지금 방에 있는 사람들(잠깐 끊긴 사람까지), 번호표 순서 */
     get list() { const L = [[this.id, this.me], ...this.all, ...[...this.left].map(([k, v]) => [k, v.p])].map(([k, p]) => ({ id: k, ...p, me: k === this.id, off: this.left.has(k) })).sort((a, b) => a.n - b.n || (a.id < b.id ? -1 : 1)); if (L[0]) L[0].host = true; if (this.T) L.forEach(p => { p.team = this.tm.get(p.id); }); return L; }
     /* 이번에 몇 팀으로 하는지. 팀을 안 나누는 게임은 0(고른 팀 수는 다른 게임을 위해 그대로 둔다) */
-    get T() { return !this.cup && ALONE.includes(this.pick[0]) ? 0 : this.pick[2]; }
+    get T() { return !this.cup && ALONE.includes(this.pick[0]) ? 0 : this.T0; }
+    /* 팀을 나눠 둘 수. 비치발리볼은 무엇을 골라 두었든 두 팀(고른 팀 수는 다른 게임을 위해 그대로 둔다) */
+    get T0() { return !this.cup && DUO.includes(this.pick[0]) ? 2 : this.pick[2]; }
     get need() { return !this.cup && NEED[this.pick[0]] || 2; }
     get host() { return this.phase !== "join" && this.list[0].id === this.id; }
     here(k) { return k === this.id || this.all.has(k) || this.left.has(k); }
     push() { const r = this.round, m = { nick: this.me.nick, kid: this.me.kid, face: this.me.face, n: this.me.n, win: this.me.win }; if (this.host && r && r.st !== "end") m.on = { r: r.r, g: r.g, lv: r.lv, seed: r.seed, who: r.who, tm: r.tm ? r.who.map(k => r.tm.get(k)) : 0, go: r.st === "play", c: r.cup ? [r.cup, r.k] : 0 };
-      const core = JSON.stringify(m); if (this.host) { m.pick = this.pick; m.cup = this.cup || 0; if (this.pick[2]) { this.split(); m.tm = [...this.tm]; } const now = JSON.stringify([m.pick, m.tm, m.cup]); if (now !== this.told) { this.told = now; this.q++; this.tellPick(); } m.q = this.q; }
+      const core = JSON.stringify(m); if (this.host) { m.pick = this.pick; m.cup = this.cup || 0; if (this.T0) { this.split(); m.tm = [...this.tm]; } const now = JSON.stringify([m.pick, m.tm, m.cup]); if (now !== this.told) { this.told = now; this.q++; this.tellPick(); } m.q = this.q; }
       const s = JSON.stringify(m); if (s === this.sent) return; if (core === this.core && this.sent) { this.soon = this.soon || setTimeout(() => { this.soon = 0; this.core = ""; if (!this.shut) this.push(); }, 2500); return; }
       clearTimeout(this.soon); this.soon = 0; this.sent = s; this.core = core; this.wire.track(m);
     }
     /* 방장이 고른 것(게임, 난이도, 팀, 컵)은 말로 바로 알린다. 이름표는 자주 못 바꾸니 조금 모았다가 바꾼다. q: 몇 번째로 고른 것인지 */
-    tellPick() { this.wire.cast("pick", { i: this.id, q: this.q, pick: this.pick, tm: this.pick[2] ? [...this.tm] : null, cup: this.cup || 0 }); }
+    tellPick() { this.wire.cast("pick", { i: this.id, q: this.q, pick: this.pick, tm: this.T0 ? [...this.tm] : null, cup: this.cup || 0 }); }
     newer(all) { const f = this.fresh, p = f && all.get(f.k); if (p && f.q > p.q) { p.pick = f.pick; p.tm = f.tm; p.cup = f.cup; } }
     /* 방장이 고른 게임과 하고 있는 판을 따라간다(들어온 지 얼마 안 된 사람, 소식을 놓친 사람도) */
     follow(first = false) { const h = this.list[0]; if (!h || h.me) { if (this.phase !== "join") this.push(); return; } if (h.pick) { this.pick = h.pick; this.take(h.cup); } if (h.tm) this.tm = new Map(h.tm); if (h.on) { this.begin(h.on, first); if (this.round && h.on.go === true && this.round.r === h.on.r) this.go(); } }
     /* 팀 나누기는 방장이 한다. 새로 온 사람은 사람이 적은 팀으로. mix: 처음부터 다시 섞는다 */
     split(mix = false) {
-      const T = this.pick[2], L = this.list, old = mix ? new Map() : this.tm, now = new Map(), n = Array(T).fill(0); if (!T) return; if (mix) for (let i = L.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; }
+      const T = this.T0, L = this.list, old = mix ? new Map() : this.tm, now = new Map(), n = Array(T).fill(0); if (!T) return; if (mix) for (let i = L.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; }
       L.forEach(p => { const t = old.get(p.id); if (t < T) { now.set(p.id, t); n[t]++; } }); L.forEach(p => { if (!now.has(p.id)) { const t = n.indexOf(Math.min(...n)); now.set(p.id, t); n[t]++; } }); if (!mix) old.forEach((v, k) => { if (!now.has(k) && v < T && !this.byes.has(k) && now.size < MAX * 2) now.set(k, v); }); /* 끊긴 사람은 돌아올 자리를 둔다 */ this.tm = now;
     }
     /* 방장이 알려 준 컵을 따라간다. 늦게 온 옛 소식으로 끝난 판이 지워지지는 않게 */
     take(c) { const C = this.cup, r = this.round; if (!c) { if (!(r && r.st !== "end" && r.cup)) this.cup = null; } else if (!C || C.id !== c.id || c.P.length >= C.P.length) this.cup = c; }
     get mid() { return !!this.cup && this.cup.P.length > 0 && this.cup.P.length < 3; } /* 컵을 하던 중: 팀 수와 난이도는 못 바꾼다 */
-    setCup(on) { if (!this.free) return; const C = this.cup; this.cup = on ? deal(C ? C.gs : [], this.list.filter(p => !p.off).length) : null; this.push(); this.say("change"); }
+    setCup(on) { if (!this.free) return; const C = this.cup, was = this.T0; this.cup = on ? deal(C ? C.gs : [], this.list.filter(p => !p.off).length) : null; if (this.T0 !== was) this.split(true); this.push(); this.say("change"); }
     /* 컵 시작 전에 게임 하나만 바꾸기 */
     recup(i) { const C = this.cup; if (!this.free || !C || C.P.length || !(i in C.gs)) return; const rest = SHORT.filter(g => !C.gs.includes(g)), now = SHORT.indexOf(C.gs[i]), g = rest.find(k => SHORT.indexOf(k) > now) || rest[0]; this.cup = { ...C, gs: C.gs.map((k, n) => n === i ? g : k) }; this.push(); this.say("change"); }
     /* 컵 순위: 지금 방에 있는 사람(팀)만. s: 모은 점수, add: 방금 판에서 딴 점수, a: 판마다 */
@@ -133,9 +135,9 @@
       return all.map(p => { const a = val(p.id); return { ...p, a, add: a.length ? a[a.length - 1] : 0, s: a.reduce((x, y) => x + y, 0) }; }).sort((a, b) => b.s - a.s).map((p, i) => { if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; });
     }
     get free() { return this.host && !(this.round && this.round.st !== "end"); }
-    shuffle() { if (!this.free || !this.pick[2] || this.mid) return; this.split(true); this.push(); this.say("change"); }
-    swap(k) { if (!this.free || !this.pick[2] || !this.tm.has(k)) return; this.tm.set(k, (this.tm.get(k) + 1) % this.pick[2]); this.push(); this.say("change"); }
-    set(g, lv, T = this.pick[2], map = this.pick[3]) { if (!this.host || this.mid || this.round && this.round.st !== "end" || !GAMES.includes(g) || !LEVELS.includes(lv)) return; const was = this.pick[2]; this.pick = [g, lv, sides(T), num(map, 0, MAPS)]; /* 넷째는 카트의 맵: 0 아무거나, 1부터 맵 차례 */ if (this.pick[2] !== was) this.split(true); this.push(); this.say("change"); }
+    shuffle() { if (!this.free || !this.T0 || this.mid) return; this.split(true); this.push(); this.say("change"); }
+    swap(k) { if (!this.free || !this.T0 || !this.tm.has(k)) return; this.tm.set(k, (this.tm.get(k) + 1) % this.T0); this.push(); this.say("change"); }
+    set(g, lv, T = this.pick[2], map = this.pick[3]) { if (!this.host || this.mid || this.round && this.round.st !== "end" || !GAMES.includes(g) || !LEVELS.includes(lv)) return; const was = this.T0, had = new Map(this.tm); this.pick = [g, lv, sides(T), num(map, 0, MAPS)]; /* 넷째는 카트의 맵: 0 아무거나, 1부터 맵 차례 */ if (this.T0 !== was) { const K = this.kept; if (DUO.includes(g)) this.kept = [was, had]; if (K && !DUO.includes(g) && K[0] === this.T0) { this.tm = K[1]; this.split(); } else this.split(true); } /* 발리볼에 다녀와도 짜 놓은 팀은 그대로 */ this.push(); this.say("change"); }
     look2(me) { Object.assign(this.me, me); clearTimeout(this.dress); this.dress = setTimeout(() => { if (!this.shut) this.push(); }, 500); /* 얼굴을 여러 번 눌러도 한 번만 */ this.say("change"); }
 
     /* 한 판: 방장이 부르면 모두 게임을 켜고, 다 켜지면 같이 시작한다 */
@@ -171,8 +173,8 @@
     board() { const r = this.round; if (!r) return []; let rank = 0, last = null; return [...r.S].map(([k, s]) => ({ id: k, nick: s.nick, kid: s.kid, face: s.face, s: s.v, d: s.d, p: s.p, team: r.tm ? r.tm.get(k) : undefined, out: r.st === "end" ? s.o : this.left0(k, s), me: k === this.id })).sort((a, b) => a.out - b.out || b.s - a.s).map((p, i) => { if (p.out) return { ...p, rank: 0 }; if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; }); }
     /* 팀 순위. 팀 점수는 팀원 점수의 합. 팀마다 사람 수가 다르면 평균으로 겨룬다. 나간 사람이 그때까지 딴 점수는 남는다(남은 팀원이 억울하지 않게) */
     teams() {
-      const r = this.round; if (!r || !r.tm) return null; const G = new Map(); this.board().forEach(p => { if (!G.has(p.team)) G.set(p.team, []); G.get(p.team).push(p); }); const even = r.g === "spot" || new Set([...G.values()].map(L => L.length)).size < 2; /* 틀린그림은 팀이 함께 찾아서 나눌 점수가 정해져 있다: 사람 수가 달라도 합 */ let rank = 0, last = null;
-      return [...G].map(([t, L]) => { const sum = L.reduce((a, p) => a + p.s, 0); return { id: "t" + t, team: t, nick: TEAMS[t] + "팀", kid: L[0].kid, face: L[0].face, L, s: even ? sum : Math.round(sum / L.length), even, d: L.every(p => p.d || p.out), out: L.every(p => p.out), me: L.some(p => p.me) }; }).sort((a, b) => a.out - b.out || b.s - a.s || a.team - b.team).map((p, i) => { if (p.out) return { ...p, rank: 0 }; if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; });
+      const r = this.round; if (!r || !r.tm) return null; const G = new Map(); this.board().forEach(p => { if (!G.has(p.team)) G.set(p.team, []); G.get(p.team).push(p); }); const one = DUO.includes(r.g), even = one || r.g === "spot" || new Set([...G.values()].map(L => L.length)).size < 2; /* 틀린그림은 팀이 함께 찾아서 나눌 점수가 정해져 있다: 사람 수가 달라도 합 */ let rank = 0, last = null;
+      return [...G].map(([t, L]) => { const sum = one ? Math.max(...L.map(p => p.s)) /* 팀이 함께 딴 점수라 더하지 않는다 */ : L.reduce((a, p) => a + p.s, 0); return { id: "t" + t, team: t, nick: TEAMS[t] + "팀", kid: L[0].kid, face: L[0].face, L, s: even ? sum : Math.round(sum / L.length), even, d: L.every(p => p.d || p.out), out: L.every(p => p.out), me: L.some(p => p.me) }; }).sort((a, b) => a.out - b.out || b.s - a.s || a.team - b.team).map((p, i) => { if (p.out) return { ...p, rank: 0 }; if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; });
     }
     /* 팀이 함께 찾는 틀린그림: 찾은 곳을 우리 팀에게 바로 알린다. k: hit(찾음), cut(헛손질로 줄어든 시간), go(다음 그림으로). n: 몇 번째 그림, i: 찾은 곳, f: 지금까지 찾은 곳 모두(소식이 하나 빠져도 다음 소식으로 맞춰진다) */
     get co() { const r = this.round; return !!r && r.g === "spot" && !!r.tm && r.mine; }
@@ -250,5 +252,5 @@
     stop(why) { if (this.shut) return; if (this.phase !== "join") this.wire.cast("bye", { i: this.id }); clearInterval(this.timer); clearTimeout(this.peep); this.wire.close(); if (this.hall) { this.hall.close(); this.hall = null; } if (why) this.say(why); this.shut = true; }
     wake() { if (this.wire.wake) this.wire.wake(); }
   }
-  root.BTL = { MAX, SAY, TEAMS, line, secret, GAMES, LEVELS, LONG, SHORT, BEST, NEED, ALONE, LIVE, PTS, OPEN, READ, WAIT, GRACE, QUIET, COUNT, long, every, Wire, Room, code: () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000) };
+  root.BTL = { MAX, SAY, TEAMS, line, secret, GAMES, LEVELS, LONG, SHORT, BEST, NEED, ALONE, DUO, LIVE, PTS, OPEN, READ, WAIT, GRACE, QUIET, COUNT, long, every, Wire, Room, code: () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000) };
 })(typeof window !== "undefined" ? window : globalThis);

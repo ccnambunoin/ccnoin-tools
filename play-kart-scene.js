@@ -168,5 +168,6 @@ window.KSCENE = (K, { P, rr, ci, word, sheet, LN, TAU, clamp }) => {
   const get = k => { if (k.startsWith("say:")) return say(k.slice(4)); if (k.startsWith("sign:")) return sign(k.slice(5)); return null; }, tall = k => k.startsWith("say:") ? 1.35 : k.startsWith("sign:") ? 3 : A[k][0];
   const SC = { Z, A, get, tall, plant, hills, gate, GATE, moon, cloud, glow, mote, AIR, soft, flower, cel, DECO, ROW, SIGN, TALK, HX, HI, EXTRA, G, bit };
   if (window.KSCENE2) KSCENE2(K, SC, { P, rr, ci, word, sheet, LN, TAU, clamp, cel, soft, dots, bow, flower, tree, bush, shop, stall, heap, steam, tower, maple });
+  if (window.KSCENE3) KSCENE3(K, SC, { P, rr, ci, word, LN, TAU, cel, soft, dots, bow, flower, tree, bush, stall, heap, steam });
   return SC;
 };

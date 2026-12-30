@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=15">
+<link rel="stylesheet" href="play.css?v=16">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}
 /* 관전: 끝 화면을 걷어 내고 하는 사람의 화면을 통째로 보여 준다 */
@@ -22,12 +22,12 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 떨어지는 일감을 좌우로 피하는 화면. 왼쪽, 오른쪽 방향키로 움직입니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로 끌어서 피해!</p></div>
-<script src="play-sound.js?v=12"></script>
-<script src="play.js?v=19"></script>
-<script src="play-rank.js?v=21"></script>
-<script src="play-art.js?v=13"></script>
+<script src="play-sound.js?v=13"></script>
+<script src="play.js?v=20"></script>
+<script src="play-rank.js?v=22"></script>
+<script src="play-art.js?v=14"></script>
 <script src="play-crowd.js?v=9"></script>
-<script src="play-dodge-core.js?v=10"></script>
+<script src="play-dodge-core.js?v=11"></script>
 <script src="play-dodge-scene.js?v=7"></script>
 <script>
 (() => {
@@ -52,7 +52,7 @@
   const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (!game || flow && flow.state !== "play" && flow.state !== "pause" && !game.n) { W = D.wide(w, h); if (game) { game.W = W; game.px = W / 2; } } scale = Math.max(.2, Math.min(w / W, h / D.H, 2.6)); dpr = Math.min(2, window.devicePixelRatio || 1); ox = (w - W * scale) / 2; oy = h - D.H * scale; view = { x0: -ox / scale, x1: (w - ox) / scale, y0: -oy / scale, y1: D.H }; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; hint(); draw(performance.now()); PLAY.foot = (D.H - D.GROUND) * scale; PLAY.roof = oy + D.TOP * scale; if (PLAY.replace) PLAY.replace(); };
   PLAY.board = () => { const c = stage.clientWidth / 2, e = (W / 2 + 16) * scale; return [c - e, 0, c + e, stage.clientHeight]; };
   const coarse = () => matchMedia("(pointer:coarse)").matches, hint = s => { if (s) tip = s; $("#tip").textContent = coarse() && scale < .62 && innerWidth > innerHeight && !(game && game.t > 4) ? "휴대폰을 세우면 더 크게 보인다!" : tip; };
-  const bubble = (it, t) => { const w = it.w, h = it.h + 4, ring = it.text.startsWith("따르"), loud = /!!|호통|들어와/.test(it.text) || ring; g.save(); g.translate(it.x + (ring ? Math.sin(t / 22) * 2 : 0), it.y); g.rotate(ring ? Math.sin(t / 35) * .02 : 0); if (it.red) { /* 빠르다는 표시: 위로 바람줄 */ g.lineCap = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(227,48,27,.55)"; [-.3, 0, .3].forEach((k, i) => { g.beginPath(); g.moveTo(w * k, -h / 2 - 7); g.lineTo(w * k, -h / 2 - (i === 1 ? 32 : 20)); g.stroke(); }); } g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, [15, 15, 15, 3]); g.fillStyle = it.red ? "#e3301b" : it.long ? "#ffe58a" : loud ? "#ffe3dc" : "#fff"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); g.fillStyle = it.red ? "#fff" : loud && !it.long ? "#c4260f" : LN; g.font = `15px ${FONT}`; g.textAlign = "center"; g.fillText(it.text, 0, 5.5, w - 14); g.restore(); };
+  const bubble = (it, t) => { const w = it.w, h = it.h + 4, ring = it.text.startsWith("따르"), loud = /!!|호통|들어와/.test(it.text) || ring; g.save(); g.translate(it.x + (ring ? Math.sin(t / 22) * 2 : 0), it.y); g.rotate(ring ? Math.sin(t / 35) * .02 : 0); if (it.red) { /* 빠르다는 표시: 위로 바람줄 */ g.lineCap = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(227,48,27,.55)"; [-.3, 0, .3].forEach((k, i) => { g.beginPath(); g.moveTo(w * k, -h / 2 - 7); g.lineTo(w * k, -h / 2 - (i === 1 ? 32 : 20)); g.stroke(); }); } g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, [15, 15, 15, 3]); g.fillStyle = it.red ? "#e3301b" : it.text.startsWith("결재하려면") ? "#ff9a2e" : it.long ? "#ffe58a" : loud ? "#ffe3dc" : "#fff"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); g.fillStyle = it.red ? "#fff" : loud && !it.long ? "#c4260f" : LN; g.font = `15px ${FONT}`; g.textAlign = "center"; g.fillText(it.text, 0, 5.5, w - 14); g.restore(); };
   /* 큰 알림: 벽 간판과 겹쳐도 읽히게 흰 판에 쓰고, 떨어지는 것보다 뒤에 그린다 */
   const news = t => fx.forEach(f => { const q = (t - f.t) / f.ms; if (!f.big || q < 0 || q >= 1) return; const s = q < .08 ? 1.3 - q / .08 * .3 : 1, n = f.size || 32, m = (v, z, font) => { g.font = `${z}px ${font}`; return g.measureText(v).width; }, w = Math.max(m(f.s, n, C.T), f.sub ? m(f.sub, 18, FONT) : 0) + 40, h = (f.sub ? n + 42 : n + 20) + (f.lv ? 24 : 0), z = Math.min(1, (W - 20) / w); g.save(); g.globalAlpha = q < .7 ? 1 : (1 - q) / .3; g.translate(W / 2 + (f.lv === 5 && !C.still() ? Math.sin(t / 16) * 3 : 0), f.y); g.scale(s * z, s * z); g.fillStyle = "#fffdf6"; g.strokeStyle = LN; g.lineWidth = 3; g.beginPath(); g.roundRect(-w / 2, -n - 4, w, h, 18); g.fill(); g.stroke(); text(f.s, 0, 0, n, f.c, C.T); if (f.sub) text(f.sub, 0, 27, 18, LN); if (f.lv) C.speed(g, 0, 47, f.lv, 1.05); g.restore(); });
   const text = (s, x, y, size, c, font = FONT) => { g.font = `${size}px ${font}`; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = size * .34; g.strokeStyle = "#fff"; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
