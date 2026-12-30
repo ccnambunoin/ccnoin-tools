@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>그림 맞히기! | 쉬는 시간 게임</title>
+<title>캐치마인드! | 쉬는 시간 게임</title>
 <meta name="theme-color" content="#7ccbd6">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=14">
+<link rel="stylesheet" href="play.css?v=15">
 <style>
 .stage{display:grid;place-items:stretch;gap:8px;padding:8px;background:#dff4f6;grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr)}.stage *{-webkit-tap-highlight-color:transparent}.gh .time.hot{color:var(--hot)}
 #ask{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;min-height:52px;text-align:center}#ask b{font:400 2rem/1.1 var(--title);color:#1f7a3d}#ask span{font-size:1.125rem}#ask .box0{display:flex;gap:5px}#ask .box0 i{display:grid;place-items:center;width:40px;height:44px;border:3px solid var(--ln);border-radius:11px;background:#fff;font:400 1.5rem/1 var(--title);font-style:normal}#ask .box0 i.sp{width:10px;border:0;background:none}#ask .box0.lg i{width:31px;height:38px;font-size:1.1875rem;border-radius:9px}#ask .box0 i.on{background:#ffe14d}
@@ -41,10 +41,10 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><div id="ask" aria-live="polite"></div><div id="pad"><canvas id="cv" width="800" height="600" aria-label="그림판"></canvas></div><section id="act"></section><ul id="pl"></ul><div id="yell" aria-hidden="true"></div></main>
 <div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip" aria-live="polite">붓을 들어라!</p></div>
-<script src="play-sound.js?v=10"></script>
-<script src="play.js?v=17"></script>
-<script src="play-rank.js?v=18"></script>
-<script src="play-art.js?v=11"></script>
+<script src="play-sound.js?v=11"></script>
+<script src="play.js?v=18"></script>
+<script src="play-rank.js?v=19"></script>
+<script src="play-art.js?v=12"></script>
 <script src="play-party-core.js?v=1"></script>
 <script src="play-draw-core.js?v=1"></script>
 <script>
@@ -131,7 +131,7 @@
   const finish = () => { if (flow.state !== "play") return; clearInterval(beat); timers.forEach(clearTimeout); const s = game.st, of = k => game.P.map(p => [p.id, p[k] || 0]); if (duel.tag) duel.tag([[theme()[1], of("best")], ["번개 눈", of("quick")], ["추상화 거장", of("odd")], ["눈썰미 대장", of("hits")]]); flow.end({ score: game.score, title: s.fan ? `${josa(theme()[1], "이", "")}다!` : s.first > 1 ? "눈썰미 대장이다!" : s.hit ? "그림 좀 볼 줄 안다!" : "예술은 어렵다!", bad: !game.score, mood: s.fan ? "별눈" : s.hit ? "의기양양" : "머쓱", say: s.fan ? any(["미술관에서 연락 올 듯!", "내 그림 어때?", "액자 하나 주문이요!", "손이 저절로 움직였다!"]) : s.hit ? any(["점 하나만 봐도 안다!", "척 보면 척이지!", "선 하나로 알아봤다!", "내 눈은 현미경!"]) : any([s.miss ? `그게 ${josa(s.miss, "이었", "였")}다고?` : "예술은 어려워!", "눈 비비고 다시!"]), lines: [`그림 ${s.hit}개 맞힘`] }); };
   const step = () => { if (flow.state !== "play" || !game) return; const g = game, t = now(); g.tick(t); if (over && t > over) { finish(); return; } if (!g.k || g.over) return; const l = g.left(t), s = Math.ceil(l / 1000), e = $("#time"); put(e, String(s)); e.classList.toggle("hot", s < 6 && g.k === "draw"); $("#bar").style.transform = `scaleX(${Math.min(1, l / g.len)})`; if (g.k === "draw") { if (!g.mine) top(); if (window.SND) SND.heat(1 - l / g.len); if (s < 6 && s > 0 && s < last) PLAY.sound("tick"); } last = s; put($("#score"), `${PLAY.n(g.score)}점`); };
   const flow = PLAY.flow({
-    id: "draw", title: "그림 맞히기!", away: true, get kids() { return PLAY.KID; },
+    id: "draw", title: "캐치마인드!", away: true, get kids() { return PLAY.KID; },
     how: lv => ["한 명이 그리고 나머지가 맞힌다!", "빨리 맞힐수록 점수가 크다!", "그린 사람도 많이 맞힐수록 점수!", lv === "easy" ? "쉬운 그림이다! <b>초성도 나온다!</b>" : lv === "hard" ? "속담까지 나온다! <b>글자는 쓰면 반칙!</b>" : "글자나 숫자를 쓰면 <b>반칙!</b>"],
     prepare(lv) { clearInterval(beat); timers.forEach(clearTimeout); timers = []; over = 0; view = ""; S = []; V = []; Q = []; if (hall) { hall.remove(); hall = null; } game = new D.Draw({ P: duel.all().map(p => ({ id: p.id, nick: p.nick, kid: p.kid, me: !!p.me })), lv, seed: PLAY.seed(), now: now(), send: o => duel.cue(o), say, slow: () => duel.slow() }); api.game = game; build(); veil(""); redraw(); act.innerHTML = ""; html($("#ask"), ""); },
     start() { const t = now(); game.t = game.t0 = t; game.end = t + 2400; early.splice(0).forEach(mate); clearInterval(beat); beat = setInterval(step, 100); step(); }, pause() { clearInterval(beat); }, resume() { beat = setInterval(step, 100); }, stop() { clearInterval(beat); }

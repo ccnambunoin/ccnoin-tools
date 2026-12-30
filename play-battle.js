@@ -3,7 +3,7 @@
   게임 쪽(play.js)은 window.BATTLE 을 보고 같은 문제를 받고, 점수를 여기로 알려 줍니다.
 */
 (() => {
-  const P = Object.create(PLAY), R = RANK, B = BTL, $ = s => document.querySelector(s), any = P.any, esc = R.esc, NAME = Object.fromEntries(R.ALL), LONG = { dodge: "끝까지 버티기!", spot: "2분 30초", doze: "45초", pass: "1분", lunch: "끝까지 쌓기!", bung: "50초", bus: "1분", box: "45초", kart: "1분 30초", bomb: "2분쯤", liar: "4분쯤", draw: "4분쯤" };
+  const P = Object.create(PLAY), R = RANK, B = BTL, $ = s => document.querySelector(s), any = P.any, esc = R.esc, NAME = Object.fromEntries(R.ALL), LONG = { dodge: "끝까지 버티기!", spot: "2분 30초", doze: "45초", pass: "1분", lunch: "끝까지 쌓기!", bung: "50초", bus: "1분", box: "45초", kart: "1분 30초", liar: "4분쯤", draw: "4분쯤" };
   const FACES = ["웃음", "별눈", "메롱", "의기양양", "윙크", "신남", "사랑", "냠냠", "결심", "썩소", "버럭", "콧노래"], kept = P.read("battle"), me = kept && typeof kept === "object" ? { nick: String(kept.nick || ""), kid: kept.kid, face: kept.face } : { nick: "", kid: any(P.KID), face: any(FACES) };
   if (!P.KID.includes(me.kid)) me.kid = "dia"; if (!FACES.includes(me.face)) me.face = "웃음"; if (!me.nick) me.nick = R.nick();
   const keep = () => P.write("battle", { nick: me.nick, kid: me.kid, face: me.face });
@@ -105,7 +105,7 @@
   const load = r => {
     fold(true); shut(); P.uncover(); asked = false; seen = null; dud = ""; let twice = false; if (!r.mine) { draw(); return; } const mine = room;
     window.BATTLE = { seed: r.seed, lv: r.lv, kid: me.kid, board: () => room ? room.teams() || room.board() : [], all: () => room ? room.board() : [], co: room.co, cup: r.cup ? `세 판 컵 ${KTH[r.k]}${r.k > 1 ? ", 점수 두 배!" : ""}` : "", crew: r.tm ? r.who.filter(k => r.tm.get(k) === r.tm.get(room.id)).length : 1, tell: o => mine.mate(o), pos: (a, e) => mine.pos(a, e), look: k => mine.look(k), eyes: () => mine.watched, view: o => mine.view(o), cue: o => mine.cue(o), chat: t => mine.chat(t), slow: () => mine.busy, score: v => mine.score(v), done: v => { mine.score(v, true); dock(); }, tag: A => title0(r.r, A), quit: ask };
-    const f = frame = document.createElement("iframe"); f.title = NAME[r.g]; f.allow = "autoplay"; f.src = `play-${r.g}.html?battle&lv=${r.lv}&v=1241`; document.body.classList.add("playing"); $("#game").hidden = false; $("#game").append(f); P.sound("go");
+    const f = frame = document.createElement("iframe"); f.title = NAME[r.g]; f.allow = "autoplay"; f.src = `play-${r.g}.html?battle&lv=${r.lv}&v=1242`; document.body.classList.add("playing"); $("#game").hidden = false; $("#game").append(f); P.sound("go");
     f.addEventListener("load", async () => { try { await Promise.race([f.contentDocument.fonts.ready, new Promise(ok => setTimeout(ok, 2500))]); } catch { /* 글씨체는 없어도 된다 */ } if (frame !== f) return; if (!inner() || !inner().go) { /* 게임을 못 받아 왔다: 한 번 더 불러 보고, 그래도 안 되면 0점으로 끝내서 모두가 기다리지 않게 한다 */ if (!twice) { twice = true; f.src += "&again"; return; } dud = r.r; mine.ready(); shut(); draw(); sorry("게임을 못 켰다!", "인터넷이 잠깐 끊겼나 봐요. 이번 판은 쉬고 다음 판에 같이 해요."); if (r.st === "play") mine.score(0, true); return; } boot = true; mine.ready(); if (want) run(); });
   };
   const run = () => { inner().go(); if (!asked) frame.contentWindow.focus(); };

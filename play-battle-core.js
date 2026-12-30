@@ -8,9 +8,9 @@
   const MAX = 8, GRACE = 6000, QUIET = 20000, READ = 4500, WAIT = 11000, COUNT = 2400;
   /* MAX: 한 방에 많아야. GRACE: 끊겨도 이만큼은 기다려 준다. QUIET: 이만큼 소식이 없으면 나간 것으로 본다. READ: 설명 읽을 시간. WAIT: 늦게 켜지는 사람을 이만큼까지 기다린다. COUNT: 3, 2, 1 */
   /* 한 판이 길어도 이만큼(초). 지나면 그때 점수로 끝낸다 */
-  const LONG = { box: 63, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 300 /* 떨어뜨릴 때까지. 길어도 5분 */, bung: 66, bus: 76, kart: 135, bomb: 290, liar: 330, draw: 400 }, MAPS = 4 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
-  /* LIVE: 다 같이 한 판을 하는 게임(폭탄, 라이어, 그림 맞히기). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다 */
-  const LIVE = ["bomb", "liar", "draw"], PLAIN = ["kart", ...LIVE], NEED = { liar: 3, draw: 3 }, ALONE = ["liar", "draw"];
+  const LONG = { box: 63, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 300 /* 떨어뜨릴 때까지. 길어도 5분 */, bung: 66, bus: 76, kart: 135, liar: 330, draw: 400 }, MAPS = 4 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
+  /* LIVE: 다 같이 한 판을 하는 게임(라이어, 캐치마인드). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다 */
+  const LIVE = ["liar", "draw"], PLAIN = ["kart", ...LIVE], NEED = { liar: 3, draw: 3 }, ALONE = ["liar", "draw"];
   /* 방 하나가 1초에 서버에 지우는 짐(보낸 것 + 받는 사람마다 하나). 무료 서버는 모든 방을 더해 1초에 100까지다. FAIR: 이만큼이 넘으면 모든 방이 같은 비율로 띄엄띄엄 보낸다 */
   const FAIR = 72, weigh = (g, n) => Math.round(g === "kart" ? n < 3 ? 20 : 43 : g === "draw" ? 3 * n : LIVE.includes(g) ? 1.6 * n : n < 4 ? 2 * n * n : n < 5 ? 16 : .68 * n * n);
   const long = (g, lv) => (typeof LONG[g] === "number" ? LONG[g] : LONG[g][lv]) * 1000;

@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=14">
+<link rel="stylesheet" href="play.css?v=15">
 <style>
 /* 게임 고르는 화면. 카드마다 그 게임의 색과 그 게임에 실제로 나오는 장면을 씁니다 */
 body.look{background:var(--mat)}
@@ -41,7 +41,9 @@ main.wrap{padding-top:28px!important;padding-bottom:44px}
 .cup{display:flex;align-items:center;gap:4px 14px;margin:0 0 26px;padding:6px 20px 6px 10px;background:#ffe14d;border:4px solid var(--ln);border-radius:26px;box-shadow:0 7px 0 var(--ln);color:var(--ink);text-decoration:none;transition:transform .12s,box-shadow .12s}.cup:hover{transform:translateY(-3px);box-shadow:0 10px 0 var(--ln)}.cup:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ln)}.cup:focus-visible{outline:4px solid var(--hot);outline-offset:5px}.cup .fc{--s:96px}.cup span{display:grid;gap:2px;min-width:0}.cup b{font:400 1.375rem/1.25 var(--title);text-wrap:balance}.cup small{font-size:1.0625rem;line-height:1.35}
 .cup.vs{background:#f4745b}.cup+.cup{margin-top:-6px}@media (min-width:901px){.cup{width:calc(50% - 12px);float:left}.cup.vs{float:right;margin-top:0}.games{clear:both}}
 .memo{margin:30px 0 0;color:var(--soft);max-width:44em}
-/* 세 칸씩 놓고 하나가 남으면 맨 앞(새 게임)을 넓게 */
+/* 세 칸씩 놓고, 둘이 남으면 맨 뒤 둘(팀게임)이 반씩, 하나가 남으면 맨 앞을 넓게 */
+@media (min-width:621px){.games{grid-template-columns:repeat(6,minmax(0,1fr))}.games li{grid-column:span 2}.games li:nth-child(3n+1):nth-last-child(2),.games li:nth-child(3n+2):last-child{grid-column:span 3}.games li:nth-child(3n+1):nth-last-child(2) a>svg,.games li:nth-child(3n+2):last-child a>svg{aspect-ratio:1.6}}
+@media (min-width:901px){.games li:nth-child(3n+1):nth-last-child(2) a,.games li:nth-child(3n+2):last-child a{grid-template:auto/50% minmax(0,1fr)}.games li:nth-child(3n+1):nth-last-child(2) a>svg,.games li:nth-child(3n+2):last-child a>svg{height:100%;aspect-ratio:34/23;border-bottom:0;border-right:4px solid var(--ln)}.games li:nth-child(3n+1):nth-last-child(2) div,.games li:nth-child(3n+2):last-child div{padding:16px 20px}.games li:nth-child(3n+1):nth-last-child(2) .new,.games li:nth-child(3n+2):last-child .new{display:block;width:fit-content;margin:5px 0 2px}}
 @media (min-width:901px){.games li:first-child:nth-last-child(3n+1){grid-column:1/-1}.games li:first-child:nth-last-child(3n+1) a{grid-template:auto/max-content minmax(0,1fr)}.games li:first-child:nth-last-child(3n+1) a>svg{height:clamp(240px,25vw,310px);width:auto;aspect-ratio:34/23;border-bottom:0;border-right:4px solid var(--ln)}.games li:first-child:nth-last-child(3n+1) div{justify-content:center;padding:20px 32px}.games li:first-child:nth-last-child(3n+1) h2{font-size:2.5rem}.games li:first-child:nth-last-child(3n+1) p{font-size:1.25rem;margin-bottom:22px}.games li:first-child:nth-last-child(3n+1) .ft{margin-top:0}}
 @media (max-width:900px){.games{gap:20px 14px}.games a{border-width:3px;border-radius:20px}.games a>svg{border-bottom-width:3px}.games div{padding:9px 11px 11px}.games h2{font-size:clamp(1.1875rem,5.4vw,1.625rem)}.games p{font-size:1rem;margin-bottom:7px}}
 /* 휴대폰은 두 칸씩. 하나가 남으면 맨 앞을 넓게 */
@@ -62,9 +64,9 @@ main.wrap{padding-top:28px!important;padding-bottom:44px}
   <ul class="games" id="games"></ul>
   <p class="memo" id="memo">점수는 이 기기에 저장돼요.</p>
 </main>
-<script src="play.js?v=17"></script>
-<script src="play-rank.js?v=18"></script>
-<script src="play-art.js?v=11"></script>
+<script src="play.js?v=18"></script>
+<script src="play-rank.js?v=19"></script>
+<script src="play-art.js?v=12"></script>
 <script>
 (() => {
   const G = ART, $ = s => document.querySelector(s);
