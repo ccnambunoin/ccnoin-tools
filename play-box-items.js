@@ -1,4 +1,4 @@
-/* 택배 뜯어라!: 상자에서 나오는 물건. [이름, 한마디, 그림(64x64), 소리]. any 아무 상자나, rare 황금 상자, tiny 커다란 상자와 상자 속 상자(큰 상자에 아주 작은 것 하나). 차례를 바꾸면 모은 물건이 뒤바뀌니 새 물건은 각 묶음의 끝에 넣는다 */
+/* 택배 뜯어라!: 상자에서 나오는 물건. [이름, 한마디, 그림(64x64), 소리]. any 아무 상자나, rare 황금 상자, tiny 커다란 상자와 상자 속 상자(큰 상자에 아주 작은 것 하나). */
 window.LOOT = (() => {
   const dot = (d, w = 5) => `<path d="${d}" stroke-width="${w}"/>`;
   const any = [
@@ -47,7 +47,7 @@ window.LOOT = (() => {
     ["볼펜 뚜껑", "볼펜은 어디 갔어?", `<path d="M37 21h6v16"/><path d="M25 19h12v25q-6 5-12 0z" fill="#4b8fe0"/>`],
     ["지우개 반쪽", "반쪽은 누가 썼어?", `<path d="M18 36l15-13 14 9-15 14z" fill="#fff"/><path d="M26 29l14 10-8 7-14-10z" fill="#4b8fe0"/>`]
   ];
-  const pools = { any, rare, tiny }, list = [], at = {}; for (const k of ["any", "rare", "tiny"]) at[k] = pools[k].map((x, i) => { list.push({ id: k[0] + i, pool: k, name: x[0], line: x[1], art: x[2], snd: x[3] || "" }); return list.length - 1; });
+  const pools = { any, rare, tiny }, list = [], at = {}; for (const k of ["any", "rare", "tiny"]) at[k] = pools[k].map(x => { list.push({ pool: k, name: x[0], line: x[1], art: x[2], snd: x[3] || "" }); return list.length - 1; });
   const svg = (it, extra = "") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" ${extra}><g fill="none" stroke="#4a2c17" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${it.art}</g></svg>`;
   return { list, at, svg };
 })();
