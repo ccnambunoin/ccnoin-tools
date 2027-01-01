@@ -10,14 +10,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src wss://emlhxudunuceelbcxzlt.supabase.co; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=16">
+<link rel="stylesheet" href="play.css?v=17">
 <style>
 /* 배틀 한판: 문 앞(별명, 방 만들기, 번호로 들어가기) → 대기실(번호, 사람들, 게임 고르기) → 게임(틀 안) → 시상대 */
 body.look{min-height:100vh;min-height:100dvh;background:var(--mat)}[hidden]{display:none!important}
 .hi{position:relative;overflow:hidden;background:var(--sky);border-bottom:4px solid var(--ln)}
 .hi::before{content:"";position:absolute;left:50%;top:60%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(var(--ray) 0 8.85deg,transparent 9deg 17.85deg,var(--ray) 18deg)}
 .hi .wrap{position:relative;padding-top:14px;display:grid;justify-items:center;text-align:center}
-.hi nav{justify-self:stretch;display:flex;justify-content:space-between;gap:10px}.hi nav .btn{min-height:46px;padding:4px 16px;background:var(--page);font-size:1.0625rem}
+.hi nav{justify-self:stretch;display:flex;justify-content:space-between;gap:10px}.hi nav [data-fs]{margin-left:auto}.hi nav [data-fs][hidden]{display:none}@media (max-width:900px){.hi nav [data-fs]{display:none}}.hi nav .btn{min-height:46px;padding:4px 16px;background:var(--page);font-size:1.0625rem}
 #door .pt{font-size:clamp(2.75rem,10vw,4.5rem);margin:6px 0 12px}
 .hi p{margin:0;padding:5px 18px;background:#fff;border:3px solid var(--ln);border-radius:18px;font-size:1.125rem;line-height:1.35;text-wrap:balance}
 .hi .cast{margin:0 0 -18px}.hi .cast .fc{--s:clamp(104px,16vw,160px)}.hi .cast .mid{--s:clamp(140px,21vw,210px)}
@@ -124,7 +124,7 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 <body class="look g-battle">
 <div id="door">
   <header class="hi"><div class="wrap">
-    <nav aria-label="다른 화면"><a class="btn" href="play.html">게임 고르기</a><button class="btn" type="button" data-snd></button></nav>
+    <nav aria-label="다른 화면"><a class="btn" href="play.html">게임 고르기</a><button class="btn" type="button" data-fs hidden></button><button class="btn" type="button" data-snd></button></nav>
     <h1 class="pt">배틀 한판!</h1><p id="hi1">같은 게임, 동시 출발! 누가 이길까?</p>
     <div class="cast" id="cast" aria-hidden="true"></div>
   </div></header>
@@ -139,7 +139,7 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 </div>
 <div id="room" hidden>
   <header class="hi"><div class="wrap">
-    <nav aria-label="방"><button class="btn" type="button" id="leave">나가기</button><button class="btn" type="button" data-snd></button></nav>
+    <nav aria-label="방"><button class="btn" type="button" id="leave">나가기</button><button class="btn" type="button" data-fs hidden></button><button class="btn" type="button" data-snd></button></nav>
     <div class="num"><span>방 번호</span><ol id="code"></ol><button class="btn" type="button" id="copy">초대 글 복사</button></div>
   </div></header>
   <main class="wrap duo">
@@ -155,10 +155,10 @@ body.playing{overflow:hidden}body.playing #door,body.playing #room{display:none}
 <p id="ctoast" role="status" hidden></p>
 <p class="net" id="net" role="status" hidden>끊겼다! 다시 잇는 중…</p>
 <script src="play-sound.js?v=13"></script>
-<script src="play.js?v=22"></script>
+<script src="play.js?v=23"></script>
 <script src="play-rank.js?v=22"></script>
 <script src="play-art.js?v=14"></script>
 <script src="play-battle-core.js?v=21"></script>
-<script src="play-battle.js?v=23"></script>
+<script src="play-battle.js?v=24"></script>
 </body>
 </html>

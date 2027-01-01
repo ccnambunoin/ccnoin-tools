@@ -30,7 +30,7 @@
   if (gift && R.MANY.includes(gift)) $("#hi1").textContent = `${R.ALL.find(g => g[0] === gift)[1]} ${B.NEED[gift] ? "셋" : "둘"}이면 시작! 여덟까지!`;
   const q = new URLSearchParams(location.search).get("room"); if (/^\d{4}$/.test(q || "")) { /* 초대 글을 눌러서 온 사람: 들어가기가 먼저 */ $("#num").value = q; $(".ways").classList.add("inv"); $("#make").classList.remove("primary"); $("#enter").previousElementSibling.textContent = `별명 적고 ${q}번 방으로 입장!`; }
   const sound = () => document.querySelectorAll("[data-snd]").forEach(b => { b.textContent = P.read("sound") ? "소리 끄기" : "소리 켜기"; });
-  document.addEventListener("click", e => { if (e.target.closest("[data-snd]")) { P.soundToggle(); sound(); } }); sound();
+  document.addEventListener("click", e => { if (e.target.closest("[data-snd]")) { P.soundToggle(); sound(); } }); sound(); P.fullShow();
 
   /* 새로 고쳐도 방 번호가 남아 있게 주소에 적어 둔다 */
   const here = () => `${location.pathname}?room=${room.code}`;
@@ -107,7 +107,7 @@
   const load = r => {
     fold(true); shut(); P.uncover(); asked = false; seen = null; dud = ""; let twice = false; if (!r.mine) { draw(); return; } const mine = room;
     window.BATTLE = { seed: r.seed, lv: r.lv, kid: me.kid, board: () => room ? room.teams() || room.board() : [], all: () => room ? room.board() : [], co: room.co, cup: r.cup ? `세 판 컵 ${KTH[r.k]}${r.k > 1 ? ", 점수 두 배!" : ""}` : "", crew: r.tm ? r.who.filter(k => r.tm.get(k) === r.tm.get(room.id)).length : 1, tell: o => mine.mate(o), pos: (a, e) => mine.pos(a, e), look: k => mine.look(k), eyes: () => mine.watched, view: o => mine.view(o), cue: o => mine.cue(o), chat: t => mine.chat(t), emos: EMO, emo: n => mine.emo(n), slow: () => mine.busy, score: v => mine.score(v), done: v => { mine.score(v, true); dock(); }, tag: A => title0(r.r, A), quit: ask };
-    const f = frame = document.createElement("iframe"); f.title = NAME[r.g]; f.allow = "autoplay"; f.src = `play-${r.g}.html?battle&lv=${r.lv}&v=1249`; document.body.classList.add("playing"); $("#game").hidden = false; $("#game").append(f); P.sound("go"); dock();
+    const f = frame = document.createElement("iframe"); f.title = NAME[r.g]; f.allow = "autoplay; fullscreen"; f.src = `play-${r.g}.html?battle&lv=${r.lv}&v=1250`; document.body.classList.add("playing"); $("#game").hidden = false; $("#game").append(f); P.sound("go"); dock();
     f.addEventListener("load", async () => { try { await Promise.race([f.contentDocument.fonts.ready, new Promise(ok => setTimeout(ok, 2500))]); } catch { /* 글씨체는 없어도 된다 */ } if (frame !== f) return; if (!inner() || !inner().go) { /* 게임을 못 받아 왔다: 한 번 더 불러 보고, 그래도 안 되면 0점으로 끝내서 모두가 기다리지 않게 한다 */ if (!twice) { twice = true; f.src += "&again"; return; } dud = r.r; mine.ready(); shut(); draw(); sorry("게임을 못 켰다!", "인터넷이 잠깐 끊겼나 봐요. 이번 판은 쉬고 다음 판에 같이 해요."); if (r.st === "play") mine.score(0, true); return; } boot = true; mine.ready(); if (want) run(); });
   };
   const run = () => { inner().go(); if (!asked) frame.contentWindow.focus(); };
