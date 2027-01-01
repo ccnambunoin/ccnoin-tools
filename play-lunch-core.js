@@ -61,6 +61,11 @@
       if (this.fever > 0 && (this.fever -= DT) <= 0) { this.fever = 0; this.rice = 0; this.nextAt = Math.max(this.nextAt, this.floor + 2); this.tell("cool", { n: this.hotNow }); }
       if (this.calm > 0 && (this.calm -= DT) <= 0) { this.calm = 0; this.tell("again"); }
     }
+    /* 그릴 때만: 1/120초로 나누고 남은 자투리만큼 앞으로 옮겨 놓고, 돌려놓는 함수를 준다(화면이 120번보다 잦거나 어긋나도 떨려 보이지 않게) */
+    lead() {
+      const s = this.acc, c = this.cur; if (this.over || !c || !(s > 0)) return () => {}; const t = this.t, b = c.b, x = c.x, R = c.mid + c.span, L = c.mid - c.span; c.b += c.dir * this.pace(c) * s; if (c.b > R) c.b = 2 * R - c.b; else if (c.b < L) c.b = 2 * L - c.b; this.t = t + s; this.wave(c, this.t);
+      return () => { this.t = t; c.b = b; c.x = x; };
+    }
     run(sec) { this.acc += Math.min(.1, Math.max(0, sec)); while (this.acc >= DT && !this.over) { this.step(); this.acc -= DT; } }
     /* 한 층(1+1 은 두 층) 올리기 */
     put(x, w, c) { const n = c.kind === "twin" ? 2 : 1; for (let i = 0; i < n; i++) { this.boxes.push({ x, w, k: c.k + i * 7, kind: c.kind, hot: this.fever > 0 }); this.floor++; } if (c.kind === "clock") { this.calm = EASE; this.top.w = Math.max(this.top.w, Math.min(this.lv.w, this.top.w + WIDER)); } if (this.fever > 0) { this.hotNow += n; this.hot = Math.max(this.hot, this.hotNow); } const p = placeOf(this.floor); if (p > this.place) { this.place = p; const got = BONUS * (this.rush ? 2 : 1); this.score += got; this.tell("place", { i: p, got }); } else if (Math.floor(this.floor / 10) > Math.floor((this.floor - n) / 10)) { const got = BONUS * (this.rush ? 2 : 1); this.score += got; this.tell("ten", { n: Math.floor(this.floor / 10) * 10, got }); } const x2 = this.floor >= RUSH && this.floor % RUSH < 10; if (x2 !== this.rush) { this.rush = x2; this.tell(x2 ? "rush" : "calmed"); } return n; }

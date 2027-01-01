@@ -8,9 +8,9 @@
   const MAX = 8, GRACE = 6000, QUIET = 20000, READ = 4500, WAIT = 11000, COUNT = 2400;
   /* MAX: 한 방에 많아야. GRACE: 끊겨도 이만큼은 기다려 준다. QUIET: 이만큼 소식이 없으면 나간 것으로 본다. READ: 설명 읽을 시간. WAIT: 늦게 켜지는 사람을 이만큼까지 기다린다. COUNT: 3, 2, 1 */
   /* 한 판이 길어도 이만큼(초). 지나면 그때 점수로 끝낸다 */
-  const LONG = { box: 63, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 300 /* 떨어뜨릴 때까지. 길어도 5분 */, bung: 66, bus: 76, kart: 135, liar: 330, draw: 400, volley: 185 }, MAPS = 8 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
-  /* LIVE: 다 같이 한 판을 하는 게임(라이어, 기린 그림, 비치발리볼). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다. DUO: 늘 빨강과 파랑 두 팀(점수는 팀이 함께 쓴다) */
-  const LIVE = ["liar", "draw", "volley"], DUO = ["volley"], PLAIN = ["kart", ...LIVE], NEED = { liar: 3, draw: 3 }, ALONE = ["liar"];
+  const LONG = { box: 63, dodge: 300, spot: 195, doze: 61, pass: 102, lunch: 300 /* 떨어뜨릴 때까지. 길어도 5분 */, bung: 66, bus: 76, kart: 135, liar: 330, draw: 400, volley: 185, quiz: 395 }, MAPS = 8 /* 카트의 맵 수: play-kart-core.js 의 KART.MAPS 와 같게 */, SCOPE = 1023 /* 퀴즈의 문제 범위: 종목 열 개를 켜고 끈 것. 0은 전체 */, plus = (g, v) => num(v, 0, g === "kart" ? MAPS : g === "quiz" ? SCOPE : 0), GAMES = Object.keys(LONG), LEVELS = ["easy", "normal", "hard"];
+  /* LIVE: 다 같이 한 판을 하는 게임(라이어, 기린 그림, 비치발리볼, 퀴즈). 화면 그림 대신 그때그때 한 일만 주고받는다(cue). PLAIN: 상대 화면을 안 보내는 게임. NEED: 적어도 이만큼은 모여야 한다. ALONE: 팀을 안 나눈다. DUO: 늘 빨강과 파랑 두 팀(점수는 팀이 함께 쓴다) */
+  const LIVE = ["liar", "draw", "volley", "quiz"], DUO = ["volley"], PLAIN = ["kart", ...LIVE], NEED = { liar: 3, draw: 3 }, ALONE = ["liar"];
   /* 방 하나가 1초에 서버에 지우는 짐(보낸 것 + 받는 사람마다 하나). 무료 서버는 모든 방을 더해 1초에 100까지다. FAIR: 이만큼이 넘으면 모든 방이 같은 비율로 띄엄띄엄 보낸다 */
   const FAIR = 72, weigh = (g, n) => Math.round(g === "kart" ? n < 3 ? 20 : 43 : g === "draw" ? 3 * n : g === "volley" ? n < 3 ? 9 : n < 5 ? 20 : .92 * n * n : LIVE.includes(g) ? 1.6 * n : n < 4 ? 2 * n * n : n < 5 ? 16 : .68 * n * n);
   const long = (g, lv) => (typeof LONG[g] === "number" ? LONG[g] : LONG[g][lv]) * 1000;
@@ -81,7 +81,7 @@
     }
     say(k, ...a) { if (!this.shut && this.on[k]) this.on[k](...a); }
     /* 남이 보낸 것은 모두 살펴보고 쓴다 */
-    clean(m) { const p = this.tidy({ nick: str(m.nick).slice(0, 12), kid: str(m.kid), face: str(m.face) }); return { ...p, n: num(m.n, 1, 1e6), q: num(m.q, 0, 1e6), win: num(m.win, 0, 999), pick: Array.isArray(m.pick) && GAMES.includes(m.pick[0]) && LEVELS.includes(m.pick[1]) ? [m.pick[0], m.pick[1], sides(m.pick[2]), num(m.pick[3], 0, MAPS)] : null, tm: Array.isArray(m.tm) ? m.tm.slice(0, MAX + 10).filter(a => Array.isArray(a) && typeof a[0] === "string" && [0, 1, 2, 3].includes(a[1])) : null, cup: cup0(m.cup), on: m.on && typeof m.on === "object" ? m.on : null }; }
+    clean(m) { const p = this.tidy({ nick: str(m.nick).slice(0, 12), kid: str(m.kid), face: str(m.face) }); return { ...p, n: num(m.n, 1, 1e6), q: num(m.q, 0, 1e6), win: num(m.win, 0, 999), pick: Array.isArray(m.pick) && GAMES.includes(m.pick[0]) && LEVELS.includes(m.pick[1]) ? [m.pick[0], m.pick[1], sides(m.pick[2]), plus(m.pick[0], m.pick[3])] : null, tm: Array.isArray(m.tm) ? m.tm.slice(0, MAX + 10).filter(a => Array.isArray(a) && typeof a[0] === "string" && [0, 1, 2, 3].includes(a[1])) : null, cup: cup0(m.cup), on: m.on && typeof m.on === "object" ? m.on : null }; }
     people(map) {
       const t = this.now(), had = this.all; map.delete(this.id); this.byes.forEach(k => map.delete(k)); /* 나간다고 한 사람은 늦게 온 소식으로 되살아나지 않는다 */ const all = new Map([...map].filter(([, m]) => m && Number.isInteger(m.n) && m.n > 0).slice(0, MAX + 10).map(([k, m]) => [k, this.clean(m)])); this.newer(all);
       if (this.phase === "join") {
@@ -137,12 +137,12 @@
     get free() { return this.host && !(this.round && this.round.st !== "end"); }
     shuffle() { if (!this.free || !this.T0 || this.mid) return; this.split(true); this.push(); this.say("change"); }
     swap(k) { if (!this.free || !this.T0 || !this.tm.has(k)) return; this.tm.set(k, (this.tm.get(k) + 1) % this.T0); this.push(); this.say("change"); }
-    set(g, lv, T = this.pick[2], map = this.pick[3]) { if (!this.host || this.mid || this.round && this.round.st !== "end" || !GAMES.includes(g) || !LEVELS.includes(lv)) return; const was = this.T0, had = new Map(this.tm); this.pick = [g, lv, sides(T), num(map, 0, MAPS)]; /* 넷째는 카트의 맵: 0 아무거나, 1부터 맵 차례 */ if (this.T0 !== was) { const K = this.kept; if (DUO.includes(g)) this.kept = [was, had]; if (K && !DUO.includes(g) && K[0] === this.T0) { this.tm = K[1]; this.split(); } else this.split(true); } /* 발리볼에 다녀와도 짜 놓은 팀은 그대로 */ this.push(); this.say("change"); }
+    set(g, lv, T = this.pick[2], map = g === this.pick[0] ? this.pick[3] : this.more && this.more[g]) { if (!this.host || this.mid || this.round && this.round.st !== "end" || !GAMES.includes(g) || !LEVELS.includes(lv)) return; const was = this.T0, had = new Map(this.tm); this.pick = [g, lv, sides(T), plus(g, map)]; this.more = { ...this.more, [g]: this.pick[3] }; /* 넷째는 게임마다 더 고르는 것. 카트의 맵(0 아무거나, 1부터 맵 차례), 퀴즈의 문제 범위(0 전체) */ if (this.T0 !== was) { const K = this.kept; if (DUO.includes(g)) this.kept = [was, had]; if (K && !DUO.includes(g) && K[0] === this.T0) { this.tm = K[1]; this.split(); } else this.split(true); } /* 발리볼에 다녀와도 짜 놓은 팀은 그대로 */ this.push(); this.say("change"); }
     look2(me) { Object.assign(this.me, me); clearTimeout(this.dress); this.dress = setTimeout(() => { if (!this.shut) this.push(); }, 500); /* 얼굴을 여러 번 눌러도 한 번만 */ this.say("change"); }
 
     /* 한 판: 방장이 부르면 모두 게임을 켜고, 다 켜지면 같이 시작한다 */
-    /* 문제 번호. 카트는 맵 수로 나눈 나머지가 맵이다(play-kart-core.js 의 tune). 세 판 컵은 늘 아무 맵 */
-    course(cup) { const s = crypto.getRandomValues(new Uint32Array(1))[0], m = this.pick[3]; return !cup && this.pick[0] === "kart" && m ? s - s % MAPS + m - 1 : s; }
+    /* 문제 번호. 카트는 맵 수로 나눈 나머지가 맵이다(play-kart-core.js 의 tune). 퀴즈는 1024로 나눈 나머지가 문제 범위다(play-quiz-core.js). 세 판 컵은 늘 아무 맵 */
+    course(cup) { const s = crypto.getRandomValues(new Uint32Array(1))[0], m = this.pick[3]; return !cup && this.pick[0] === "quiz" ? s - s % (SCOPE + 1) + m : !cup && this.pick[0] === "kart" && m ? s - s % MAPS + m - 1 : s; }
     start() { if (!this.host || this.round && this.round.st !== "end") return false; const L = this.list.filter(p => !p.off).slice(0, MAX); if (L.length < this.need) return false; const T = this.T; if (T) { this.split(); if (new Set(L.map(p => this.tm.get(p.id))).size < T) return false; } if (this.cup && this.cup.P.length > 2) this.cup = deal(this.cup.gs, L.length); const C = this.cup, o = { r: id(), g: C ? C.gs[C.P.length] : this.pick[0], c: C ? [C.id, C.P.length] : 0, cup: C || 0, lv: this.pick[1], seed: this.course(C), who: L.map(p => p.id), tm: T ? L.map(p => this.tm.get(p.id)) : 0 }; this.wire.cast("load", o); this.begin(o); this.push(); return true; }
     begin(o, late = false) {
       if (!o || typeof o.r !== "string" || !GAMES.includes(o.g) || !LEVELS.includes(o.lv) || !Array.isArray(o.who) || this.old.has(o.r) || this.round && this.round.r === o.r) return;

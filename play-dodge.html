@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <link rel="stylesheet" href="tool.css?v=7">
 <link rel="stylesheet" href="play-font.css?v=1">
-<link rel="stylesheet" href="play.css?v=17">
+<link rel="stylesheet" href="play.css?v=18">
 <link rel="stylesheet" href="play-crowd.css?v=4">
 <style>.gh,.bar,.stage,.mas,.count{touch-action:none}.stage{display:block}.gh .time{min-width:3.4em}
 /* 관전: 끝 화면을 걷어 내고 하는 사람의 화면을 통째로 보여 준다 */
@@ -22,12 +22,12 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="위에서 떨어지는 일감을 좌우로 피하는 화면. 왼쪽, 오른쪽 방향키로 움직입니다."></canvas></main>
 <div class="mas"><i class="fc" data-mas="" aria-hidden="true"></i><p class="tip" id="tip">좌우로 끌어서 피해!</p></div>
-<script src="play-sound.js?v=13"></script>
-<script src="play.js?v=23"></script>
-<script src="play-rank.js?v=22"></script>
-<script src="play-art.js?v=14"></script>
+<script src="play-sound.js?v=14"></script>
+<script src="play.js?v=24"></script>
+<script src="play-rank.js?v=23"></script>
+<script src="play-art.js?v=15"></script>
 <script src="play-crowd.js?v=9"></script>
-<script src="play-dodge-core.js?v=11"></script>
+<script src="play-dodge-core.js?v=12"></script>
 <script src="play-dodge-scene.js?v=7"></script>
 <script>
 (() => {
@@ -49,7 +49,7 @@
   let spy = null; /* 관전 중이면 { id, kid, G } */ const fingers = new Map(); /* 대고 있는 손가락 → 마지막 가로 자리 */
 
   /* 그림은 판을 꽉 채우고, 달리는 길은 가운데 아래에 둔다. 길의 폭은 화면에 맞춰 정하고 한 판 동안 바꾸지 않는다 */
-  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (!game || flow && flow.state !== "play" && flow.state !== "pause" && !game.n) { W = D.wide(w, h); if (game) { game.W = W; game.px = W / 2; } } scale = Math.max(.2, Math.min(w / W, h / D.H, 2.6)); dpr = Math.min(2, window.devicePixelRatio || 1); ox = (w - W * scale) / 2; oy = h - D.H * scale; view = { x0: -ox / scale, x1: (w - ox) / scale, y0: -oy / scale, y1: D.H }; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; hint(); draw(performance.now()); PLAY.foot = (D.H - D.GROUND) * scale; PLAY.roof = oy + D.TOP * scale; if (PLAY.replace) PLAY.replace(); };
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (!game || flow && flow.state !== "play" && flow.state !== "pause" && !game.n) { W = D.wide(w, h); if (game) { game.W = W; game.px = W / 2; } } scale = Math.max(.2, Math.min(w / W, h / D.H, 2.6)); dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(4.2e6 / (w * h)))); /* 4K 전체 화면에서 너무 곱게 그리느라 느려지지 않게 */ ox = (w - W * scale) / 2; oy = h - D.H * scale; view = { x0: -ox / scale, x1: (w - ox) / scale, y0: -oy / scale, y1: D.H }; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; hint(); draw(performance.now()); PLAY.foot = (D.H - D.GROUND) * scale; PLAY.roof = oy + D.TOP * scale; if (PLAY.replace) PLAY.replace(); };
   PLAY.board = () => { const c = stage.clientWidth / 2, e = (W / 2 + 16) * scale; return [c - e, 0, c + e, stage.clientHeight]; };
   const coarse = () => matchMedia("(pointer:coarse)").matches, hint = s => { if (s) tip = s; $("#tip").textContent = coarse() && scale < .62 && innerWidth > innerHeight && !(game && game.t > 4) ? "휴대폰을 세우면 더 크게 보인다!" : tip; };
   const bubble = (it, t) => { const w = it.w, h = it.h + 4, ring = it.text.startsWith("따르"), loud = /!!|호통|들어와/.test(it.text) || ring; g.save(); g.translate(it.x + (ring ? Math.sin(t / 22) * 2 : 0), it.y); g.rotate(ring ? Math.sin(t / 35) * .02 : 0); if (it.red) { /* 빠르다는 표시: 위로 바람줄 */ g.lineCap = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(227,48,27,.55)"; [-.3, 0, .3].forEach((k, i) => { g.beginPath(); g.moveTo(w * k, -h / 2 - 7); g.lineTo(w * k, -h / 2 - (i === 1 ? 32 : 20)); g.stroke(); }); } g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, [15, 15, 15, 3]); g.fillStyle = it.red ? "#e3301b" : it.text.startsWith("결재하려면") ? "#ff9a2e" : it.long ? "#ffe58a" : loud ? "#ffe3dc" : "#fff"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = LN; g.stroke(); g.fillStyle = it.red ? "#fff" : loud && !it.long ? "#c4260f" : LN; g.font = `15px ${FONT}`; g.textAlign = "center"; g.fillText(it.text, 0, 5.5, w - 14); g.restore(); };
@@ -114,7 +114,7 @@
   /* 끝난 사람: 보고 있는 사람의 판을 이어 달리며 그린다. 첫 소식이 오면 끝 화면을 걷고 그 사람 화면으로 바뀐다 */
   const spyOn = t => {
     if (!spy || flow.state !== "end") { spyOff(); return; } const sec = (t - last) / 1000; last = t; const G = spy.G, was = game.t; G.run(sec); game = G.game; stride += (90 + Math.abs(game.vx) * .7) * Math.min(.1, sec);
-    if (!over) { const top = game.items.filter(i => !i.good).pop(); if (top) boss.to = Math.max(34, Math.min(W - 34, top.x)); boss.x += ((boss.to || W / 2) - boss.x) * Math.min(1, sec * 7); const y = yell(game.t); if (y && y[2] && yell(was) !== y) boss.face = PLAY.any(["버럭", "버럭눈"]); hear(t); if (game.over) { over = shook = t; fx = fx.filter(f => !f.big); document.body.classList.remove("panic"); PLAY.sound("hurt"); } } hud(); draw(t); raf = requestAnimationFrame(spyOn);
+    if (!over) { const top = game.items.filter(i => !i.good).pop(); if (top) boss.to = Math.max(34, Math.min(W - 34, top.x)); boss.x += ((boss.to || W / 2) - boss.x) * Math.min(1, sec * 7); const y = yell(game.t); if (y && y[2] && yell(was) !== y) boss.face = PLAY.any(["버럭", "버럭눈"]); hear(t); if (game.over) { over = shook = t; fx = fx.filter(f => !f.big); document.body.classList.remove("panic"); PLAY.sound("hurt"); } } hud(); const back = game.lead(Math.min(G.acc, 1 / 120)); draw(t); back(); raf = requestAnimationFrame(spyOn);
   };
   const spyOff = () => { if (!spy) return; spy = null; cancelAnimationFrame(raf); document.body.classList.remove("spying", "panic"); const c = document.querySelector(".cover.thru"); if (c) { c.classList.remove("thru"); const e = c.querySelector(".spy"); if (e) e.remove(); } };
   if (PLAY.duel) PLAY.view = m => {
@@ -134,7 +134,7 @@
       if (game.hit) { over = shook = t; document.body.classList.remove("panic"); if (window.SND) SND.stop(); PLAY.sound("hurt"); PLAY.mood("영혼가출", 3000); }
       show();
     }
-    hud(); draw(t); if (over && t - over > 1250) { finish(); return; } raf = requestAnimationFrame(loop);
+    hud(); const back = game.lead(); draw(t); back(); if (over && t - over > 1250) { finish(); return; } raf = requestAnimationFrame(loop);
   };
   const NAME = { paper: "결재판", stack: "서류 더미", phone: "전화", clock: "마감 시계", urgent: "긴급 서류", call: "과장님 호출 전화", msg: "알림 폭탄", meet: "회의 소집", aroma: "커피 향기" };
   /* 어디까지 갔는지에 따라 끝 화면의 제목과 말이 달라진다 */

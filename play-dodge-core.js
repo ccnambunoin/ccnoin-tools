@@ -122,6 +122,12 @@
       }
       g.items = g.items.filter(it => !it.gone && it.y < H + 50);
     }
+    /* 그릴 때만: 1/120초로 나누고 남은 자투리만큼 앞으로 옮겨 놓고, 돌려놓는 함수를 준다. 안 그러면 165번 그리는 화면에서 물건이 네 장면에 한 번씩 멈춰 떨려 보인다. 규칙(맞았는지, 기록)은 그대로 */
+    lead(s = this.acc) {
+      if (this.over || !(s > 0)) return () => {}; const px = this.px, old = this.items.map(i => [i, i.x, i.y, i.rot]); this.px = Math.max(EDGE, Math.min(this.W - EDGE, px + this.vx * s));
+      for (const i of this.items) { if (i.hold > 0) continue; i.y += i.v * (i.good ? 1 : Math.min(this.boost, Math.max(1, topv(this.t) / i.v))) * s; if (i.sway) { const a = i.at + 3.2 * s; i.x = i.mid + i.sway * Math.sin(a); i.rot = .45 * Math.cos(a); } else if (i.kind !== "urgent") i.rot += i.spin * s; }
+      return () => { this.px = px; old.forEach(([i, x, y, r]) => { i.x = x; i.y = y; i.rot = r; }); };
+    }
     /* 실제로 흐른 시간(초)만큼. 화면이 잠깐 멎어도 한꺼번에 0.1초까지만 */
     run(sec, want, dir) { this.acc += Math.min(.1, Math.max(0, sec)); while (this.acc >= DT && !this.over) { this.step(want, dir); this.acc -= DT; } }
   }
