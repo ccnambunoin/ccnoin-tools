@@ -128,7 +128,7 @@
   let gone = -999; $("#back").addEventListener("click", () => { if (performance.now() - gone < 500) return; gone = performance.now(); if (history.state && history.state.k) history.back(); else { history.replaceState(null, "", location.pathname); home(); } });
   const route = () => { const k = location.hash.slice(1); if (M[k] && LIST.includes(k)) start(k); else home(); };
   addEventListener("popstate", route); addEventListener("keydown", e => { if (e.key === "Escape" && mode) $("#back").click(); });
-  const sndOn = () => !!P.read("sound"), sndText = () => document.querySelectorAll("[data-snd]").forEach(e => { e.textContent = sndOn() ? "소리 끄기" : "소리 켜기"; }); sndText();
+  const sndOn = () => !!P.read("sound"), sndText = () => document.querySelectorAll("[data-snd]").forEach(e => { e.textContent = sndOn() ? "소리 끄기" : "소리 켜기"; }); sndText(); if (window.SND) SND.set(sndOn()); /* 뽑기는 일할 때도 쓰니 게임과 따로, 켠 사람만 소리가 난다 */
   document.addEventListener("click", e => { if (!e.target.closest("[data-snd]")) return; P.write("sound", !sndOn()); if (window.SND) SND.set(sndOn()); sndText(); snd("good", 3); });
 
   /* ── 결과 ── */

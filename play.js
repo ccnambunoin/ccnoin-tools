@@ -50,7 +50,7 @@ window.PLAY = (() => {
   };
 
   /* 소리(play-sound.js): 사무실이라 처음 한 번은 물어보고, 그다음부터는 고른 대로 */
-  const SN = window.SND, snd = () => !!read("sound"); P.sound = (k, n) => { if (SN) SN.play(k, n); }; if (SN) SN.set(snd());
+  const SN = window.SND, snd = P.snd = () => read("loud") !== false; /* 처음부터 켜져 있고, 끈 사람만 꺼진다 */ P.sound = (k, n) => { if (SN) SN.play(k, n); }; if (SN) SN.set(snd());
 
   /* 캐릭터 얼굴: play/faces.webp(웃긴 얼굴 14가지)와 play/faces2.webp(귀여운 얼굴 18가지). 세로로 디아·코니·루 */
   const KID = ["dia", "koni", "ru"], FACE = ["웃음", "미소", "의기양양", "별눈", "메롱", "배꼽웃음", "턱빠짐", "영혼가출", "눈물폭포", "삐침", "썩소", "화남", "버럭", "버럭눈"], MORE = ["사랑", "윙크", "하트보내기", "축하나팔", "콧노래", "번뜩", "궁금", "냠냠", "영차", "어질어질", "머쓱", "당황", "감동", "안도", "반가움", "결심", "신남", "비밀지킴"];
@@ -137,7 +137,7 @@ window.PLAY = (() => {
     document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-fs]"); if (b) { P.full.toggle(); b.blur(); } });
     /* Esc 는 전체 화면만 끈다. 하던 판이 끝나 버리지 않게 */ addEventListener("keydown", e => { if (e.key === "Escape" && P.full.on) { e.preventDefault(); e.stopImmediatePropagation(); P.full.toggle(); } }, true); }
   P.soundButton = () => `<button class="snd" type="button" data-do="snd">${snd() ? "소리 끄기" : "소리 켜기"}</button>`;
-  P.setSound = v => { write("sound", v); if (SN) SN.set(v); document.querySelectorAll("[data-do=snd]").forEach(b => { b.textContent = v ? "소리 끄기" : "소리 켜기"; }); document.querySelectorAll(".spk:not(.fs)").forEach(b => { b.innerHTML = SPK(v); b.setAttribute("aria-label", v ? "소리 끄기" : "소리 켜기"); }); };
+  P.setSound = v => { write("loud", v); if (SN) SN.set(v); document.querySelectorAll("[data-do=snd]").forEach(b => { b.textContent = v ? "소리 끄기" : "소리 켜기"; }); document.querySelectorAll(".spk:not(.fs)").forEach(b => { b.innerHTML = SPK(v); b.setAttribute("aria-label", v ? "소리 끄기" : "소리 켜기"); }); };
   P.soundToggle = () => { const v = !snd(); P.setSound(v); if (v) P.sound("good"); };
   /* 3, 2, 1. 돌려주는 함수를 부르면 취소된다 */
   P.count = done => {
@@ -189,7 +189,7 @@ window.PLAY = (() => {
       if (duel) { meet(); return; }
       state = "ready";
       const art = window.ART && ART[game.id] && matchMedia("(min-width:960px) and (min-height:600px)").matches ? `<div class="art"><div class="shot" aria-hidden="true"><svg viewBox="0 0 340 230">${ART[game.id][1]}</svg></div><div class="rk5"></div></div>` : "";
-      P.calmDown(); P.cover(`${art}${cast(game)}<div class="ttl"><h1>${game.title}</h1>${king()}</div>${row()}<ul class="how" aria-live="polite">${how()}</ul><p class="mine">${mine()}</p><div class="acts">${read("sound") === null && SN ? `<button class="btn primary" type="button" data-do="loud">소리 켜고 시작</button><button class="btn" type="button" data-do="mute">조용히 시작</button>` : `<button class="btn primary" type="button" data-do="go">시작하기</button>`}${NAV}</div>${read("sound") === null && SN ? "" : `<div class="opt">${P.soundButton()}${P.full.can ? `<button class="snd" type="button" data-fs>${P.full.on ? "전체 화면 끄기" : "전체 화면"}</button>` : ""}</div>`}`, { go: begin, lv: level, snd: P.soundToggle, loud: () => { P.setSound(true); begin(); }, mute: () => { P.setSound(false); begin(); } }, art ? "first" : ""); P.tell("ready"); if (P.ranks) P.ranks(lv, cover);
+      P.calmDown(); P.cover(`${art}${cast(game)}<div class="ttl"><h1>${game.title}</h1>${king()}</div>${row()}<ul class="how" aria-live="polite">${how()}</ul><p class="mine">${mine()}</p><div class="acts"><button class="btn primary" type="button" data-do="go">시작하기</button>${NAV}</div><div class="opt">${P.soundButton()}${P.full.can ? `<button class="snd" type="button" data-fs>${P.full.on ? "전체 화면 끄기" : "전체 화면"}</button>` : ""}</div>`, { go: begin, lv: level, snd: P.soundToggle }, art ? "first" : ""); P.tell("ready"); if (P.ranks) P.ranks(lv, cover);
     };
     const begin = () => { if (state === "count" || state === "play") return; state = "count"; back = false; played = lv; if (P.ranks) P.ranks(played); /* 멈춤, 끝 화면의 온몸 그림을 미리 받아 둔다. 키 큰 화면에서만 쓴다(play.css 의 .cast .ps) */ if (matchMedia("(min-height:760px)").matches) { const i = P.early = new Image(); i.src = P.poseAt(P.kid, "양손인사", "all", true).u; i.decode().catch(() => {}); } P.calmDown(); document.querySelectorAll(".fx").forEach(l => l.replaceChildren()); P.tell("count"); game.prepare && game.prepare(lv); P.note = ""; cancel = P.count(() => { state = "play"; if (SN) SN.music(game.id); P.tell("play"); game.start(); if (duel) told = setInterval(() => { if (state === "play") duel.score(now()); }, 250); }); };
     const pause = why => {

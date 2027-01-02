@@ -31,8 +31,8 @@
 <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 <main class="stage" id="stage"><canvas id="c" tabindex="0" role="img" aria-label="상자에 적힌 방향키를 순서대로 누르면 상자가 뜯깁니다. 자판은 방향키와 스페이스바."></canvas></main>
 <div class="mas"><i class="fc" data-mas="koni" aria-hidden="true"></i><p class="tip" id="tip">상자에 적힌 순서대로 누르자!</p></div>
-<script src="play-sound.js?v=14"></script>
-<script src="play.js?v=24"></script>
+<script src="play-sound.js?v=15"></script>
+<script src="play.js?v=25"></script>
 <script src="play-rank.js?v=23"></script>
 <script src="play-art.js?v=15"></script>
 <script src="play-crowd.js?v=9"></script>
@@ -210,7 +210,7 @@
     if (r.layer) { came = now; const [w, h] = boxAt({ ...r.box, layer: r.layer - 1 }); gone.push({ b: r.box, t: now, l: 320, w, h }); PLAY.sound("rip", r.layer); scrap(8); tip(any(["또 상자야?!", "상자 안에 상자가 있다!", "끝이 어디야?!"])); all("깜짝", 420); }
     if (r.open) rip(r.open); hud();
   };
-  const read = () => !!PLAY.read("sound");
+  const read = () => PLAY.snd();
   /* 누르고 떼기. 손가락마다 따로 세어 두 개를 같이 누를 수 있다 */
   const at = new Map(), lift = id => { const k = at.get(id); if (!k) return; at.delete(id); if (![...at.values()].includes(k)) { pad[k].classList.remove("on"); if (game) game.release(k); } }, push = (id, k) => { at.set(id, k); pad[k].classList.add("on"); press(k); }, loose = () => { [...at.keys()].forEach(lift); if (game) game.held = {}; };
   for (const k in pad) { pad[k].addEventListener("pointerdown", e => { if (e.button > 0) return; e.preventDefault(); if (pad[k].hasPointerCapture && e.pointerId && pad[k].hasPointerCapture(e.pointerId)) pad[k].releasePointerCapture(e.pointerId); push("p" + e.pointerId, k); }); pad[k].addEventListener("click", e => { if (e.detail === 0 && !e.pointerType && e.isTrusted) { push("click", k); lift("click"); } }); }

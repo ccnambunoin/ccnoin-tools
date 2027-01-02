@@ -4,16 +4,24 @@
   노래는 천천히 시작해서 시간이 줄수록 빨라집니다: SND.heat(0~1, 사이렌).
 */
 window.SND = (() => {
-  let ac = null, out = null, fx = null, mus = null, noise = null, on = false, song = null;
-  const S = {}, TAU = Math.PI * 2;
+  let ac = null, out = null, end = null, fx = null, mus = null, noise = null, on = false, song = null;
+  const SONG = .46; /* 노래 크기. 효과음(.9)보다 작게 */
+  let lent = false; const S = {}, TAU = Math.PI * 2;
 
   /* 소리가 나가는 길: 효과음과 노래를 따로 모아 한꺼번에 눌러 준다(여러 소리가 겹쳐도 찢어지지 않게) */
   const wire = c => {
-    ac = c; out = c.createDynamicsCompressor(); out.threshold.value = -14; out.knee.value = 14; out.ratio.value = 6; out.attack.value = .003; out.release.value = .16; const g = c.createGain(); g.gain.value = .82; out.connect(g).connect(c.destination);
-    fx = c.createGain(); fx.gain.value = .9; fx.connect(out); mus = c.createGain(); mus.gain.value = .34; mus.connect(out);
+    ac = c; out = c.createDynamicsCompressor(); out.threshold.value = -14; out.knee.value = 14; out.ratio.value = 6; out.attack.value = .003; out.release.value = .16; end = c.createGain(); end.gain.value = .82; out.connect(end).connect(c.destination);
+    fx = c.createGain(); fx.gain.value = .9; fx.connect(out); mus = null; stage();
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = s * 16807 % 2147483647; d[i] = s / 1073741823.5 - 1; } return c;
   };
-  const ready = () => { if (!on || !ac && navigator.userActivation && !navigator.userActivation.hasBeenActive) return false; /* 아직 아무것도 안 눌렀으면 소리를 못 낸다 */ try { if (!ac) wire(new (window.AudioContext || window.webkitAudioContext)()); if (ac.state !== "running" && ac.resume) ac.resume(); return true; } catch { return false; } };
+  /* 노래가 바뀔 때마다 새 길을 놓는다. 미리 적어 둔 앞 노래의 음이 새 노래에 겹치지 않게 */
+  const stage = () => { const old = mus; mus = ac.createGain(); mus.gain.value = SONG; mus.connect(out); if (old) { old.gain.cancelScheduledValues(ac.currentTime); old.gain.setTargetAtTime(0, ac.currentTime, .03); setTimeout(() => old.disconnect(), 900); } };
+  /* 사람이 화면을 한 번이라도 눌러야 소리를 낼 수 있다. 배틀에서는 게임이 방 화면 안에 들어 있으니, 방에서 누른 것도 누른 것이다 */
+  const house = () => { try { return parent !== window && parent.SND && parent.SND._ac ? parent : null; } catch { return null; } };
+  const pressed = () => { const u = navigator.userActivation, h = house(); return !u || u.hasBeenActive || !!(h && h.navigator.userActivation && h.navigator.userActivation.hasBeenActive); };
+  /* 소리판. 배틀 게임은 방 화면의 것을 같이 쓴다(아이폰은 누른 순간에 만든 소리판만 소리가 난다). 이미 있으면 절대 새로 만들지 않는다(스피커가 없는 컴퓨터에서는 만들 때마다 화면이 몇 초씩 멈춘다) */
+  S._ac = () => { if (!on || !ac && !pressed()) return null; try { if (ac && ac.state === "closed") ac = null; if (!ac) { const h = house(), from = h ? h.SND._ac() : null; wire(from || new (window.AudioContext || window.webkitAudioContext)()); lent = !!from; } return ac; } catch { return null; } };
+  const ready = () => { if (!S._ac()) return false; try { if (ac.state !== "running" && ac.resume) { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } return true; } catch { return false; } };
   S._wire = wire; /* 시험용: 소리를 파일로 뽑아 살필 때 */
 
   /* ── 악기 ── */
@@ -165,7 +173,7 @@ window.SND = (() => {
     draw: { bpm: [164, 208], key: 65, len: 6, oct: 0, up: 0, soft: 1, lead: "acc", wet: .12, k: "8...........", b: "....6...6...", bs: "1...........5...........", cp: "....x...x...", ci: "org", a: "11555511|5.6.5.3.5.8.|a---8---5---|4.5.4.2.4.7.|9---7---4---|7.8.7.5.7.9.|b---9---7---|a.9.a.8.5.3.|5-----......", B: "44112511|8---6---8---|b---d---b---|a---8---5---|8-------....|6---4---6---|9---7---5---|8.7.8.a.8.5.|8-------....", C: "66334155|6.7.8.a.8.6.|a---8---6---|5.6.7.9.7.5.|9---7---5---|6---8---b---|a---8---5---|7.5.7.9.7.9.|b---9---7---" }
   };
   /* 노래마다 크기를 재서 비슷하게 맞춘 값 */
-  const EVEN = { box: 1.03, dodge: 1.16, spot: 1.05, doze: 1.08, pass: 1.08, lunch: 1.05, bung: 1.1, bus: 1.5, kart: .95, "kart-home": .98, "kart-hill": .83, "kart-rain": 1.08, "kart-boat": 1.19, "kart-rail": 1.07, "kart-toy": .99, "kart-food": 1.06, liar: 1.28, draw: 1.42, volley: 1.05, quiz: 1.1 };
+  const EVEN = { box: 1.03, dodge: 1.16, spot: 1.05, doze: 1.08, pass: 1.08, lunch: 1.05, bung: 1.1, bus: 1.72, kart: .95, "kart-home": .98, "kart-hill": .83, "kart-rain": 1.08, "kart-boat": 1.19, "kart-rail": 1.07, "kart-toy": .99, "kart-food": 1.06, liar: 1.28, draw: 1.52, volley: 1.05, quiz: 1.1 };
   S.tunes = Object.keys(TUNE);
   const NOTE = c => c === "." || c === "-" || c === undefined ? null : "xyz".includes(c) ? "xyz".indexOf(c) - 2 : parseInt(c, 16);
   /* 마디를 미리 펴 둔다: a a B a C B 차례 */
@@ -202,7 +210,7 @@ window.SND = (() => {
   };
   const VOICE = Object.keys(DRUM);
   /* 가락 뒤에 은은하게 따라오는 메아리(하나만 두고 같이 쓴다) */
-  let wetTo = null, wetOf = null; const echo = () => { if (wetOf === ac && wetTo) return wetTo; const g = ac.createGain(), d = ac.createDelay(.6), f = ac.createGain(); d.delayTime.value = .23; f.gain.value = .3; g.gain.value = 0; g.connect(d); d.connect(f).connect(d); d.connect(mus); wetTo = g; wetOf = ac; return g; };
+  let wetTo = null, wetOf = null; const echo = () => { if (wetOf === mus && wetTo) return wetTo; const g = ac.createGain(), d = ac.createDelay(.6), f = ac.createGain(); d.delayTime.value = .23; f.gain.value = .3; g.gain.value = 0; g.connect(d); d.connect(f).connect(d); d.connect(mus); wetTo = g; wetOf = mus; return g; };
   /* q: 급한 정도 0~1. 0.35부터 잘게 쪼갠 심벌, 0.45부터 화음 구르기, 0.55부터 한 옥타브 위 가락, 0.85부터 반음 두 개 위로 */
   const bar = (T, t, n, d, q) => { /* n: 노래가 시작되고 몇 번째 8분음표인지, d: 그 길이(초) */
     open(T); const L = T.len || 8, i = n % L, m = Math.floor(n / L), B = T.bars[m % T.bars.length], next = T.bars[(m + 1) % T.bars.length], up = (q > .85 ? 2 : 0) + (T.up || 0), c = B.c, h = d / 2, vol = T.vol, o8 = T.oct === undefined ? 12 : 12 * T.oct, late = (i % 2 ? d * (T.sw8 || 0) : 0), at = k => t + late + k * h * (late ? 1 - (T.sw8 || 0) : 1), pat = (s, k) => s[(m * L * 2 + i * 2 + k) % s.length];
@@ -229,15 +237,24 @@ window.SND = (() => {
   const siren = (t, n, d) => { if (n % 2) return; const f = n % 4 ? 720 : 960; tone({ f, t, len: d * 2 * .98, vol: .095, type: "triangle", lp: 2100, at: .03, to: mus }); tone({ f: f * 1.005, t, len: d * 2 * .98, vol: .05, type: "sawtooth", lp: 1300, at: .03, to: mus }); };
   const step = s => 60 / (s.T.bpm[0] + (s.T.bpm[1] - s.T.bpm[0]) * s.q ** 1.25) / 2;
   S._tune = id => open(TUNE[id]); S._bar = (id, t, n, q, wail) => { const s = { T: TUNE[id], q }, d = step(s); bar(s.T, t, n, d, q); if (wail) siren(t, n, d); return d; };
-  const beat = () => { const s = song; if (!s || s.off || !on || !ac) return; try { if (s.at < ac.currentTime) s.at = ac.currentTime + .05; while (s.at < ac.currentTime + .22) { const d = step(s); bar(s.T, s.at, s.n, d, s.q); if (s.wail) siren(s.at, s.n, d); s.at += d; s.n++; } } catch { /* 소리가 안 나도 게임은 된다 */ } };
+  /* 소리판이 아직 없거나 멈춰 있으면 될 때까지 다시 깨운다. 잘 나오다가 시계가 굳으면(이어폰을 꽂거나 뺐을 때 생긴다) 한 번 재웠다 깨운다 */
+  let tried = 0, clock = -1, moved = 0, redo = 0;
+  const alive = () => { const t = performance.now(); if (!ac || ac.state !== "running") { clock = -1; if (t - tried > 700 && pressed()) { tried = t; ready(); } return !!ac && ac.state === "running"; } if (ac.currentTime !== clock) { clock = ac.currentTime; moved = t; } else if (clock > 1 && t - moved > 2500 && redo < 5) { redo++; moved = t; try { ac.suspend().then(() => ready(), () => {}); } catch { /* 소리가 없어도 게임은 된다 */ } } return true; };
+  /* 0.5초 앞까지 미리 적어 둔다. 그림을 그리느라 잠깐 바빠도 노래가 끊기지 않는다 */
+  const beat = () => { const s = song; if (!s || s.off || !on || !alive()) return; try { if (s.at < ac.currentTime) s.at = ac.currentTime + .05; while (s.at < ac.currentTime + .5) { const d = step(s); bar(s.T, s.at, s.n, d, s.q); if (s.wail) siren(s.at, s.n, d); s.at += d; s.n++; } } catch { /* 소리가 안 나도 게임은 된다 */ } };
   setInterval(beat, 60);
   /* 노래: 틀기, 잠깐 멈추기, 이어서, 끄기 */
-  S.music = id => { if (!TUNE[id]) return; song = { id, T: TUNE[id], q: 0, n: 0, at: 0, wail: false, off: false }; if (ready()) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setValueAtTime(.34, ac.currentTime); beat(); } };
+  S.music = id => { if (!TUNE[id]) return; song = { id, T: TUNE[id], q: 0, n: 0, at: 0, wail: false, off: false }; if (ready()) { stage(); beat(); } };
   S.hush = () => { if (song) song.off = true; if (ac && mus) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(0, ac.currentTime, .05); } };
-  S.again = () => { if (!song) return; song.off = false; if (ready()) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(.34, ac.currentTime + .02, .04); beat(); } };
+  S.again = () => { if (!song) return; song.off = false; if (ready()) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(SONG, ac.currentTime + .02, .04); beat(); } };
   S.stop = () => { S.hush(); song = null; };
   S.heat = (q, wail = false) => { if (!song) return; song.q = Math.max(0, Math.min(1, q)); song.wail = wail; };
   S.set = v => { on = !!v; if (!on) { if (ac && mus) mus.gain.setTargetAtTime(0, ac.currentTime, .03); } else if (song && !song.off) S.again(); else ready(); };
+  /* 게임 화면이 닫힐 때: 미리 적어 둔 음이 방 화면에 남아 울리지 않게 */
+  S.bye = () => { song = null; try { if (end) end.disconnect(); if (ac && !lent && ac.close && ac.state !== "closed") ac.close().catch(() => {}); } catch { /* 이미 닫혔다 */ } };
+  if (house()) addEventListener("pagehide", S.bye);
+  /* 누를 때마다 소리판이 깨어 있는지 본다 */
+  ["pointerdown", "pointerup", "touchend", "keydown"].forEach(k => addEventListener(k, () => { if (on && (!ac || ac.state !== "running")) { ready(); beat(); } }, { capture: true, passive: true }));
   Object.defineProperty(S, "on", { get: () => on }); Object.defineProperty(S, "song", { get: () => song });
   return S;
 })();

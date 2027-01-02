@@ -92,6 +92,7 @@
       }
       if (this.back) this.again(all);
       for (const [k, p] of had) if (!all.has(k) && !this.left.has(k)) this.left.set(k, { p, at: t });
+      if (this.round) this.round.S.forEach((s, k) => { const p = s.anon && all.get(k); if (p && p.nick) { s.anon = false; s.nick = p.nick; s.kid = p.kid; s.face = p.face; } }); /* 판이 시작된 뒤에야 이름표가 온 사람 */
       let hi = false; for (const [k, p] of all) { const back = this.left.delete(k); if (!had.has(k)) hi = true; if (!had.has(k) && !back) this.say("hello", p); }
       this.all = all; if (this.phase === "lobby" && t - this.born < 9000 && !this.round && this.list.findIndex(p => p.me) >= MAX) { this.stop("full"); return; } /* 마지막 한 자리에 둘이 같이 들어왔다: 늦은 사람이 나간다 */ this.follow(); if (hi && this.host) setTimeout(() => { if (!this.shut && this.host) this.tellPick(); }, 300); /* 막 들어온 사람에게 지금 고른 것을 한 번 더 */ this.say("change");
     }
@@ -149,7 +150,7 @@
       if (this.round && this.round.st === "play" && this.round.mine) return; /* 하던 판을 끊지 않는다 */
       const who = o.who.filter(k => typeof k === "string").slice(0, MAX), P = new Map(this.list.map(p => [p.id, p])), t = this.now(), tm = Array.isArray(o.tm) && o.tm.length === o.who.length && o.tm.every(v => [0, 1, 2, 3].includes(v)) ? new Map(who.map((k, i) => [k, o.tm[i]])) : null;
       const C = cup0(o.cup); if (C) this.take(C); const cup = Array.isArray(o.c) && this.cup && this.cup.id === o.c[0] && [0, 1, 2].includes(o.c[1]) && o.c[1] <= this.cup.P.length ? o.c : null;
-      this.old.add(o.r); this.round = { r: o.r, cup: cup && cup[0], k: cup ? cup[1] : 0, g: o.g, lv: o.lv, seed: num(o.seed, 0, 4294967295), who, tm, st: "load", at: t, t0: 0, ready: new Set(), sent: 0, told: null, mine: who.includes(this.id) && !(late && o.go), S: new Map(who.map(k => { const p = P.get(k) || {}; return [k, { nick: p.nick || "누군가", kid: p.kid || "dia", face: p.face || "웃음", v: 0, d: false, o: false, p: "", at: t }]; })) };
+      this.old.add(o.r); this.round = { r: o.r, cup: cup && cup[0], k: cup ? cup[1] : 0, g: o.g, lv: o.lv, seed: num(o.seed, 0, 4294967295), who, tm, st: "load", at: t, t0: 0, ready: new Set(), sent: 0, told: null, mine: who.includes(this.id) && !(late && o.go), S: new Map(who.map(k => { const p = P.get(k) || {}; return [k, { nick: p.nick || "누군가", kid: p.kid || "dia", face: p.face || "웃음", anon: !p.nick, v: 0, d: false, o: false, p: "", at: t }]; })) };
       this.phase = "load"; this.say("load", this.round); this.say("board", this.board());
     }
     ready() { const r = this.round; if (!r || !r.mine) return; r.up = true; r.ready.add(this.id); r.oks = this.now(); this.wire.cast("ok", { r: r.r, i: this.id }); }
@@ -170,7 +171,7 @@
     left0(k, s) { return !s.d && this.gone(k) && !this.lead(k); }
     /* 퇴근길이나 도시락 탑에서 혼자 남아 이미 1등 기록인 사람. 더 달리다가 인터넷이 끊겨도 이긴 것은 그대로다(스스로 나가면 빠진다) */
     lead(k) { const r = this.round; return OPEN.includes(r.g) && !this.byes.has(k) && r.S.size > 1 && [...r.S].every(([q, s]) => q === k || (s.d || this.gone(q)) && s.v < r.S.get(k).v); }
-    board() { const r = this.round; if (!r) return []; let rank = 0, last = null; return [...r.S].map(([k, s]) => ({ id: k, nick: s.nick, kid: s.kid, face: s.face, s: s.v, d: s.d, p: s.p, team: r.tm ? r.tm.get(k) : undefined, out: r.st === "end" ? s.o : this.left0(k, s), me: k === this.id })).sort((a, b) => a.out - b.out || b.s - a.s).map((p, i) => { if (p.out) return { ...p, rank: 0 }; if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; }); }
+    board() { const r = this.round; if (!r) return []; let rank = 0, last = null; return [...r.S].map(([k, s]) => ({ id: k, nick: s.nick, kid: s.kid, face: s.face, s: s.v, d: s.d, p: s.p, team: r.tm ? r.tm.get(k) : undefined, out: r.st === "end" ? s.o : this.left0(k, s), bye: this.byes.has(k), me: k === this.id })).sort((a, b) => a.out - b.out || b.s - a.s).map((p, i) => { if (p.out) return { ...p, rank: 0 }; if (p.s !== last) { rank = i + 1; last = p.s; } return { ...p, rank }; }); }
     /* 팀 순위. 팀 점수는 팀원 점수의 합. 팀마다 사람 수가 다르면 평균으로 겨룬다. 나간 사람이 그때까지 딴 점수는 남는다(남은 팀원이 억울하지 않게) */
     teams() {
       const r = this.round; if (!r || !r.tm) return null; const G = new Map(); this.board().forEach(p => { if (!G.has(p.team)) G.set(p.team, []); G.get(p.team).push(p); }); const one = DUO.includes(r.g), even = one || r.g === "spot" || new Set([...G.values()].map(L => L.length)).size < 2; /* 틀린그림은 팀이 함께 찾아서 나눌 점수가 정해져 있다: 사람 수가 달라도 합 */ let rank = 0, last = null;
